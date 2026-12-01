@@ -14,7 +14,6 @@ interface EnvConfig {
   supabaseKey: string;
   stripeKey: string;
   googleMapsKey: string;
-  resendKey?: string;
 }
 
 export function validateEnvironment(): ValidationResult {
@@ -53,12 +52,6 @@ export function validateEnvironment(): ValidationResult {
     warnings.push('VITE_GOOGLE_MAPS_API_KEY should start with AIza');
   }
 
-  // Check Resend Key (optional)
-  const resendKey = import.meta.env.VITE_RESEND_API_KEY;
-  if (!resendKey || resendKey === 'undefined' || resendKey === 'null') {
-    warnings.push('VITE_RESEND_API_KEY is not set - email notifications may be limited');
-  }
-
   return {
     valid: errors.length === 0,
     errors,
@@ -72,7 +65,6 @@ export function getEnvironmentConfig(): EnvConfig {
     supabaseKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '',
     stripeKey: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '',
     googleMapsKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
-    resendKey: import.meta.env.VITE_RESEND_API_KEY
   };
 }
 

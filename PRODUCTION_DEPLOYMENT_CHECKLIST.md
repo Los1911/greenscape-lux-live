@@ -32,7 +32,7 @@
 - [ ] **Tax Settings**: Tax calculation configured if required
 
 #### Resend (Optional)
-- [ ] **API Key Valid**: `VITE_RESEND_API_KEY` starts with `re_`
+- [ ] **API Key Valid**: `RESEND_API_KEY (server-side Supabase secret)` starts with `re_`
 - [ ] **Domain Verified**: Sending domain authenticated
 - [ ] **Email Templates**: All email templates tested
 - [ ] **Delivery Testing**: Test emails reach recipients
@@ -62,7 +62,7 @@
    VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
    VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
    VITE_STRIPE_PUBLISHABLE_KEY=pk_live_your_live_key
-   VITE_RESEND_API_KEY=re_your_production_key
+   # Configure RESEND_API_KEY only in Supabase Edge Function secrets
    VITE_APP_ENV=production
    VITE_SITE_URL=https://greenscapelux.com
    VITE_ADMIN_EMAIL=cmatthews@greenscapelux.com

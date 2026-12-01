@@ -41,7 +41,7 @@ Set these secrets in **GitHub Repository Settings → Secrets and variables → 
 | `VITE_SUPABASE_FUNCTIONS_URL` | `https://mwvcbedvnimabfwubazz.functions.supabase.co` |
 | `VITE_STRIPE_PUBLIC_KEY` | `pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85DNMYpexFeFMH5bCHdZjbtltPYXMcU5luEbz0SlB3ImUDAbifJspjtom0L00q27vIPCK` |
 | `VITE_GOOGLE_MAPS_API_KEY` | `AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4` |
-| `VITE_RESEND_API_KEY` | `re_dTWTSNo5_L2o9dFGw2mwyy8VFvvXxTC6A` |
+| Server-side email | `RESEND_API_KEY` in Supabase Edge Function secrets only |
 
 ---
 

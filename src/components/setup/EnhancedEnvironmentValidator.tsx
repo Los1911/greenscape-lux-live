@@ -79,15 +79,6 @@ export function EnhancedEnvironmentValidator() {
         error: v.startsWith('AIza') ? undefined : 'Must start with AIza'
       })
     ),
-    validateEnvVar(
-      'VITE_RESEND_API_KEY',
-      false,
-      'Resend email API key',
-      (v) => ({
-        valid: v.startsWith('re_'),
-        error: v.startsWith('re_') ? undefined : 'Must start with re_'
-      })
-    )
   ];
 
   const missingRequired = results.filter(r => r.required && !r.present);

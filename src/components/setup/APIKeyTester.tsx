@@ -60,16 +60,6 @@ export const APIKeyTester: React.FC = () => {
       isPlaceholder: googleMapsResult.isPlaceholder
     });
 
-    // Test Resend
-    const resendResult = APIKeyValidator.validateResendKey(config.resend.apiKey);
-    testResults.push({
-      service: 'Resend',
-      success: resendResult.isValid,
-      message: resendResult.error || (config.resend.apiKey ? 'Configuration valid' : 'Optional service - not configured'),
-      details: resendResult.isValid ? 'API key format correct' : 'Email notifications will be limited',
-      isPlaceholder: resendResult.isPlaceholder
-    });
-
     return testResults;
   };
 
@@ -117,7 +107,7 @@ export const APIKeyTester: React.FC = () => {
   };
 
   const hasPlaceholders = results.some(r => r.isPlaceholder);
-  const hasCriticalErrors = results.some(r => !r.success && !r.isPlaceholder && r.service !== 'Resend');
+  const hasCriticalErrors = results.some(r => !r.success && !r.isPlaceholder);
 
   return (
     <Card>

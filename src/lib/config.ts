@@ -35,7 +35,7 @@ function createConfig() {
         apiKey: getBrowserEnv('VITE_GOOGLE_MAPS_API_KEY') || ''
       },
       resend: {
-        apiKey: getBrowserEnv('VITE_RESEND_API_KEY') || ''
+        apiKey: '' // email credentials stay server-side
       },
       app: {
         name: 'GreenScape Lux',

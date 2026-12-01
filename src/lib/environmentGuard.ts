@@ -126,7 +126,7 @@ export class EnvironmentGuard {
     switch (routeType) {
       case 'admin':
         // Admin needs all services
-        return ['Supabase URL', 'Supabase Anon Key', 'Stripe Publishable Key', 'Google Maps API Key', 'Resend API Key'];
+        return ['Supabase URL', 'Supabase Anon Key', 'Stripe Publishable Key', 'Google Maps API Key'];
       case 'client':
       case 'landscaper':
         // Client/landscaper only need core services

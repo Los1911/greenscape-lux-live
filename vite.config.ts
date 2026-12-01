@@ -20,7 +20,6 @@ export default defineConfig(({ mode }) => {
     VITE_SUPABASE_FUNCTIONS_URL: process.env.VITE_SUPABASE_FUNCTIONS_URL || env.VITE_SUPABASE_FUNCTIONS_URL,
     VITE_STRIPE_PUBLISHABLE_KEY: process.env.VITE_STRIPE_PUBLISHABLE_KEY || env.VITE_STRIPE_PUBLISHABLE_KEY,
     VITE_GOOGLE_MAPS_API_KEY: process.env.VITE_GOOGLE_MAPS_API_KEY || env.VITE_GOOGLE_MAPS_API_KEY,
-    VITE_RESEND_API_KEY: process.env.VITE_RESEND_API_KEY || env.VITE_RESEND_API_KEY,
     VITE_SITE_URL: process.env.VITE_SITE_URL || env.VITE_SITE_URL,
     VITE_ADMIN_EMAIL: process.env.VITE_ADMIN_EMAIL || env.VITE_ADMIN_EMAIL,
     VITE_APP_ENV: process.env.VITE_APP_ENV || env.VITE_APP_ENV || mode,
@@ -63,6 +62,8 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // Disable Vite default VITE_ exposure; only the explicit public allowlist below is injected.
+    envPrefix: "__NO_AUTOMATIC_ENV_EXPOSURE__",
     base: "/", // CRITICAL: Use absolute paths to fix white screen on SPA route refresh
 
     server: {
@@ -72,13 +73,12 @@ export default defineConfig(({ mode }) => {
     define: {
       __BUILD_TIME__: buildTimestamp,
       __BUILD_HASH__: JSON.stringify(buildHash),
-      // Explicitly inject all VITE_ environment variables
+      // Explicitly inject only allowlisted public environment variables
       "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(finalEnv.VITE_SUPABASE_URL || ""),
       "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(finalEnv.VITE_SUPABASE_PUBLISHABLE_KEY || ""),
       "import.meta.env.VITE_SUPABASE_FUNCTIONS_URL": JSON.stringify(finalEnv.VITE_SUPABASE_FUNCTIONS_URL || ""),
       "import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY": JSON.stringify(finalEnv.VITE_STRIPE_PUBLISHABLE_KEY || ""),
       "import.meta.env.VITE_GOOGLE_MAPS_API_KEY": JSON.stringify(finalEnv.VITE_GOOGLE_MAPS_API_KEY || ""),
-      "import.meta.env.VITE_RESEND_API_KEY": JSON.stringify(finalEnv.VITE_RESEND_API_KEY || ""),
       "import.meta.env.VITE_SITE_URL": JSON.stringify(finalEnv.VITE_SITE_URL || ""),
       "import.meta.env.VITE_ADMIN_EMAIL": JSON.stringify(finalEnv.VITE_ADMIN_EMAIL || ""),
       "import.meta.env.VITE_APP_ENV": JSON.stringify(finalEnv.VITE_APP_ENV || "production"),

@@ -70,7 +70,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_test_... or pk_live_...
 
 #### Resend Email
 ```env
-VITE_RESEND_API_KEY=re_...
+RESEND_API_KEY=<set only in Supabase Edge Function secrets>
 ```
 - **Validation**: Must start with `re_`
 - **Critical**: No - Email notifications will be limited without it
@@ -92,7 +92,7 @@ VITE_SUPABASE_URL=https://mwvcbedvnimabfwubazz.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
 VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_actual_key_here
-VITE_RESEND_API_KEY=re_your_actual_key_here
+# Set RESEND_API_KEY only as a Supabase Edge Function secret; never use a VITE_ prefix.
 VITE_APP_ENV=development
 ```
 

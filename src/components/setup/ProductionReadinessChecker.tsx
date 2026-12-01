@@ -39,9 +39,7 @@ export const ProductionReadinessChecker: React.FC = () => {
       googleMaps: {
         apiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''
       },
-      resend: {
-        apiKey: import.meta.env.VITE_RESEND_API_KEY || ''
-      },
+      resend: { apiKey: '' },
       app: {
         environment: import.meta.env.MODE || 'development'
       }

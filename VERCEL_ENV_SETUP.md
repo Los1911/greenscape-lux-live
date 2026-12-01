@@ -42,8 +42,8 @@ GreenScape Lux
 ```
 
 ```
-VITE_RESEND_API_KEY
-re_dTWTSNo5_L2o9dFGw2mwyy8VFvvXxTC6A
+RESEND_API_KEY (server-side only)
+Set in Supabase Edge Function secrets. Do not add it to Vercel VITE_* variables.
 ```
 
 ```

@@ -163,7 +163,6 @@ VITE_APP_ENV=development
 # API Keys
 VITE_STRIPE_PUBLISHABLE_KEY=${vars.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_your_stripe_key'}
 VITE_GOOGLE_MAPS_API_KEY=${vars.VITE_GOOGLE_MAPS_API_KEY || 'your-google-maps-key'}
-VITE_RESEND_API_KEY=${vars.VITE_RESEND_API_KEY || 're_your_resend_key'}
 `;
 
     return content;

@@ -85,7 +85,7 @@ VITE_STRIPE_PUBLIC_KEY=pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85...
 VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
 
 # Email
-VITE_RESEND_API_KEY=re_dTWTSNo5_L2o9dFGw2mwyy8VFvvXxTC6A
+# RESEND_API_KEY belongs only in Supabase Edge Function secrets; never use a VITE_ prefix.
 
 # Site Config
 VITE_SITE_URL=https://greenscapelux.com

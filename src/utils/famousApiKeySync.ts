@@ -50,7 +50,6 @@ export class FamousApiKeySync {
         'VITE_STRIPE_PUBLISHABLE_KEY',
         'VITE_STRIPE_SECRET_KEY',
         'VITE_GOOGLE_MAPS_API_KEY',
-        'VITE_RESEND_API_KEY'
       ];
 
       keys.forEach(key => {

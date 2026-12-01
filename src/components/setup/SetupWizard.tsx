@@ -174,7 +174,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
         '2. Go to API Keys in your dashboard',
         '3. Create a new API key',
         '4. Copy the key (starts with re_)',
-        '5. Add to .env.local: VITE_RESEND_API_KEY=re_...'
+        '5. Configure RESEND_API_KEY only as a Supabase Edge Function secret; never place it in browser environment variables.'
       ]
     }
   ];

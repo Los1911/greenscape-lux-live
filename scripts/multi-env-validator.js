@@ -42,7 +42,6 @@ const ENVIRONMENT_CONFIGS = {
     optional: [
       'VITE_STRIPE_PUBLISHABLE_KEY',
       'VITE_GOOGLE_MAPS_API_KEY',
-      'VITE_RESEND_API_KEY'
     ],
     validationRules: {
       VITE_SUPABASE_URL: (value) => value.startsWith('https://') && value.includes('supabase'),
@@ -63,7 +62,6 @@ const ENVIRONMENT_CONFIGS = {
     ],
     optional: [
       'VITE_GOOGLE_MAPS_API_KEY',
-      'VITE_RESEND_API_KEY'
     ],
     validationRules: {
       VITE_SUPABASE_URL: (value) => value.startsWith('https://') && value.includes('supabase'),
@@ -84,7 +82,6 @@ const ENVIRONMENT_CONFIGS = {
       'VITE_GOOGLE_MAPS_API_KEY'
     ],
     optional: [
-      'VITE_RESEND_API_KEY'
     ],
     validationRules: {
       VITE_SUPABASE_URL: (value) => value.startsWith('https://') && value.includes('supabase'),
