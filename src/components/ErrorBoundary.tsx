@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, Leaf, WifiOff, FileWarning } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { monitoringEventGate } from '@/utils/monitoringEventGate';
 
 // =============================================================================
 // GLOBAL ERROR BOUNDARY - Prevents white screen crashes
@@ -124,7 +125,16 @@ export class ErrorBoundary extends Component<Props, State> {
     const errorType = detectErrorType(error);
     const errorId = this.state.errorId || generateErrorId();
     
-    // Always log to console
+    // Keep application callbacks reliable even when monitoring suppresses duplicates.
+    this.props.onError?.(error, errorInfo);
+
+    // Deduplicate and throttle telemetry so repeated failures cannot flood logs.
+    if (!monitoringEventGate.shouldReport({
+      category: 'react-boundary',
+      message: error.message,
+      source: error.stack?.split('\n')[1],
+    })) return;
+
     console.error('🚨 [ErrorBoundary] Caught error:', {
       errorId,
       errorType,
@@ -132,10 +142,7 @@ export class ErrorBoundary extends Component<Props, State> {
       stack: error.stack,
       componentStack: errorInfo.componentStack
     });
-    
-    // Call optional error handler
-    this.props.onError?.(error, errorInfo);
-    
+
     // Attempt to log to Supabase (non-blocking)
     logErrorToSupabase(error, errorInfo, errorType, errorId);
   }
@@ -351,11 +358,21 @@ export function initGlobalErrorHandlers(): void {
 
   // Handle unhandled promise rejections
   window.addEventListener('unhandledrejection', (event) => {
-    console.error('🚨 [Global] Unhandled Promise Rejection:', event.reason);
-    
+    const reason = event.reason;
+    const message = reason instanceof Error
+      ? `${reason.name}: ${reason.message}`
+      : String(reason ?? 'Unhandled promise rejection');
+
+    if (monitoringEventGate.shouldReport({
+      category: 'unhandled-rejection',
+      message,
+    })) {
+      console.error('🚨 [Global] Unhandled Promise Rejection:', reason);
+    }
+
     // Prevent default browser error handling for chunk errors
-    if (event.reason?.message?.includes('Loading chunk') ||
-        event.reason?.message?.includes('dynamically imported module')) {
+    if (message.includes('Loading chunk') ||
+        message.includes('dynamically imported module')) {
       event.preventDefault();
       console.warn('[Global] Chunk loading failed - user may need to refresh');
     }
@@ -363,22 +380,45 @@ export function initGlobalErrorHandlers(): void {
 
   // Handle global errors
   window.addEventListener('error', (event) => {
-    console.error('🚨 [Global] Uncaught Error:', {
-      message: event.message,
+    const details = {
+      message: event.message || 'Uncaught browser error',
       filename: event.filename,
       lineno: event.lineno,
       colno: event.colno,
-      error: event.error
-    });
+      error: event.error,
+    };
+
+    if (monitoringEventGate.shouldReport({
+      category: 'window-error',
+      message: details.message,
+      source: details.filename,
+    })) {
+      console.error('🚨 [Global] Uncaught Error:', details);
+    }
 
     // Don't prevent default - let ErrorBoundary handle React errors
   });
 
   // Handle chunk loading failures specifically
   window.addEventListener('error', (event) => {
-    const target = event.target as HTMLElement;
-    if (target?.tagName === 'SCRIPT' || target?.tagName === 'LINK') {
-      console.warn('[Global] Resource loading failed:', target);
+    const target = event.target as HTMLElement | null;
+    if (target?.tagName !== 'SCRIPT' && target?.tagName !== 'LINK') return;
+
+    const source = target instanceof HTMLScriptElement
+      ? target.src
+      : target instanceof HTMLLinkElement
+        ? target.href
+        : '';
+
+    if (monitoringEventGate.shouldReport({
+      category: 'resource-error',
+      message: `${target.tagName} resource failed to load`,
+      source,
+    })) {
+      console.warn('[Global] Resource loading failed:', {
+        tag: target.tagName,
+        source: source ? new URL(source, window.location.href).pathname : undefined,
+      });
     }
   }, true);
 
