@@ -28,8 +28,8 @@ export class EnvironmentValidator {
     {
       key: 'VITE_SUPABASE_PUBLISHABLE_KEY',
       required: true,
-      validator: (value: string) => value.startsWith('eyJ') && value.length > 100,
-      error: 'Must be a valid Supabase anon key (JWT token)'
+      validator: (value: string) => (value.startsWith('sb_publishable_') && value.length > 32) || (value.startsWith('eyJ') && value.length > 100),
+      error: 'Must be a valid Supabase publishable key'
     },
     {
       key: 'VITE_STRIPE_PUBLISHABLE_KEY',
