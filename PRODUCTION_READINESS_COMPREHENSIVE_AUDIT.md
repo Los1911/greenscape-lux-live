@@ -83,7 +83,7 @@ VITE_STRIPE_PUBLISHABLE_KEY=pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85DNMYpexFeFMH
 ```bash
 STRIPE_SECRET_KEY=sk_live_your_secret_key_here ❌
 VITE_STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret_here ❌
-VITE_RESEND_API_KEY=re_your_resend_api_key_here ❌
+VITE_RESEND_API_KEY=[REVOKED_RESEND_KEY_REMOVED] ❌
 ```
 
 ---
