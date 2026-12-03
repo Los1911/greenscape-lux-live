@@ -34,6 +34,7 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
     const productionConfig = FamousApiKeySync.validateProductionConfig();
     if (productionConfig.isValid) {
       console.log('✅ Production environment detected with valid config');
+      setValidation(EnvironmentValidator.validateAll());
       return;
     }
 
@@ -170,23 +171,21 @@ export function SetupWizard({ onComplete }: SetupWizardProps) {
       description: 'Email notifications and communications',
       validation: validation?.resend,
       instructions: [
-        '1. Sign up at https://resend.com',
-        '2. Go to API Keys in your dashboard',
-        '3. Create a new API key',
-        '4. Copy the key (starts with re_)',
-        '5. Add to .env.local: VITE_RESEND_API_KEY=re_...'
+        'Email delivery is managed server-side. Do not add an email API key to browser environment variables.'
       ]
     }
   ];
 
   const getStatusIcon = (validation: any) => {
     if (!validation) return <FallbackAlertCircle className="h-5 w-5 text-yellow-500" />;
+    if (validation.serverManaged) return <FallbackAlertCircle className="h-5 w-5 text-blue-500" />;
     if (validation.isValid) return <CheckCircle className="h-5 w-5 text-green-500" />;
     return <XCircle className="h-5 w-5 text-red-500" />;
   };
 
   const getStatusBadge = (validation: any) => {
     if (!validation) return <Badge variant="secondary">Not Checked</Badge>;
+    if (validation.serverManaged) return <Badge variant="secondary">Server managed</Badge>;
     if (validation.isValid) return <Badge variant="default" className="bg-green-500">Valid</Badge>;
     return <Badge variant="destructive">Invalid</Badge>;
   };
