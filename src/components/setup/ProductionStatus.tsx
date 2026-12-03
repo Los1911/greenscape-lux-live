@@ -14,8 +14,8 @@ export function ProductionStatus() {
   };
 
   const getStatusBadge = (isValid: boolean, hasWarning?: boolean) => {
-    if (isValid && !hasWarning) return <Badge variant="default" className="bg-green-100 text-green-800">Valid</Badge>;
     if (hasWarning) return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Warning</Badge>;
+    if (isValid) return <Badge variant="default" className="bg-green-100 text-green-800">Valid</Badge>;
     return <Badge variant="destructive">Invalid</Badge>;
   };
 
@@ -82,11 +82,11 @@ export function ProductionStatus() {
                 <Mail className="h-4 w-4" />
                 Resend
               </CardTitle>
-              {getStatusBadge(validation.resend.isValid)}
+              {getStatusBadge(validation.resend.isValid, validation.resend.warning)}
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2 mb-2">
-                {getStatusIcon(validation.resend.isValid)}
+                {getStatusIcon(validation.resend.isValid, validation.resend.warning)}
                 <span className="text-sm">{validation.resend.message}</span>
               </div>
             </CardContent>

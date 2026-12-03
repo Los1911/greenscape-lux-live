@@ -26,10 +26,10 @@ export class EnvironmentValidator {
       error: 'Must be a valid Supabase URL'
     },
     {
-      key: 'VITE_SUPABASE_ANON_KEY', 
+      key: 'VITE_SUPABASE_PUBLISHABLE_KEY',
       required: true,
-      validator: (value: string) => value.startsWith('eyJ') && value.length > 100,
-      error: 'Must be a valid Supabase anon key (JWT token)'
+      validator: (value: string) => (value.startsWith('sb_publishable_') && value.length > 32) || (value.startsWith('eyJ') && value.length > 100),
+      error: 'Must be a valid Supabase publishable key'
     },
     {
       key: 'VITE_STRIPE_PUBLISHABLE_KEY',
@@ -66,6 +66,54 @@ export class EnvironmentValidator {
       error: 'Must be a valid Stripe webhook secret'
     }
   ];
+
+  /**
+   * Compatibility summary used by the legacy /setup and /status pages.
+   * Only public VITE_ settings are checked in the browser. Server-only
+   * credentials are intentionally reported as managed server-side.
+   */
+  static validateAll() {
+    const validator = EnvironmentValidator.getInstance();
+    const report = validator.validateLocal();
+    const byKey = new Map(report.checks.map((check) => [check.key, check]));
+    const status = (keys: string[], label: string) => {
+      const checks = keys.map((key) => byKey.get(key));
+      const isValid = checks.every((check) => !!check?.valid);
+      return {
+        isValid,
+        message: isValid
+          ? `${label} configuration is present and valid.`
+          : checks.find((check) => !check?.valid)?.error || `${label} configuration is incomplete.`,
+      };
+    };
+
+    const supabase = status(
+      ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'],
+      'Supabase'
+    );
+    const stripe = status(['VITE_STRIPE_PUBLISHABLE_KEY'], 'Payment');
+    const googleMaps = status(['VITE_GOOGLE_MAPS_API_KEY'], 'Maps');
+    const resend = {
+      isValid: true,
+      serverManaged: true,
+      warning: true,
+      message: 'Email delivery is configured server-side and is not exposed to the browser.',
+    };
+
+    const overallValid = supabase.isValid && stripe.isValid && googleMaps.isValid;
+    return {
+      supabase,
+      stripe,
+      googleMaps,
+      resend,
+      overall: {
+        isValid: overallValid,
+        message: overallValid
+          ? 'Required public application settings are present.'
+          : 'One or more required public application settings need attention.',
+      },
+    };
+  }
 
   validateLocal(): EnvironmentReport {
     const checks: EnvironmentCheck[] = [];
