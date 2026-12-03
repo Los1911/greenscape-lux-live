@@ -29,6 +29,22 @@ export default function AdminLogin() {
     clearRecoveryIntent();
   }, []);
 
+
+  // Watch AuthContext for role - redirect when admin role is confirmed
+  useEffect(() => {
+    log('AUTH_WATCH', 'Context changed', { hasUser: !!user, role, authLoading });
+    
+    if (user && role === 'admin') {
+      log('AUTH_WATCH', '✅ Admin role confirmed - redirecting to dashboard');
+      navigate('/admin-dashboard', { replace: true });
+    }
+    if (user && role && role !== 'admin') {
+      log('AUTH_WATCH', `⚠️ Non-admin role detected (${role}) - redirecting`);
+      const path = role === 'landscaper' ? '/landscaper-dashboard' : '/client-dashboard';
+      navigate(path, { replace: true });
+    }
+  }, [user, role, navigate, authLoading]);
+
   // Auth loading guard - show loading UI while auth is initializing
   if (authLoading) {
     return (
@@ -49,21 +65,6 @@ export default function AdminLogin() {
       </div>
     );
   }
-
-  // Watch AuthContext for role - redirect when admin role is confirmed
-  useEffect(() => {
-    log('AUTH_WATCH', 'Context changed', { hasUser: !!user, role, authLoading });
-    
-    if (user && role === 'admin') {
-      log('AUTH_WATCH', '✅ Admin role confirmed - redirecting to dashboard');
-      navigate('/admin-dashboard', { replace: true });
-    }
-    if (user && role && role !== 'admin') {
-      log('AUTH_WATCH', `⚠️ Non-admin role detected (${role}) - redirecting`);
-      const path = role === 'landscaper' ? '/landscaper-dashboard' : '/client-dashboard';
-      navigate(path, { replace: true });
-    }
-  }, [user, role, navigate, authLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
