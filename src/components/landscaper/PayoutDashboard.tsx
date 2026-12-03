@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Download, DollarSign, Clock, CheckCircle, XCircle, Calendar as CalendarIcon, Settings, AlertTriangle } from 'lucide-react';
+import { Download, DollarSign, Clock, CheckCircle, XCircle, Calendar as CalendarIcon, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { PayoutDisputeForm } from './PayoutDisputeForm';
@@ -23,19 +23,10 @@ interface Payout {
   failure_message?: string;
 }
 
-interface PayoutSchedule {
-  schedule_type: string;
-  minimum_payout: number;
-  payout_day?: number;
-  auto_payout_enabled: boolean;
-  next_payout_date: string;
-  last_payout_date?: string;
-}
-
 export default function PayoutDashboard() {
   const [payouts, setPayouts] = useState<Payout[]>([]);
-  const [schedule, setSchedule] = useState<PayoutSchedule | null>(null);
   const [pendingEarnings, setPendingEarnings] = useState(0);
+  const [jobsAwaitingPayoutReview, setJobsAwaitingPayoutReview] = useState(0);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
@@ -79,28 +70,20 @@ export default function PayoutDashboard() {
       const { data: payoutsData } = await query;
       setPayouts(payoutsData || []);
 
-      // Load schedule
-      const { data: scheduleData } = await supabase
-        .from('payout_schedules')
-        .select('*')
-        .eq('landscaper_id', landscaper.id)
-        .single();
-
-      setSchedule(scheduleData);
-
-      // Calculate pending earnings
+      // Only show amounts that the payout workflow has explicitly stamped.
+      // Do not guess an earnings rate from gross job price in this view.
       const { data: jobs } = await supabase
         .from('jobs')
-        .select('price')
+        .select('payout_amount')
         .eq('landscaper_id', landscaper.id)
         .eq('status', 'completed')
         .gte('completed_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
         .is('payout_id', null);
 
-      const pending = jobs?.reduce((sum, job) => sum + ((job.price || 0) * 0.9), 0) || 0;
+      const stampedJobs = (jobs || []).filter((job) => Number(job.payout_amount) > 0);
+      const pending = stampedJobs.reduce((sum, job) => sum + Number(job.payout_amount), 0);
       setPendingEarnings(pending);
-
-      setPendingEarnings(pending);
+      setJobsAwaitingPayoutReview((jobs || []).length - stampedJobs.length);
 
     } catch (error) {
       console.error('Error loading payout data:', error);
@@ -165,24 +148,22 @@ export default function PayoutDashboard() {
           <CardContent>
             <div className="text-2xl font-bold">${pendingEarnings.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">
-              {schedule && `Min. payout: $${schedule.minimum_payout}`}
+              {jobsAwaitingPayoutReview > 0
+                ? `${jobsAwaitingPayoutReview} completed job${jobsAwaitingPayoutReview === 1 ? '' : 's'} awaiting payout review`
+                : 'Based on approved job payout amounts'}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Next Payout</CardTitle>
+            <CardTitle className="text-sm font-medium">Payout timing</CardTitle>
             <CalendarIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {schedule?.next_payout_date 
-                ? format(new Date(schedule.next_payout_date), 'MMM dd')
-                : 'Not scheduled'}
-            </div>
+            <div className="text-2xl font-bold">Manual review</div>
             <p className="text-xs text-muted-foreground">
-              {schedule?.schedule_type || 'No schedule set'}
+              No automatic payout schedule is active
             </p>
           </CardContent>
         </Card>
@@ -215,10 +196,6 @@ export default function PayoutDashboard() {
               <Button variant="outline" size="sm" onClick={exportPayouts}>
                 <Download className="h-4 w-4 mr-2" />
                 Export
-              </Button>
-              <Button variant="outline" size="sm">
-                <Settings className="h-4 w-4 mr-2" />
-                Settings
               </Button>
             </div>
           </div>
