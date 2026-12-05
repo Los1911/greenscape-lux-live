@@ -26,5 +26,9 @@ export async function ensureClientProfile(input: ClientProfileInput) {
     throw error;
   }
 
+  if (data?.success === false) {
+    throw new Error(data.error || 'Client profile setup failed');
+  }
+
   return data;
 }
