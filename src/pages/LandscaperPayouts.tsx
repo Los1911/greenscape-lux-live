@@ -9,7 +9,7 @@ export default function LandscaperPayouts() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Payouts</h1>
         <p className="text-muted-foreground">
-          Manage your earnings and payout schedule
+          Review recorded earnings and payout history
         </p>
       </div>
 
@@ -21,7 +21,7 @@ export default function LandscaperPayouts() {
           </TabsTrigger>
           <TabsTrigger value="settings">
             <Settings className="h-4 w-4 mr-2" />
-            Settings
+            Payout settings
           </TabsTrigger>
         </TabsList>
 
