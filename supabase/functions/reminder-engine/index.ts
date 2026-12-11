@@ -66,8 +66,7 @@ function etDisplayDate(ts) {
   } catch (_) { return ts.toISOString().slice(0, 10); }
 }
 
-// Effective service timestamp: scheduled_date (timestamptz) wins; jobs with
-// only a preferred_date (date) are treated as noon ET (16:00Z) that day.
+// Service reminders use only the confirmed scheduled_date (timestamptz).
 function effectiveServiceTs(job) {
   if (!job.scheduled_date) return null;
   const t = new Date(job.scheduled_date);
@@ -305,8 +304,6 @@ async function fetchServiceCandidates() {
   const now = Date.now();
   const winStart = new Date(now - 24 * HOUR_MS).toISOString();
   const winEnd = new Date(now + 30 * HOUR_MS).toISOString();
-  const dStart = new Date(now - 24 * HOUR_MS).toISOString().slice(0, 10);
-  const dEnd = new Date(now + 48 * HOUR_MS).toISOString().slice(0, 10);
 
   const { data, error } = await supabase
     .from('jobs')
