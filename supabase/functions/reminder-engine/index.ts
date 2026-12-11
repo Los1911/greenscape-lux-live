@@ -323,6 +323,11 @@ async function fetchServiceCandidates() {
 async function sendServiceReminder(job, variant, summary) {
   const column = variant === 'service_24h' ? 'service_reminder_24h_sent_at' : 'service_reminder_dayof_sent_at';
   const eventType = variant === 'service_24h' ? 'service_reminder_24h' : 'service_reminder_dayof';
+  const scheduledTs = effectiveServiceTs(job);
+  if (!scheduledTs) {
+    summary.skipped_missing_schedule_date++;
+    return;
+  }
 
   const claimed = await claimReminder(job.id, column);
   if (!claimed) return;
@@ -331,8 +336,7 @@ async function sendServiceReminder(job, variant, summary) {
   if (!email && !phone && !uid) { summary.skipped_no_contact++; return; }
 
   const serviceName = serviceNameOf(job);
-  const ts = effectiveServiceTs(job);
-  const serviceDate = ts ? etDisplayDate(ts) : (job.preferred_date || 'your scheduled date');
+  const serviceDate = etDisplayDate(scheduledTs);
   const address = addressOf(job);
   const landscaperName = await landscaperNameFor(job);
   const link = clientJobLink(job.id);
@@ -374,7 +378,7 @@ async function sendServiceReminder(job, variant, summary) {
 
 // ═══ PHASE 2: 24 hours before scheduled service ════════════════════════
 async function runServiceReminders24h(candidates) {
-  const summary = { scanned: 0, sent: 0, skipped_no_contact: 0, retry_released: 0, errors: [] };
+  const summary = { scanned: 0, sent: 0, skipped_no_contact: 0, retry_released: 0, skipped_missing_schedule_date: 0, errors: [] };
   const now = Date.now();
   for (const job of candidates) {
     if (job.service_reminder_24h_sent_at) continue;
@@ -394,7 +398,7 @@ async function runServiceReminders24h(candidates) {
 // hourly run in the window fails (extended outage), the reminder is skipped
 // for that day rather than sent nonsensically in the evening.
 async function runServiceRemindersDayOf(candidates) {
-  const summary = { scanned: 0, sent: 0, skipped_no_contact: 0, retry_released: 0, errors: [], outside_morning_window: false };
+  const summary = { scanned: 0, sent: 0, skipped_no_contact: 0, retry_released: 0, skipped_missing_schedule_date: 0, errors: [], outside_morning_window: false };
   const et = etNowParts();
   if (et.hour < DAY_OF_WINDOW_START_ET || et.hour >= DAY_OF_WINDOW_END_ET) {
     summary.outside_morning_window = true;
