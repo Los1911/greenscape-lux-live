@@ -94,6 +94,8 @@ export function AdminProspectTracker() {
 
   const openProspects = useMemo(() => prospects.filter((row) => row.stage !== 'won' && row.stage !== 'lost'), [prospects]);
   const wonCount = prospects.filter((row) => row.stage === 'won').length;
+  const daysToGoal = Math.max(0, Math.ceil((new Date(2027, 3, 1).getTime() - Date.now()) / 86400000));
+  const weeklyWinsNeeded = daysToGoal > 0 ? Math.ceil(Math.max(0, 100 - wonCount) * 7 / daysToGoal) : Math.max(0, 100 - wonCount);
   const dueCount = openProspects.filter((row) => row.next_follow_up_at && row.next_follow_up_at <= new Date().toISOString().slice(0, 10)).length;
   const visibleProspects = showClosed ? prospects : openProspects;
 
@@ -177,7 +179,7 @@ export function AdminProspectTracker() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/25 p-3">
           <p className="text-xs uppercase tracking-wide text-emerald-200/70">March 31, 2027 goal</p>
           <p className="mt-1 text-2xl font-bold text-white">{wonCount} <span className="text-sm font-medium text-gray-400">/ 100 client wins</span></p>
@@ -189,6 +191,10 @@ export function AdminProspectTracker() {
         <div className="rounded-xl border border-amber-500/20 bg-amber-950/15 p-3">
           <p className="text-xs uppercase tracking-wide text-amber-200/70">Follow-ups due</p>
           <p className="mt-1 text-2xl font-bold text-white">{dueCount}</p>
+        </div>
+        <div className="rounded-xl border border-sky-500/20 bg-sky-950/15 p-3">
+          <p className="text-xs uppercase tracking-wide text-sky-200/70">Wins needed per week</p>
+          <p className="mt-1 text-2xl font-bold text-white">{daysToGoal > 0 ? weeklyWinsNeeded : 'Deadline passed'}</p>
         </div>
       </div>
 
