@@ -1,0 +1,201 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { RefreshCw, AlertTriangle, Clock3, CalendarClock, ClipboardList } from 'lucide-react';
+
+type QuoteRequest = {
+  id: string;
+  display_id: string | null;
+  name: string | null;
+  services: string[] | null;
+  status: string | null;
+  created_at: string;
+  updated_at: string | null;
+  preferred_date: string | null;
+};
+
+type Job = {
+  id: string;
+  display_id: string | null;
+  customer_name: string | null;
+  service_name: string | null;
+  service_type: string | null;
+  status: string | null;
+  created_at: string;
+  updated_at: string | null;
+  preferred_date: string | null;
+  scheduled_date: string | null;
+  quote_request_id: string | null;
+  is_stale: boolean | null;
+  hidden_from_dashboard: boolean | null;
+  is_archived: boolean | null;
+  is_test_data: boolean | null;
+};
+
+const terminalStatuses = new Set(['completed', 'cancelled', 'rejected', 'archived']);
+const today = () => new Date(new Date().toDateString());
+const daysSince = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return Math.max(0, Math.floor((today().getTime() - date.getTime()) / 86400000));
+};
+const formatDate = (value?: string | null) => value
+  ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  : 'No date set';
+
+export function AdminClientGrowthPanel() {
+  const [quotes, setQuotes] = useState<QuoteRequest[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+
+  const loadPipeline = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [quoteResult, jobResult] = await Promise.all([
+      supabase.from('quote_requests')
+        .select('id, display_id, name, services, status, created_at, updated_at, preferred_date')
+        .in('status', ['pending', 'contacted'])
+        .order('created_at', { ascending: true }),
+      supabase.from('jobs')
+        .select('id, display_id, customer_name, service_name, service_type, status, created_at, updated_at, preferred_date, scheduled_date, quote_request_id, is_stale, hidden_from_dashboard, is_archived, is_test_data')
+        .order('created_at', { ascending: true }),
+    ]);
+
+    if (quoteResult.error || jobResult.error) {
+      setError(quoteResult.error?.message || jobResult.error?.message || 'Could not load the pipeline.');
+      setLoading(false);
+      return;
+    }
+
+    setQuotes((quoteResult.data || []) as QuoteRequest[]);
+    setJobs(((jobResult.data || []) as Job[]).filter((job) => job.is_test_data !== true));
+    setLastRefreshed(new Date());
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void loadPipeline(); }, [loadPipeline]);
+
+  const openJobs = useMemo(
+    () => jobs.filter((job) => !terminalStatuses.has((job.status || '').toLowerCase())),
+    [jobs]
+  );
+  const overdueCount = openJobs.filter((job) => {
+    const date = job.scheduled_date || job.preferred_date;
+    return Boolean(date && new Date(date) < today());
+  }).length;
+  const hiddenCount = openJobs.filter((job) => job.is_stale || job.hidden_from_dashboard || job.is_archived).length;
+
+  const rowClass = 'rounded-xl border border-white/10 bg-gray-950/70 p-4';
+  const text = 'text-sm text-gray-300';
+
+  return (
+    <section className="space-y-5 p-4 sm:p-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Growth & operations</p>
+          <h2 className="mt-1 text-2xl font-bold text-white">Client Growth Pipeline</h2>
+          <p className="mt-1 text-sm text-gray-400">A daily work queue for turning inquiries into completed, repeat clients.</p>
+        </div>
+        <button type="button" onClick={() => void loadPipeline()} disabled={loading}
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/30 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50">
+          <RefreshCw className={'h-4 w-4 ' + (loading ? 'animate-spin' : '')} /> Refresh
+        </button>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/30 p-4 sm:col-span-2">
+          <p className="text-sm text-emerald-200">March 31, 2027 goal</p>
+          <p className="mt-1 text-3xl font-bold text-white">0 <span className="text-base font-medium text-gray-400">/ 100 verified clients</span></p>
+          <p className="mt-2 text-xs text-gray-400">Starting count reflects your confirmation that there are currently no clients. The dashboard does not count test or unverified account rows.</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4">
+          <p className="text-sm text-gray-400">Open inquiries</p>
+          <p className="mt-1 text-3xl font-bold text-white">{quotes.length}</p>
+          <p className="text-xs text-gray-500">Pending or contacted, oldest first</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4">
+          <p className="text-sm text-gray-400">Open jobs needing attention</p>
+          <p className="mt-1 text-3xl font-bold text-white">{openJobs.length}</p>
+          <p className="text-xs text-gray-500">{overdueCount} past target date · {hiddenCount} stale or hidden</p>
+        </div>
+      </div>
+
+      {error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}
+
+      <div className="rounded-xl border border-amber-500/25 bg-amber-950/20 p-4">
+        <div className="flex gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+          <div>
+            <h3 className="font-semibold text-amber-100">A lead is not done until its outcome is recorded</h3>
+            <p className="mt-1 text-sm text-amber-100/75">This page keeps pending inquiries and open jobs visible, including stale or hidden jobs. It does not send reminders, contact prospects, or change records.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><ClipboardList className="h-5 w-5 text-emerald-400" /> Inquiries to work</h3>
+        {!loading && quotes.length === 0 && <div className={rowClass}><p className={text}>No pending or contacted quote requests.</p></div>}
+        {quotes.map((quote) => {
+          const age = daysSince(quote.created_at) || 0;
+          const linkedJobs = jobs.filter((job) => job.quote_request_id === quote.id);
+          const linkedStatus = linkedJobs.map((job) => job.status || 'unknown').join(', ');
+          const targetDate = quote.preferred_date;
+          const overdue = Boolean(targetDate && new Date(targetDate) < today());
+          return (
+            <article key={quote.id} className={rowClass + (age >= 3 || overdue ? ' border-amber-500/30' : '')}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-white">{quote.display_id || 'Quote request'}</span>
+                    <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-200">{quote.status || 'pending'}</span>
+                    {age >= 3 && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs text-red-200">{age} days open</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-gray-300">{quote.name || 'Name not provided'} · {(quote.services || []).join(', ') || 'Service not specified'}</p>
+                  <p className="mt-1 text-xs text-gray-500">Related job: {linkedStatus || 'none'} · Opened {formatDate(quote.created_at)}</p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <p className={'flex items-center gap-1 text-sm ' + (overdue ? 'text-red-300' : 'text-gray-300')}><CalendarClock className="h-4 w-4" /> Preferred: {formatDate(targetDate)}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-gray-500 sm:justify-end"><Clock3 className="h-3.5 w-3.5" /> Updated {formatDate(quote.updated_at || quote.created_at)}</p>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><Clock3 className="h-5 w-5 text-emerald-400" /> Open jobs, including stale</h3>
+        {!loading && openJobs.length === 0 && <div className={rowClass}><p className={text}>No open jobs.</p></div>}
+        {openJobs.map((job) => {
+          const dueDate = job.scheduled_date || job.preferred_date;
+          const overdue = Boolean(dueDate && new Date(dueDate) < today());
+          const aging = daysSince(job.updated_at || job.created_at) || 0;
+          const needsReview = Boolean(job.is_stale || job.hidden_from_dashboard || job.is_archived);
+          return (
+            <article key={job.id} className={rowClass + (needsReview || overdue || aging >= 7 ? ' border-amber-500/30' : '')}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-white">{job.display_id || 'Job'}</span>
+                    <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-xs text-sky-200">{job.status || 'unknown'}</span>
+                    {needsReview && <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-200">Hidden/stale — review</span>}
+                    {overdue && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs text-red-200">Past target date</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-gray-300">{job.customer_name || 'Name not provided'} · {job.service_name || job.service_type || 'Service not specified'}</p>
+                  <p className="mt-1 text-xs text-gray-500">Last updated {formatDate(job.updated_at || job.created_at)} · {aging} days since update</p>
+                </div>
+                <p className={'flex items-center gap-1 text-sm ' + (overdue ? 'text-red-300' : 'text-gray-300')}><CalendarClock className="h-4 w-4" /> Target: {formatDate(dueDate)}</p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <p className="text-xs text-gray-500">Read-only view. Last refreshed: {lastRefreshed ? lastRefreshed.toLocaleTimeString() : 'not yet'}.</p>
+    </section>
+  );
+}
+
+export default AdminClientGrowthPanel;
