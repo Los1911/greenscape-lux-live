@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { RefreshCw, AlertTriangle, Clock3, CalendarClock, ClipboardList } from 'lucide-react';
+import { AdminProspectTracker } from '@/components/admin/AdminProspectTracker';
 
 type QuoteRequest = {
   id: string;
@@ -106,9 +107,9 @@ export function AdminClientGrowthPanel() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/30 p-4 sm:col-span-2">
-          <p className="text-sm text-emerald-200">March 31, 2027 goal</p>
-          <p className="mt-1 text-3xl font-bold text-white">0 <span className="text-base font-medium text-gray-400">/ 100 verified clients</span></p>
-          <p className="mt-2 text-xs text-gray-400">Starting count reflects your confirmation that there are currently no clients. The dashboard does not count test or unverified account rows.</p>
+          <p className="text-sm text-emerald-200">March 31, 2027 target</p>
+          <p className="mt-1 text-3xl font-bold text-white">100 <span className="text-base font-medium text-gray-400">client wins</span></p>
+          <p className="mt-2 text-xs text-gray-400">Progress counts prospects marked Won below; unverified account and test rows do not inflate the total.</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4">
           <p className="text-sm text-gray-400">Open inquiries</p>
@@ -121,6 +122,8 @@ export function AdminClientGrowthPanel() {
           <p className="text-xs text-gray-500">{overdueCount} past target date · {hiddenCount} stale or hidden</p>
         </div>
       </div>
+
+      <AdminProspectTracker />
 
       {error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}
 
