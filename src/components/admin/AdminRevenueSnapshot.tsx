@@ -74,7 +74,9 @@ export default function AdminRevenueSnapshot() {
         let query = supabase
           .from('jobs')
           .select('payment_amount_cents, payout_amount, paid_at')
-          .eq('payment_status', 'paid');
+          .eq('payment_status', 'paid')
+          // Keep historical real jobs while excluding rows explicitly marked as test data.
+          .or('is_test_data.is.null,is_test_data.eq.false');
 
 
 
