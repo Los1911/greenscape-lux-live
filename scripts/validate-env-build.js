@@ -14,8 +14,8 @@
  * client vars and must never name a secret key.
  * Values are never printed.
  */
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
 const CLIENT_VARS = [
   'VITE_SUPABASE_URL',
