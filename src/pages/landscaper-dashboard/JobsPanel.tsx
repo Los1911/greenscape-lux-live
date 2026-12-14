@@ -45,6 +45,7 @@ import {
   WorkAreaPreferences as WorkAreaPrefsType
 } from '@/lib/workAreaPreferences';
 import { isLandscaperAvailable, UNAVAILABLE_ERROR_MESSAGE } from '@/lib/landscaperAvailability';
+import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
 
 function normalizeJobData(rawJob: Record<string, unknown>) {
   const adminPrice = safeNumber(rawJob, 'admin_price');
@@ -134,6 +135,7 @@ export default function JobsPanel() {
   const [rejectReason, setRejectReason] = useState('');
   const [rejectNotes, setRejectNotes] = useState('');
   const [rejectLoading, setRejectLoading] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   // Load landscaper profile including insurance status - use explicit columns
   // Load landscaper profile including insurance + availability status
@@ -671,6 +673,9 @@ export default function JobsPanel() {
 
   // Legacy alias — kept so any existing callers still work
   const handleManualStartJob = handleStartJob;
+  const requestAcceptJob = (jobId: string, bidAmount?: number) => setPendingConfirm({ title: 'Accept this job?', description: 'You will be assigned to this job and the client will be notified.', actionLabel: 'Accept Job', onConfirm: () => handleAcceptJob(jobId, bidAmount) });
+  const requestStartJob = (jobId: string) => setPendingConfirm({ title: 'Start this job?', description: 'This marks the job active now. Manual start is recorded if you are outside the property geofence.', actionLabel: 'Start Job', onConfirm: () => handleStartJob(jobId) });
+  const requestCompleteJob = (jobId: string, method?: 'gps_verified' | 'manual_override') => setPendingConfirm({ title: 'Complete this job?', description: 'This submits the job for review. Make sure before and after photos are uploaded.', actionLabel: 'Complete Job', onConfirm: () => handleCompleteJob(jobId, method) });
 
 
   // Callback when a job is auto-started via geofencing
@@ -917,7 +922,7 @@ export default function JobsPanel() {
                 <AvailableJobCard 
                   key={job.id} 
                   job={job} 
-                  onAccept={handleAcceptJob}
+                  onAccept={requestAcceptJob}
                   onDecline={handleDeclineJob}
                   isLoading={actionLoading === job.id}
                   requiresInsurance={jobRequiresInsurance(job)}
@@ -928,7 +933,7 @@ export default function JobsPanel() {
                 <AvailableJobCard 
                   key={job.id} 
                   job={job} 
-                  onAccept={handleAcceptJob}
+                  onAccept={requestAcceptJob}
                   onDecline={handleDeclineJob}
                   isLoading={actionLoading === job.id}
                   requiresInsurance={true}
@@ -973,9 +978,9 @@ export default function JobsPanel() {
                   <JobCard 
                     key={job.id} 
                     job={job} 
-                    onAccept={handleAcceptJob}
-                    onComplete={handleCompleteJob}
-                    onManualStart={handleManualStartJob}
+                    onAccept={requestAcceptJob}
+                    onComplete={requestCompleteJob}
+                    onManualStart={requestStartJob}
                     onJobAutoStarted={handleJobAutoStarted}
                     onReject={handleOpenRejectModal}
                     isLoading={actionLoading === job.id}
@@ -1006,9 +1011,9 @@ export default function JobsPanel() {
                   <JobCard 
                     key={job.id} 
                     job={job} 
-                    onAccept={handleAcceptJob}
-                    onComplete={handleCompleteJob}
-                    onManualStart={handleManualStartJob}
+                    onAccept={requestAcceptJob}
+                    onComplete={requestCompleteJob}
+                    onManualStart={requestStartJob}
                     onJobAutoStarted={handleJobAutoStarted}
                     onReject={handleOpenRejectModal}
                     isLoading={actionLoading === job.id}
@@ -1152,6 +1157,7 @@ export default function JobsPanel() {
       </section>
 
 
+      <ConfirmActionDialog pending={pendingConfirm} onClose={() => setPendingConfirm(null)} />
       {/* ════════════════════════════════════════════════════════════════
           REJECT JOB MODAL
           ════════════════════════════════════════════════════════════════ */}
@@ -1674,11 +1680,12 @@ function JobCard({ job, onAccept, onComplete, onManualStart, onJobAutoStarted, o
                   </div>
                 </div>
                 <button
-                  disabled
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gray-700 text-gray-400 font-medium cursor-not-allowed opacity-60"
+                  onClick={() => onManualStart(job.id)}
+                  disabled={isLoading}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-medium transition-all disabled:opacity-50"
                 >
-                  <Play className="w-4 h-4" />
-                  Start Job
+                  {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+                  Start Job (Manual Override)
                 </button>
                 <p className="text-center text-xs text-emerald-300/50">
                   Or wait for GPS auto-start when you arrive onsite

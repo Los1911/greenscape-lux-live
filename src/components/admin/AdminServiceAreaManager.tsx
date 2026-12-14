@@ -14,6 +14,7 @@ import {
   Info, Loader2, X, Edit2, Save
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
 
 // Types following Platform Safety Framework - explicit, no assumptions
 interface ServiceArea {
@@ -81,6 +82,7 @@ export function AdminServiceAreaManager() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newArea, setNewArea] = useState<NewAreaForm>(INITIAL_FORM);
   const [saving, setSaving] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterActive, setFilterActive] = useState<string>('all');
@@ -231,10 +233,8 @@ export function AdminServiceAreaManager() {
   };
 
   // Delete area
-  const handleDelete = async (area: ServiceArea) => {
-    if (!confirm(`Delete service area ${area.zip_code || area.city || area.region_name}?`)) {
-      return;
-    }
+  const handleDelete = (area: ServiceArea) => setPendingConfirm({ title: 'Delete this service area?', description: `Delete service area ${area.zip_code || area.city || area.region_name}?`, actionLabel: 'Delete Area', onConfirm: () => doDelete(area) });
+  const doDelete = async (area: ServiceArea) => {
 
     try {
       const { error } = await supabase
@@ -862,6 +862,7 @@ export function AdminServiceAreaManager() {
           </CardContent>
         </Card>
       )}
+      <ConfirmActionDialog pending={pendingConfirm} onClose={() => setPendingConfirm(null)} />
     </div>
   );
 }

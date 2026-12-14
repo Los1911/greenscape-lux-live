@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Check, Trash2, ChevronDown, ArrowUpDown } from 'lucide-react';
 import { Job } from '@/types/job';
+import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
 
 type SortField = 'created_at' | 'price' | 'status';
 type SortOrder = 'asc' | 'desc';
@@ -16,6 +17,7 @@ export default function AdminJobManager() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sortField, setSortField] = useState<SortField>('created_at');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   useEffect(() => {
     fetchJobs();
@@ -67,8 +69,8 @@ export default function AdminJobManager() {
 
 
 
-  const handleDeleteJob = async (jobId: string) => {
-    if (!confirm('Are you sure you want to delete this job?')) return;
+  const handleDeleteJob = (jobId: string) => setPendingConfirm({ title: 'Delete this job?', description: 'This permanently deletes the job record.', actionLabel: 'Delete Job', onConfirm: () => doDeleteJob(jobId) });
+  const doDeleteJob = async (jobId: string) => {
 
     try {
       const { error } = await supabase
@@ -218,6 +220,7 @@ export default function AdminJobManager() {
           )}
         </div>
       </div>
+      <ConfirmActionDialog pending={pendingConfirm} onClose={() => setPendingConfirm(null)} />
     </Card>
   );
 }
