@@ -18,6 +18,7 @@ import {
 } from '@/types/tierPromotion';
 import { LandscaperTier, TIER_REQUIREMENTS } from '@/types/job';
 import TierBadge from './TierBadge';
+import { isRealJob } from '@/lib/metrics';
 
 interface TierEligibilityCardProps {
   landscaperId: string;
@@ -56,9 +57,19 @@ export function TierEligibilityCard({ landscaperId, compact = false }: TierEligi
         .eq('status', 'pending')
         .maybeSingle();
 
+      // completed_jobs_count on the profile row goes stale (showed 0
+      // against 7 completed). Count approved completed real jobs live,
+      // matching Overview/Jobs ownership (either column).
+      const { data: tierJobs } = await supabase
+        .from('jobs')
+        .select('id, status, is_test_data')
+        .or(`assigned_to.eq.${user?.id},landscaper_id.eq.${landscaperId}`)
+        .eq('status', 'completed');
+      const liveCompleted = (tierJobs || []).filter(isRealJob).length;
+
       // Build metrics
       const metrics: QualificationMetrics = {
-        completed_jobs_count: landscaper.completed_jobs_count || 0,
+        completed_jobs_count: liveCompleted,
         average_rating: landscaper.average_rating || 0,
         on_time_percentage: null, // Would need to calculate from jobs
         flagged_jobs_count: 0,
@@ -249,7 +260,7 @@ export function TierEligibilityCard({ landscaperId, compact = false }: TierEligi
                 </div>
                 <div className="flex items-center justify-between">
                   <span className={`text-lg font-bold ${progress.requirements.rating.met ? 'text-emerald-300' : 'text-white'}`}>
-                    {progress.requirements.rating.current.toFixed(1)}
+                    {progress.requirements.rating.current > 0 ? progress.requirements.rating.current.toFixed(1) : 'N/A'}
                   </span>
                   <span className="text-xs text-slate-500">/ {progress.requirements.rating.required}+</span>
                 </div>
