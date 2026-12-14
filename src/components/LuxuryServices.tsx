@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 
 const steps = [
-  { number: 1, title: 'Request a Quote', text: 'Tell us about your property and the services you need.' },
-  { number: 2, title: 'Professional Review', text: 'We review your property and prepare a tailored estimate.' },
-  { number: 3, title: 'Service & Payment', text: 'Approve your estimate, get matched with a vetted professional, and pay securely.' },
+  { number: 1, title: 'Request a Quote', dTitle: 'Tell Us What You Need', text: 'Tell us about your property and the services you need.', dText: 'Share your property details and the services you are looking for.' },
+  { number: 2, title: 'Professional Review', dTitle: 'Review Your Estimate', text: 'We review your property and prepare a tailored estimate.', dText: 'We review your request and send a clear, tailored estimate.' },
+  { number: 3, title: 'Service & Payment', dTitle: 'Get It Done', text: 'Approve your estimate, get matched with a vetted professional, and pay securely.', dText: 'Approve the estimate and a vetted local professional handles the work.' },
 ];
 const why = [
   { title: 'Vetted Local Professionals', text: 'Trusted local landscapers, matched to your property and needs.' },
@@ -32,20 +32,20 @@ const LuxuryServices: React.FC = () => {
               <Card key={s.number} className="bg-gray-900/60 border-0 ring-1 ring-emerald-500/20 rounded-2xl">
                 <CardContent className="p-6 text-center">
                   <div className="mx-auto mb-3 w-12 h-12 rounded-full ring-1 ring-emerald-500/50 flex items-center justify-center text-emerald-400 text-xl">{s.number}</div>
-                  <h3 className="text-white font-semibold mb-2">{s.title}</h3>
-                  <p className="text-gray-300 text-sm leading-relaxed">{s.text}</p>
+                  <h3 className="text-white font-semibold mb-2"><span className="md:hidden">{s.title}</span><span className="hidden md:inline">{s.dTitle}</span></h3>
+                  <p className="text-gray-300 text-sm leading-relaxed"><span className="md:hidden">{s.text}</span><span className="hidden md:inline">{s.dText}</span></p>
                 </CardContent>
               </Card>
             ))}
           </div>
         </div>
         <div>
-          <h2 className="text-2xl md:text-4xl font-bold text-center mb-8 text-white">Why Choose GreenScape Lux?</h2>
+          <h2 className="text-2xl md:text-4xl font-bold text-center mb-8 text-white"><span className="md:hidden">Why Choose GreenScape Lux?</span><span className="hidden md:inline">Why GreenScape Lux?</span></h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <img src="https://d64gsuwffb70l.cloudfront.net/68366206d4e44998c9b3046b_1753842719826_a8c02e0b.png" alt="GreenScape Lux" className="mx-auto w-56 h-56 md:w-72 md:h-72" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {why.map(w => (
-                <Card key={w.title} className="bg-gray-900/60 border-0 ring-1 ring-emerald-500/20 rounded-2xl">
+              {why.map((w, i) => (
+                <Card key={w.title} className={`bg-gray-900/60 border-0 ring-1 ring-emerald-500/20 rounded-2xl ${i === 3 ? 'md:hidden' : ''}`}>
                   <CardContent className="p-5">
                     <h3 className="text-emerald-400 font-semibold mb-2">{w.title}</h3>
                     <p className="text-gray-300 text-sm leading-relaxed">{w.text}</p>
@@ -62,12 +62,12 @@ const LuxuryServices: React.FC = () => {
           </ul>
         </div>
         <div className="text-center space-y-3">
-          <h2 className="text-2xl md:text-4xl font-bold text-white">Now Serving Charlotte, NC</h2>
-          <p className="text-gray-300">Expanding soon to additional markets.</p>
+          <h2 className="text-2xl md:text-4xl font-bold text-white"><span className="md:hidden">Now Serving Charlotte, NC</span><span className="hidden md:inline">Now serving Charlotte and surrounding areas</span></h2>
+          <p className="text-gray-300 md:hidden">Expanding soon to additional markets.</p>
           <div className="pt-2">{cta}</div>
         </div>
         <div className="text-center space-y-4 pb-4">
-          <h2 className="text-2xl md:text-4xl font-bold text-white">Ready to Get Started?</h2>
+          <h2 className="text-2xl md:text-4xl font-bold text-white"><span className="md:hidden">Ready to Get Started?</span><span className="hidden md:inline">Ready to Take Care of Your Property?</span></h2>
           {cta}
         </div>
       </div>
