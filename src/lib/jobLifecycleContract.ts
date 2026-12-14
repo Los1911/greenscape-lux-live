@@ -277,7 +277,11 @@ export function isPayoutEligible(job: {
   client_paid?: boolean | null;
   payout_status?: string | null;
   payout_amount?: number | null;
+  is_test_data?: boolean | null;
 }): { eligible: boolean; reason: string } {
+  if (job.is_test_data === true) {
+    return { eligible: false, reason: 'Test job: no payout is released for test data.' };
+  }
   if (job.status !== 'completed') {
     return { eligible: false, reason: 'Job must be completed (admin approved). Current: ' + (job.status || 'unknown') };
   }
