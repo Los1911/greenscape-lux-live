@@ -3,6 +3,7 @@ import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { waitForSupabaseSession } from '@/lib/supabaseHydration';
 import { startJob } from "@/lib/startJob";
+import { completeJob } from "@/lib/completeJob";
 import { useRealtimePatch, patchArray } from '@/hooks/useRealtimePatch';
 import { GeofenceTracker } from '@/components/landscaper/GeofenceTracker';
 import { BidSuggestionCard } from '@/components/landscaper/BidSuggestionCard';
@@ -506,57 +507,8 @@ export default function JobsPanel() {
 
     console.log('[JobsPanel] Attempting job completion:', { jobId, completionMethod });
 
-    // Uses direct fetch() via edgeFunctionClient to bypass supabase-js
-    // FunctionsFetchError issues with verify_jwt gateway interception
-    const { data, error: fnErr } = await invokeJobExecution({
-      action: 'complete',
-      jobId,
-    });
-
-    console.log('[JobsPanel] Edge Function Response:', { data, error: fnErr });
-
-    if (fnErr) {
-      // Check for photo validation errors in the error message
-      if (fnErr.includes('before photo')) {
-        toast({
-          title: "Before Photo Required",
-          description: "Please upload at least 1 before photo to complete this job.",
-          variant: "destructive"
-        });
-        return;
-      }
-      if (fnErr.includes('after photo')) {
-        toast({
-          title: "After Photo Required",
-          description: "Please upload at least 1 after photo to complete this job.",
-          variant: "destructive"
-        });
-        return;
-      }
-      throw new Error(fnErr);
-    }
-
-    // Check for validation data in successful response with success: false
-    // (this shouldn't happen with the new client, but kept for safety)
-    if (data?.validation) {
-      const { beforePhotos, afterPhotos } = data.validation;
-      if (beforePhotos === 0) {
-        toast({
-          title: "Before Photo Required",
-          description: "Please upload at least 1 before photo to complete this job.",
-          variant: "destructive"
-        });
-        return;
-      }
-      if (afterPhotos === 0) {
-        toast({
-          title: "After Photo Required",
-          description: "Please upload at least 1 after photo to complete this job.",
-          variant: "destructive"
-        });
-        return;
-      }
-    }
+    const data = await completeJob(jobId, completionMethod);
+    const result = { job: data };
 
     // SUCCESS
     setJobs(prev =>
@@ -565,7 +517,7 @@ export default function JobsPanel() {
           ? {
               ...job,
               status: 'completed_pending_review',
-              completed_at: data?.job?.completed_at,
+              completed_at: result.job.completed_at,
               completion_method: completionMethod
             }
           : job
