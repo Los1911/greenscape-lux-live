@@ -117,7 +117,7 @@ function CollapsibleSection({
       
       {isOpen && (
         <div className="px-5 pb-5 pt-2 border-t border-white/[0.04]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
             {services.map((service) => {
               const requiresEvaluation = EVALUATION_REQUIRED_SERVICES.includes(service);
               const serviceDescription = SERVICE_DESCRIPTIONS[service];
@@ -125,7 +125,7 @@ function CollapsibleSection({
               return (
                 <div 
                   key={service} 
-                  className={`flex flex-col p-3 rounded-xl border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+                  className={`flex flex-col items-start p-3 rounded-xl border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
                     isSelected 
                       ? 'border-green-400/40 bg-green-500/10 shadow-[0_0_10px_rgba(34,197,94,0.25)]' 
                       : 'border-transparent hover:bg-white/5 active:bg-white/10'
@@ -137,7 +137,7 @@ function CollapsibleSection({
                       id={service}
                       checked={isSelected}
                       onCheckedChange={(checked) => onServiceChange(service, checked as boolean)}
-                      className="mt-0.5"
+                      className="mt-0.5 h-5 w-5 shrink-0"
                       onClick={(e) => e.stopPropagation()}
                     />
                     <div className="flex flex-col">
