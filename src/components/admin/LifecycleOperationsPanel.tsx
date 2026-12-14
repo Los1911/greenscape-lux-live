@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { invokeJobExecution, invokeEdgeFunction } from '@/lib/edgeFunctionClient';
 import { isPayoutEligible, PAYOUT_RELEASABLE_STATUSES } from '@/lib/jobLifecycleContract';
+import { isRealJob } from '@/lib/metrics';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
@@ -342,13 +343,17 @@ export function LifecycleOperationsPanel({
 
       const landscaperIds = [...new Set(allJobs.map((j) => j.landscaper_id).filter(Boolean))] as string[];
       if (landscaperIds.length > 0) {
+        // jobs.landscaper_id is the landscapers PK (legacy rows may hold
+        // the auth uid), so look up by both and key the map by both.
         const { data: lsData } = await supabase
           .from('landscapers')
           .select('id, user_id, first_name, last_name, email, business_name')
-          .in('user_id', landscaperIds);
+          .or(`id.in.(${landscaperIds.join(',')}),user_id.in.(${landscaperIds.join(',')})`);
         const profileMap = new Map<string, LandscaperProfile>();
         for (const ls of lsData || []) {
-          profileMap.set(ls.user_id, { user_id: ls.user_id, first_name: ls.first_name, last_name: ls.last_name, email: ls.email, business_name: ls.business_name });
+          const entry = { user_id: ls.user_id, first_name: ls.first_name, last_name: ls.last_name, email: ls.email, business_name: ls.business_name };
+          profileMap.set(ls.id, entry);
+          if (ls.user_id) profileMap.set(ls.user_id, entry);
         }
         setLandscaperProfiles(profileMap);
       }
@@ -434,10 +439,15 @@ export function LifecycleOperationsPanel({
   }, [selectedJob?.id]);
 
   /* ── Derived data ──────────────────────────────────────── */
+  // Lists keep test jobs visible for flow testing; the counts below
+  // are business metrics and exclude test data consistently.
   const pendingQuoteJobs = jobs.filter((j) => j.status === 'pending' || j.status === 'quoted');
   const needsLandscaper = jobs.filter((j) => j.status === 'priced' || j.status === 'available' || j.status === 'scheduled');
   const activeJobs = jobs.filter((j) => j.status === 'assigned' || j.status === 'active');
   const photoApprovalQueue = jobs.filter((j) => j.status === 'completed_pending_review' || j.status === 'flagged_review');
+  const realCount = (list: Job[]) => list.filter(isRealJob).length;
+  const realQuoteRequests = quoteRequests.filter((q: any) =>
+    !/test/i.test(`${q.name || ''} ${q.email || ''}`)).length;
   // "Awaiting Payout" = completed jobs whose payout has NOT been released yet.
   // ALIGNED WITH release-job-payout edge function:
   //   - status must be 'completed'
@@ -447,20 +457,21 @@ export function LifecycleOperationsPanel({
   // Show ALL completed jobs with non-terminal payout_status so admin can see what needs attention,
   // but only enable the Release button for fully eligible jobs.
   const readyForPayout = jobs.filter((j) =>
-    j.status === 'completed'
+    isRealJob(j)
+    && j.status === 'completed'
     && j.payout_status != null
     && j.payout_status !== 'paid'
     && j.payout_status !== 'released'
   );
-  const paidJobs = jobs.filter((j) => j.payout_status === 'paid' || j.payout_status === 'released');
+  const paidJobs = jobs.filter((j) => isRealJob(j) && (j.payout_status === 'paid' || j.payout_status === 'released'));
 
 
 
   const filterCounts: Record<ActiveFilter, number> = {
-    quotes_pending: quoteRequests.length + pendingQuoteJobs.length,
-    needs_landscaper: needsLandscaper.length,
-    active: activeJobs.length,
-    photo_approval: photoApprovalQueue.length,
+    quotes_pending: realQuoteRequests + realCount(pendingQuoteJobs),
+    needs_landscaper: realCount(needsLandscaper),
+    active: realCount(activeJobs),
+    photo_approval: realCount(photoApprovalQueue),
     awaiting_payout: readyForPayout.length,
     payouts_completed: paidJobs.length,
   };
