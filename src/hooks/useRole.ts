@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 // Admin email allowlist - users with these emails get admin access
 const ADMIN_EMAILS = [
   'admin.1@greenscapelux.com',
+  'cmatthews@greenscapelux.com',
   'bgreen@greenscapelux.com'
 ];
 
@@ -14,123 +15,50 @@ export interface UserRoles {
 }
 
 /**
- * AUTHORITATIVE ROLE RESOLUTION
- * 
- * Priority order:
- * 1. Check landscapers table FIRST (by user_id = auth.uid())
- *    - If landscaper record exists → return "landscaper" immediately
- * 2. Only if NO landscaper record → check profiles table
- *    - If profile.role === 'admin' → return "admin"
- *    - Otherwise → return "client"
- * 
- * This ensures users with valid landscaper records are NEVER misrouted to Client Dashboard.
+ * AUTHORITATIVE ROLE RESOLUTION (admin FIRST, Dec 14, 2026):
+ * 1. Admin email allowlist -> "admin"
+ * 2. profiles.role === 'admin' -> "admin" (wins over landscaper record)
+ * 3. Landscapers record exists -> "landscaper"
+ * 4. Otherwise -> "client"
  */
 export async function getUserRoles(): Promise<UserRoles> {
-
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    
     if (!user) {
       return { hasClient: false, hasPro: false, role: null, loading: false };
     }
 
-    if (import.meta.env.DEV) {
-      console.log('=== USE_ROLE DEBUG (AUTHORITATIVE) ===');
-      console.log('📧 Auth User Email:', user.email);
-      console.log('🆔 Auth User ID:', user.id);
+    if (user.email && ADMIN_EMAILS.includes(user.email)) {
+      return { hasClient: false, hasPro: false, role: 'admin', loading: false };
     }
 
-    // ========================================
-    // STEP 1: Check landscapers table FIRST
-    // This is the AUTHORITATIVE source for landscaper users
-    // ========================================
-    const { data: landscaperRecord, error: landscaperError } = await supabase
-      .from('landscapers')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (import.meta.env.DEV) {
-      console.log('🌿 Landscaper Record Check:', { landscaperRecord, landscaperError });
-    }
-
-    // If landscaper record exists, IMMEDIATELY return landscaper role
-    // Do NOT check profiles.role - landscapers table is authoritative
-    if (landscaperRecord && !landscaperError) {
-      if (import.meta.env.DEV) {
-        console.log('✅ LANDSCAPER RECORD FOUND - Returning landscaper role');
-      }
-      return { 
-        hasClient: false, 
-        hasPro: true, 
-        role: 'landscaper', 
-        loading: false 
-      };
-    }
-
-    // Log landscaper query error but continue to profile check
-    if (landscaperError) {
-      console.warn('⚠️ Landscaper query error (continuing to profile check):', landscaperError.message);
-    }
-
-    // ========================================
-    // STEP 2: No landscaper record - check profiles table
-    // ========================================
-    if (import.meta.env.DEV) {
-      console.log('🔍 No landscaper record found, checking profiles table...');
-    }
-
-    // FIX (2026-03-18): profiles table uses `id` as primary key (= auth.uid()),
-    // NOT `user_id`.  The previous `.eq('user_id', ...)` never matched any row,
-    // causing admin users to always fall through to the 'client' default.
     const { data: profileData, error: profileError } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .maybeSingle();
 
-
-    if (import.meta.env.DEV) {
-      console.log('👤 Profile Data:', { profileData, profileError });
+    if (!profileError && profileData?.role === 'admin') {
+      return { hasClient: false, hasPro: false, role: 'admin', loading: false };
     }
 
-    // Handle profile query error
+    const { data: landscaperRecord, error: landscaperError } = await supabase
+      .from('landscapers')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (landscaperRecord && !landscaperError) {
+      return { hasClient: false, hasPro: true, role: 'landscaper', loading: false };
+    }
+
     if (profileError) {
-      console.error('❌ Profile query error:', profileError.message);
-      // Fallback to client role on error
-      return { 
-        hasClient: true, 
-        hasPro: false, 
-        role: 'client', 
-        loading: false 
-      };
+      console.error('Profile query error:', profileError.message);
     }
 
-    // Determine role from profile
-    let resolvedRole = 'client'; // Default to client
-
-    if (profileData?.role === 'admin') {
-      resolvedRole = 'admin';
-    } else if (profileData?.role === 'landscaper') {
-      // Profile says landscaper but no landscaper record exists
-      // This is a data inconsistency - default to client for safety
-      console.warn('⚠️ Profile role is landscaper but no landscaper record exists - defaulting to client');
-      resolvedRole = 'client';
-    } else {
-      resolvedRole = 'client';
-    }
-
-    // Admin override for allowlisted emails
-    if (user.email && ADMIN_EMAILS.includes(user.email)) {
-      if (import.meta.env.DEV) {
-        console.log(`🔐 Admin override for ${user.email}`);
-      }
-      resolvedRole = 'admin';
-    }
-
-
+    const resolvedRole = 'client';
     if (import.meta.env.DEV) {
-      console.log('🎯 Final Resolved Role:', resolvedRole);
+      console.log('Final Resolved Role:', resolvedRole);
     }
 
     return { 
