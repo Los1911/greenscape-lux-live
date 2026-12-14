@@ -11,6 +11,16 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { LandscaperAssignmentDropdown } from '@/components/admin/LandscaperAssignmentDropdown';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 import {
   DollarSign,
@@ -258,6 +268,7 @@ export function LifecycleOperationsPanel({
   const [payoutLoading, setPayoutLoading] = useState<string | null>(null);
   const [photoActionLoading, setPhotoActionLoading] = useState<string | null>(null);
   const [testOverrideLoading, setTestOverrideLoading] = useState(false);
+  const [testOverrideConfirmOpen, setTestOverrideConfirmOpen] = useState(false);
 
   // ── Interactive state ───────────────────────────────────
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('quotes_pending');
@@ -565,8 +576,7 @@ export function LifecycleOperationsPanel({
   // and payout release remain excluded. Assignment gate opens via
   // test_payment_override_at.
   const handleTestOverride = async () => {
-    if (!selectedJob) return;
-    if (!window.confirm('Mark this TEST job assignable without payment? No charge, no payout, excluded from revenue. Real jobs are rejected by the server.')) return;
+    if (!selectedJob || testOverrideLoading) return;
     setTestOverrideLoading(true);
     try {
       const { error } = await supabase.rpc('admin_mark_test_job_assignable', { p_job_id: selectedJob.id });
@@ -578,6 +588,7 @@ export function LifecycleOperationsPanel({
       toast({ title: 'Test override failed', description: err.message, variant: 'destructive' });
     } finally {
       setTestOverrideLoading(false);
+      setTestOverrideConfirmOpen(false);
     }
   };
 
@@ -1021,7 +1032,7 @@ export function LifecycleOperationsPanel({
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={handleTestOverride}
+                              onClick={() => setTestOverrideConfirmOpen(true)}
                               disabled={testOverrideLoading}
                               className="mt-2 border-amber-500/40 text-amber-200 hover:bg-amber-500/10"
                             >
@@ -1304,6 +1315,32 @@ export function LifecycleOperationsPanel({
           </Card>
         </div>
       </div>
+
+
+      {/* ── TEST Override Confirm (in-app, no native confirm) ── */}
+      <AlertDialog
+        open={testOverrideConfirmOpen}
+        onOpenChange={(open) => { if (!testOverrideLoading) setTestOverrideConfirmOpen(open); }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Mark this TEST job assignable without payment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              No charge, no payout, excluded from revenue. Real jobs are rejected by the server.
+              {selectedJob?.customer_name ? ` Job: ${selectedJob.customer_name}.` : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={testOverrideLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={testOverrideLoading}
+              onClick={(e) => { e.preventDefault(); void handleTestOverride(); }}
+            >
+              {testOverrideLoading ? 'Setting override…' : 'Mark assignable'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ── Photo Lightbox Modal ─────────────────────────── */}
       <PhotoLightbox
