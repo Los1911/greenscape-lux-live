@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,6 +64,7 @@ export function TemplateManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: '', content: '', message_type: '' });
   const [saving, setSaving] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -156,8 +158,8 @@ export function TemplateManager({
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this template?')) return;
+  const handleDelete = (id: string) => setPendingConfirm({ title: 'Delete this template?', description: 'This permanently deletes the message template.', actionLabel: 'Delete Template', onConfirm: () => doDelete(id) });
+  const doDelete = async (id: string) => {
 
     setSaving(true);
     try {
@@ -443,6 +445,7 @@ export function TemplateManager({
           </Button>
         </div>
       </DialogContent>
+      <ConfirmActionDialog pending={pendingConfirm} onClose={() => setPendingConfirm(null)} />
     </Dialog>
   );
 }

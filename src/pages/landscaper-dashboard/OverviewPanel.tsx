@@ -14,6 +14,7 @@ import { QuickStatusSnapshot } from '@/components/landscaper/QuickStatusSnapshot
 import { useAuth } from '@/contexts/AuthContext';
 import { subscribeToStripeStatusUpdates, StripeConnectStatus } from '@/services/StripeConnectStatusService';
 import { useToast } from '@/hooks/use-toast';
+import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
 import { 
   Trophy, 
   Target, 
@@ -73,6 +74,7 @@ export default function OverviewPanel({ profile, isAvailable }: OverviewPanelPro
   const [loading, setLoading] = useState(true);
   const [hasEarningsGoal, setHasEarningsGoal] = useState<boolean | null>(null);
   const [startingJobId, setStartingJobId] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   // ── GPS position state for distance calculation ──
   const [userPosition, setUserPosition] = useState<{ lat: number; lng: number } | null>(null);
@@ -913,7 +915,7 @@ useEffect(() => {
                             </button>
                           )}
                           <button
-                            onClick={() => handleStartJob(job.id)}
+                            onClick={() => setPendingConfirm({ title: 'Start this job?', description: 'This marks the job active now.', actionLabel: 'Start Job', onConfirm: () => handleStartJob(job.id) })}
                             disabled={startingJobId === job.id}
                             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold transition-all disabled:opacity-60 active:scale-[0.97] shadow-lg shadow-emerald-500/20"
                           >
@@ -943,7 +945,7 @@ useEffect(() => {
                             </button>
                           )}
                           <button
-                            onClick={() => handleStartJob(job.id)}
+                            onClick={() => setPendingConfirm({ title: 'Start this job?', description: 'This marks the job active now.', actionLabel: 'Start Job', onConfirm: () => handleStartJob(job.id) })}
                             disabled={startingJobId === job.id}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/25 text-emerald-300 text-xs font-medium transition-all disabled:opacity-60 active:scale-[0.97]"
                           >
@@ -1105,7 +1107,7 @@ useEffect(() => {
 
               {/* Start Job Button */}
               <button
-                onClick={() => handleStartJob(nextStopJob.id)}
+                onClick={() => setPendingConfirm({ title: 'Start this job?', description: 'This marks the job active now.', actionLabel: 'Start Job', onConfirm: () => handleStartJob(nextStopJob.id) })}
                 disabled={startingJobId === nextStopJob.id}
                 className="flex-1 flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold transition-all disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.97] shadow-lg shadow-emerald-500/25"
               >
@@ -1202,7 +1204,7 @@ useEffect(() => {
 
               {/* Start Job Button */}
               <button
-                onClick={() => handleStartJob(nextJob.id)}
+                onClick={() => setPendingConfirm({ title: 'Start this job?', description: 'This marks the job active now.', actionLabel: 'Start Job', onConfirm: () => handleStartJob(nextJob.id) })}
                 disabled={startingJobId === nextJob.id}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98] shadow-lg shadow-emerald-500/20"
               >
@@ -1397,6 +1399,7 @@ useEffect(() => {
       {landscaperId && activeJobId && (
         <LiveGPSTracker landscaperId={landscaperId} jobId={activeJobId} />
       )}
+      <ConfirmActionDialog pending={pendingConfirm} onClose={() => setPendingConfirm(null)} />
     </div>
   );
 }

@@ -269,6 +269,8 @@ export function LifecycleOperationsPanel({
   const [photoActionLoading, setPhotoActionLoading] = useState<string | null>(null);
   const [testOverrideLoading, setTestOverrideLoading] = useState(false);
   const [testOverrideConfirmOpen, setTestOverrideConfirmOpen] = useState(false);
+  const [rejectJobId, setRejectJobId] = useState<string | null>(null);
+  const [rejectionReasonInput, setRejectionReasonInput] = useState('');
 
   // ── Interactive state ───────────────────────────────────
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('quotes_pending');
@@ -626,13 +628,12 @@ export function LifecycleOperationsPanel({
   // handlePhotoApproval — calls job-execution edge function with admin_approve / admin_reject.
   // Approve: sets status → 'completed', calculates payout_amount, sets payout_status.
   // Reject: sets status → 'active' (returns to landscaper), records rejection_reason.
-  const handlePhotoApproval = async (jobId: string, action: 'approve' | 'reject') => {
+  const handlePhotoApproval = async (jobId: string, action: 'approve' | 'reject', reasonOverride?: string) => {
     if (!user) return;
     let rejectionReason: string | undefined;
     if (action === 'reject') {
-      const reason = window.prompt('Rejection reason (required):');
-      if (!reason || reason.trim().length === 0) return;
-      rejectionReason = reason.trim();
+      if (!reasonOverride || reasonOverride.trim().length === 0) { setRejectJobId(jobId); setRejectionReasonInput(''); return; }
+      rejectionReason = reasonOverride.trim();
     }
     setPhotoActionLoading(`${jobId}-${action}`);
     try {
@@ -1338,6 +1339,20 @@ export function LifecycleOperationsPanel({
             >
               {testOverrideLoading ? 'Setting override…' : 'Mark assignable'}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!rejectJobId} onOpenChange={(open) => { if (!open) setRejectJobId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Rejection reason (required)</AlertDialogTitle>
+            <AlertDialogDescription>The job returns to the landscaper for rework with this reason.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <Textarea value={rejectionReasonInput} onChange={(e) => setRejectionReasonInput(e.target.value)} placeholder="Why are these photos rejected?" />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={!rejectionReasonInput.trim()} onClick={() => { const id = rejectJobId; const reason = rejectionReasonInput; setRejectJobId(null); if (id) void handlePhotoApproval(id, 'reject', reason); }}>Reject Photos</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
