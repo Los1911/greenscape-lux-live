@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronRight,
   Activity,
+  Repeat,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -35,6 +36,7 @@ import type { LucideIcon } from 'lucide-react';
 import AdminRevenueSnapshot from '@/components/admin/AdminRevenueSnapshot';
 import AdminRevenueTrend from '@/components/admin/AdminRevenueTrend';
 import { LifecycleOperationsPanel } from '@/components/admin/LifecycleOperationsPanel';
+import { RecurringJobsPanel } from '@/components/admin/RecurringJobsPanel';
 import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
@@ -101,6 +103,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       // DEPRECATED: Job Pricing removed — pricing is now handled in Operations Control Center
       { id: 'jobs', label: 'Jobs Panel', icon: Briefcase },
+      { id: 'recurring-jobs', label: 'Recurring Jobs', icon: Repeat },
       { id: 'photos', label: 'Photo Review', icon: Camera },
       { id: 'payouts', label: 'Payout Queue', icon: Wallet },
       { id: 'remediation', label: 'Remediation', icon: Shield },
@@ -382,6 +385,7 @@ export function AdminLayout() {
             {/* DEPRECATED: Job Pricing page removed — Operations handles all pricing */}
 
             {activeSection === 'jobs' && <AdminJobsPanel />}
+            {activeSection === 'recurring-jobs' && <RecurringJobsPanel />}
             {activeSection === 'photos' && <AdminJobPhotoReview />}
             {activeSection === 'payouts' && <AdminPayoutQueue />}
             {activeSection === 'remediation' && <RemediationQueuePanel />}
