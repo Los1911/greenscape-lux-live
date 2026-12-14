@@ -6,6 +6,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import { SecurityProvider } from './components/SecurityProvider'
 import { initSessionRecovery } from './utils/sessionRecovery'
 import { initGlobalErrorHandlers } from './components/ErrorBoundary'
+import { isSupabaseConfigured, supabaseMissingEnv } from './lib/supabase'
 
 // =============================================================================
 // BUILD VERSION - Used for cache validation
@@ -43,7 +44,20 @@ console.log('📦 Supabase URL:', supabaseUrl || '⚠️ Not set');
 console.log('🔑 Supabase Key:', supabaseKey ? '✓ Configured' : '⚠️ Not set');
 
 if (!supabaseUrl || !supabaseKey) {
-  console.warn('⚠️ Missing Supabase configuration. Some features may not work.');
+  console.error('❌ Missing Supabase configuration:', supabaseMissingEnv.join(', '));
+}
+
+// Optional integrations degrade gracefully: warn, never block rendering.
+const OPTIONAL_ENV = [
+  'VITE_SUPABASE_FUNCTIONS_URL',
+  'VITE_SITE_URL',
+  'VITE_APP_ENV',
+  'VITE_STRIPE_PUBLISHABLE_KEY',
+  'VITE_GOOGLE_MAPS_API_KEY',
+] as const;
+const missingOptional = OPTIONAL_ENV.filter((k) => !import.meta.env[k]);
+if (missingOptional.length) {
+  console.warn('[GSL CONFIG] Optional env not set (related features degraded):', missingOptional.join(', '));
 }
 
 // Initialize Google Analytics
@@ -90,15 +104,33 @@ setTimeout(validateCache, 2000);
 // =============================================================================
 // RENDER APP - Wrapped in providers with error boundary in App.tsx
 // =============================================================================
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <SecurityProvider enableCSP={true} enableRateLimit={true}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </SecurityProvider>
-  </StrictMode>
-)
+const root = createRoot(document.getElementById('root')!);
+
+if (!isSupabaseConfigured()) {
+  // Required config missing: show a visible error instead of a blank screen.
+  root.render(
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0a0a0a', color: '#f5f5f5', fontFamily: 'system-ui, sans-serif', padding: '24px' }}>
+      <div style={{ maxWidth: '520px' }}>
+        <h1 style={{ fontSize: '22px', marginBottom: '12px' }}>GreenScape Lux is not configured</h1>
+        <p style={{ lineHeight: 1.5, color: '#d4d4d4' }}>
+          This deployment is missing required environment variable(s):{' '}
+          <strong>{supabaseMissingEnv.join(', ')}</strong>. Please set them for this
+          environment/branch in Vercel and redeploy.
+        </p>
+      </div>
+    </div>
+  );
+} else {
+  root.render(
+    <StrictMode>
+      <SecurityProvider enableCSP={true} enableRateLimit={true}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </SecurityProvider>
+    </StrictMode>
+  );
+}
 
 // Export version for debugging
 export const APP_BUILD_VERSION = BUILD_VERSION;
