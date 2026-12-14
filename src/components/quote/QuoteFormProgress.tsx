@@ -14,9 +14,9 @@ export interface QuoteFormStep {
 
 export const QUOTE_FORM_STEPS: QuoteFormStep[] = [
   { id: 'contact', label: 'Contact Info', shortLabel: 'Contact' },
-  { id: 'service-type', label: 'Service Type', shortLabel: 'Type' },
   { id: 'services', label: 'Services', shortLabel: 'Services' },
   { id: 'property', label: 'Property', shortLabel: 'Property' },
+  { id: 'details', label: 'Details', shortLabel: 'Details' },
 ];
 
 // =============================================================================
