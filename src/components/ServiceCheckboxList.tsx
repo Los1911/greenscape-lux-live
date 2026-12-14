@@ -137,7 +137,7 @@ function CollapsibleSection({
                       id={service}
                       checked={isSelected}
                       onCheckedChange={(checked) => onServiceChange(service, checked as boolean)}
-                      className="mt-0.5 h-5 w-5 shrink-0"
+                      className="mt-0.5 h-6 w-6 shrink-0 self-start"
                       onClick={(e) => e.stopPropagation()}
                     />
                     <div className="flex flex-col">
@@ -196,9 +196,9 @@ export default function ServiceCheckboxList({
       
       {/* Other service input */}
       <div className="border border-green-400/20 rounded-2xl p-5 bg-white/[0.02] hover:border-green-400/30 transition-colors duration-150">
-        <div className="flex items-center space-x-3">
+        <div className="flex items-start space-x-3">
           <Checkbox
-            className="h-5 w-5 shrink-0"
+            className="mt-0.5 h-6 w-6 shrink-0 self-start"
             id="other"
             checked={otherService.length > 0}
             onCheckedChange={(checked) => {
