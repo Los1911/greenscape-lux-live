@@ -4,6 +4,7 @@ import { NavigateFunction } from 'react-router-dom';
 // Admin email allowlist - users with these emails get admin access
 const ADMIN_EMAILS = [
   'admin.1@greenscapelux.com',
+  'cmatthews@greenscapelux.com',
   'bgreen@greenscapelux.com'
 ];
 
@@ -16,17 +17,13 @@ export interface UserRoleInfo {
 
 /**
  * Intelligent Dashboard Router
- * 
- * AUTHORITATIVE ROLE RESOLUTION:
- * 1. Check landscapers table FIRST (by user_id = auth.uid())
- *    - If landscaper record exists → return "landscaper" immediately
- * 2. Only if NO landscaper record → check profiles table
- *    - If profile.role === 'admin' → return "admin"
- *    - Otherwise → return "client"
- * 
- * This ensures users with valid landscaper records are NEVER misrouted to Client Dashboard.
+ *
+ * AUTHORITATIVE ROLE RESOLUTION (admin FIRST, Dec 14, 2026):
+ * 1. Admin email allowlist -> "admin"
+ * 2. profiles.role === 'admin' -> "admin" (wins over landscaper record)
+ * 3. Landscapers record exists -> "landscaper"
+ * 4. Otherwise -> "client"
  */
-
 export class IntelligentDashboardRouter {
   private static instance: IntelligentDashboardRouter;
   private roleCache = new Map<string, { role: string; timestamp: number }>();
@@ -44,66 +41,25 @@ export class IntelligentDashboardRouter {
    */
   async getUserRoleInfo(): Promise<UserRoleInfo> {
     try {
-      // Check authentication status
       const { data: { user }, error: authError } = await supabase.auth.getUser();
-      
       if (authError) {
-        console.error('❌ Auth error in getUserRoleInfo:', authError);
+        console.error('Auth error in getUserRoleInfo:', authError);
         return { role: null, isAuthenticated: false, loading: false, error: authError.message };
       }
-
       if (!user) {
         return { role: null, isAuthenticated: false, loading: false };
       }
 
-      // Check cache first
+      // Admin allowlist wins, and bypasses any cached landscaper role
+      if (user.email && ADMIN_EMAILS.includes(user.email)) {
+        this.cacheRole(user.id, 'admin');
+        return { role: 'admin', isAuthenticated: true, loading: false };
+      }
+
       const cached = this.roleCache.get(user.id);
       if (cached && Date.now() - cached.timestamp < this.CACHE_DURATION) {
-        console.log('✅ Using cached role:', cached.role);
         return { role: cached.role, isAuthenticated: true, loading: false };
       }
-
-      console.log('=== INTELLIGENT DASHBOARD ROUTER (AUTHORITATIVE) ===');
-      console.log('📧 Auth User Email:', user.email);
-      console.log('🆔 Auth User ID:', user.id);
-
-      // ========================================
-      // STEP 1: Check landscapers table FIRST
-      // This is the AUTHORITATIVE source for landscaper users
-      // ========================================
-      const { data: landscaperRecord, error: landscaperError } = await supabase
-        .from('landscapers')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      console.log('🌿 Landscaper Record Check:', { 
-        found: !!landscaperRecord, 
-        error: landscaperError?.message 
-      });
-
-      // If landscaper record exists, IMMEDIATELY return landscaper role
-      // Do NOT check profiles.role or user_metadata - landscapers table is authoritative
-      if (landscaperRecord && !landscaperError) {
-        console.log('✅ LANDSCAPER RECORD FOUND - Returning landscaper role');
-        this.cacheRole(user.id, 'landscaper');
-        return { role: 'landscaper', isAuthenticated: true, loading: false };
-      }
-
-      // Log landscaper query error but continue to profile check
-      if (landscaperError) {
-        console.warn('⚠️ Landscaper query error (continuing to profile check):', landscaperError.message);
-      }
-
-      // ========================================
-      // STEP 2: No landscaper record - check profiles table
-      // FIX (2026-03-18): profiles table uses `id` as primary key
-      // (= auth.uid()), NOT `user_id`.  The previous `.eq('user_id', ...)`
-      // never matched any row, causing admin users to always fall through
-      // to the 'client' default — which then redirected them to
-      // /client-dashboard and into the OnboardingGuard.
-      // ========================================
-      console.log('🔍 No landscaper record found, checking profiles table...');
 
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
@@ -111,42 +67,30 @@ export class IntelligentDashboardRouter {
         .eq('id', user.id)
         .maybeSingle();
 
+      if (!profileError && profileData?.role === 'admin') {
+        this.cacheRole(user.id, 'admin');
+        return { role: 'admin', isAuthenticated: true, loading: false };
+      }
 
-      console.log('👤 Profile Data:', { 
-        role: profileData?.role, 
-        error: profileError?.message 
-      });
+      const { data: landscaperRecord, error: landscaperError } = await supabase
+        .from('landscapers')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
 
-      // Handle profile query error
+      if (landscaperRecord && !landscaperError) {
+        this.cacheRole(user.id, 'landscaper');
+        return { role: 'landscaper', isAuthenticated: true, loading: false };
+      }
+
       if (profileError) {
-        console.error('❌ Profile query error:', profileError.message);
-        // Return client as safe default on error
+        console.error('Profile query error:', profileError.message);
         this.cacheRole(user.id, 'client');
         return { role: 'client', isAuthenticated: true, loading: false, error: profileError.message };
       }
 
-      // Determine role from profile
-      let resolvedRole = 'client'; // Default to client
-
-      if (profileData?.role === 'admin') {
-        resolvedRole = 'admin';
-      } else if (profileData?.role === 'landscaper') {
-        // Profile says landscaper but no landscaper record exists
-        // This is a data inconsistency - default to client for safety
-        console.warn('⚠️ Profile role is landscaper but no landscaper record exists - defaulting to client');
-        resolvedRole = 'client';
-      } else {
-        resolvedRole = 'client';
-      }
-
-      // Admin override for allowlisted emails
-      if (user.email && ADMIN_EMAILS.includes(user.email)) {
-        console.log(`🔐 Admin override for ${user.email}`);
-        resolvedRole = 'admin';
-      }
-
-
-      console.log('🎯 Final Resolved Role:', resolvedRole);
+      const resolvedRole = 'client';
+      console.log('Final Resolved Role:', resolvedRole);
       this.cacheRole(user.id, resolvedRole);
       
       return { role: resolvedRole, isAuthenticated: true, loading: false };
