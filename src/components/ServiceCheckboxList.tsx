@@ -198,6 +198,7 @@ export default function ServiceCheckboxList({
       <div className="border border-green-400/20 rounded-2xl p-5 bg-white/[0.02] hover:border-green-400/30 transition-colors duration-150">
         <div className="flex items-center space-x-3">
           <Checkbox
+            className="h-5 w-5 shrink-0"
             id="other"
             checked={otherService.length > 0}
             onCheckedChange={(checked) => {
