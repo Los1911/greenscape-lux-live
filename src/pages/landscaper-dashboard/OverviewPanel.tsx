@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { startJob } from "@/lib/startJob";
+import { realJobs, isCompletedOrReview, isActiveWork, landscaperEarnings, sumBy } from '@/lib/metrics';
 import { useRealtimePatch, patchArray } from '@/hooks/useRealtimePatch';
 import { LiveLandscaperStats } from '@/components/landscaper/LiveLandscaperStats';
 import { StripeConnectOnboardingCard } from '@/components/landscaper/StripeConnectOnboardingCard';
@@ -149,11 +150,11 @@ useEffect(() => {
 
   // ── Derived stats: recompute whenever jobs array changes ──
   const stats = useMemo(() => {
-    const completedJobs = jobs.filter(j => j.status === 'completed');
-    const completed = completedJobs.length;
-    const active = jobs.filter(j => ['assigned', 'active'].includes(j.status)).length;
-
-    const earnings = completedJobs.reduce((sum: number, j: any) => sum + (j.price || 0), 0);
+    // Canonical metrics: real jobs only, earnings = net payout_amount.
+    const real = realJobs(jobs);
+    const completed = real.filter(isCompletedOrReview).length;
+    const active = real.filter(isActiveWork).length;
+    const earnings = sumBy(real, landscaperEarnings);
     return { totalEarnings: earnings, completedJobs: completed, activeJobs: active, pendingPayouts: 0 };
   }, [jobs]);
   const activeJobId = useMemo(() => {
@@ -163,7 +164,7 @@ useEffect(() => {
 
 
   const periodEarnings = useMemo(() => {
-    const completedJobs = jobs.filter(j => j.status === 'completed');
+    const completedJobs = realJobs(jobs).filter(j => j.status === 'completed');
     const now = new Date();
     const weekStart = new Date(now);
     weekStart.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1));
@@ -172,10 +173,10 @@ useEffect(() => {
 
     const weekly = completedJobs
       .filter(j => j.completed_at && new Date(j.completed_at) >= weekStart)
-      .reduce((sum: number, j: any) => sum + (j.price || 0), 0);
+      .reduce((sum: number, j: any) => sum + landscaperEarnings(j), 0);
     const monthly = completedJobs
       .filter(j => j.completed_at && new Date(j.completed_at) >= monthStart)
-      .reduce((sum: number, j: any) => sum + (j.price || 0), 0);
+      .reduce((sum: number, j: any) => sum + landscaperEarnings(j), 0);
 
     return { weekly, monthly };
   }, [jobs]);
@@ -188,7 +189,7 @@ useEffect(() => {
     todayEnd.setDate(todayEnd.getDate() + 1);
 
     // Jobs scheduled for today (by preferred_date) or active today
-    const todayJobs = jobs.filter(j => {
+    const todayJobs = realJobs(jobs).filter(j => {
       // Active jobs count as today's jobs
       if (j.status === 'active') return true;
       // Jobs started today
@@ -210,13 +211,13 @@ useEffect(() => {
     });
 
     // Earnings from jobs completed today
-    const todayEarnings = jobs
+    const todayEarnings = realJobs(jobs)
       .filter(j => {
         if (j.status !== 'completed' || !j.completed_at) return false;
         const completed = new Date(j.completed_at);
         return completed >= todayStart && completed < todayEnd;
       })
-      .reduce((sum: number, j: any) => sum + (j.price || 0), 0);
+      .reduce((sum: number, j: any) => sum + landscaperEarnings(j), 0);
 
     return {
       jobCount: todayJobs.length,
@@ -450,10 +451,12 @@ useEffect(() => {
         if (landscaper?.id) {
           setLandscaperId(landscaper.id);
 
+          // Ownership is recorded in both columns; match either so
+          // Overview, Jobs, Earnings and Tier count the same jobs.
           const { data: jobsData } = await supabase
             .from('jobs')
             .select('*')
-            .eq('landscaper_id', landscaper.id);
+            .or(`assigned_to.eq.${user.id},landscaper_id.eq.${landscaper.id}`);
 
           // Set jobs array — stats are derived via useMemo above
           setJobs(jobsData || []);
@@ -473,7 +476,7 @@ useEffect(() => {
           await loadBadgesSummary(landscaper.id);
           
           // Load performance summary for collapsed state
-          const completedCount = (jobsData || []).filter((j: any) => j.status === 'completed').length;
+          const completedCount = realJobs(jobsData || []).filter((j: any) => j.status === 'completed').length;
           await loadPerformanceSummary(landscaper.id, completedCount);
         }
       } catch (error) {
