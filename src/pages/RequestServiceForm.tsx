@@ -588,7 +588,8 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
       if (propertyPhotos.length > 0) {
         const photoResult = await uploadQuotePhotos({
           supabaseUrl, anonKey,
-          quoteId: responseData.quoteId || responseData.quote_id || responseData.id || '',
+          quoteId: responseData.quoteId || responseData.quote_id || '',
+          jobId: responseData.jobId || responseData.job_id || '',
           email: formData.email,
           files: propertyPhotos.map(p => p.file),
         });
