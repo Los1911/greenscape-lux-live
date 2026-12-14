@@ -147,12 +147,21 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [step, setStep] = useState(1);
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const showStep = (n: number) => isDesktop || step === n;
   const [submissionError, setSubmissionError] = useState<QuoteSubmissionError | null>(null);
   const [propertyPhotos, setPropertyPhotos] = useState<{ file: File; previewUrl: string }[]>([]);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
-    setPropertyPhotos(prev => [...prev, ...files.map(file => ({ file, previewUrl: URL.createObjectURL(file) }))].slice(0, 10));
+    setPropertyPhotos(prev => [...prev, ...files.map(file => ({ file, previewUrl: URL.createObjectURL(file) }))].slice(0, 6));
     e.target.value = '';
   };
   const removePhoto = (idx: number) => setPropertyPhotos(prev => {
@@ -799,7 +808,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
 
           <CardHeader className="text-center space-y-4 px-6 sm:px-8 pt-8">
             {/* Progress Indicator - Mobile-first */}
-            <div className="mb-2">
+            <div className="mb-2 md:hidden">
               <QuoteFormProgress 
                 currentStep={currentFormStep} 
                 totalSteps={4}
@@ -852,7 +861,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
 
             <form onSubmit={handleSubmit} className="space-y-8">
 
-              {step === 1 && (<>
+              {showStep(1) && (<>
                             {/* ============================================================= */}
               {/* CONTACT INFORMATION SECTION */}
               {/* ============================================================= */}
@@ -861,7 +870,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                 // GUEST MODE: Full contact section, always visible
                 <div className="space-y-5">
                   <h3 className="text-emerald-400 font-semibold text-base border-b border-white/[0.06] pb-3">
-                    Contact Information
+                    {isDesktop ? '1. Contact' : 'Contact Information'}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
@@ -1077,14 +1086,14 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               <div className="border-t border-white/[0.04]" />
 
               </>)}
-              {step === 2 && (<>
+              {showStep(2) && (<>
                             {/* ============================================================= */}
               {/* SERVICE TYPE SECTION */}
               {/* ============================================================= */}
               
               <div className="space-y-5" ref={serviceTypeRef}>
                 <h3 className="text-emerald-400 font-semibold text-base border-b border-white/[0.06] pb-3">
-                  Service Type
+                  {isDesktop ? '2. Type' : 'Service Type'}
                 </h3>
                 
                 <RadioGroup 
@@ -1217,7 +1226,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               
               <div className="space-y-5">
                 <h3 className="text-emerald-400 font-semibold text-base border-b border-white/[0.06] pb-3">
-                  Services Needed *
+                  {isDesktop ? '3. Services' : 'Services Needed *'}
                 </h3>
                 <div className={`${errors.services ? 'ring-2 ring-red-500/40 rounded-2xl' : ''}`}>
                   <ServiceCheckboxList
@@ -1234,14 +1243,14 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               <div className="border-t border-white/[0.04]" />
 
               </>)}
-              {step === 3 && (<>
+              {showStep(3) && (<>
                             {/* ============================================================= */}
               {/* PROPERTY INFORMATION */}
               {/* ============================================================= */}
               
               <div className="space-y-5">
                 <h3 className="text-emerald-400 font-semibold text-base border-b border-white/[0.06] pb-3">
-                  Property Information
+                  {isDesktop ? '4. Property' : 'Property Information'}
                 </h3>
                 
                 {/* Service Address - Different handling for client vs guest */}
@@ -1300,7 +1309,8 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                     />
                     {errors.propertyAddress && <FormError error={errors.propertyAddress} />}
                     <p className="text-xs text-white/40 mt-2">
-                      Helps us evaluate your property for accurate pricing.
+                      <span className="md:hidden">Helps us evaluate your property for accurate pricing.</span>
+                      <span className="hidden md:inline">Include city, state, and ZIP so we can locate your property and prepare an accurate estimate.</span>
                     </p>
                   </div>
                 )}
@@ -1336,7 +1346,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               </div>
 
               </>)}
-              {step === 4 && (<>
+              {showStep(4) && (<>
               {/* ============================================================= */}
               {/* ADDITIONAL DETAILS */}
               {/* ============================================================= */}
@@ -1359,12 +1369,15 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
 
               <div className="space-y-3">
                 <h3 className="text-emerald-400 font-semibold text-base border-b border-white/[0.06] pb-3">
-                  Property Photos <span className="text-white/40 font-normal text-sm">(optional)</span>
+                  Property Photos <span className="text-white/40 font-normal text-sm">{isDesktop ? `(optional but recommended) ${propertyPhotos.length}/6` : '(optional)'}</span>
                 </h3>
                 <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoSelect} />
-                <Button type="button" variant="outline" onClick={() => photoInputRef.current?.click()} className="bg-transparent border-white/20 text-white hover:bg-white/5 rounded-xl px-6">
-                  Add Photos
+                <Button type="button" variant="outline" onClick={() => photoInputRef.current?.click()} className="bg-transparent border-white/20 text-white hover:bg-white/5 rounded-xl px-6 md:border-dashed md:border-emerald-500/40 md:w-36 md:h-28 md:flex md:flex-col md:items-center md:justify-center">
+                  <span className="md:hidden">Add Photos</span><span className="hidden md:block text-2xl leading-none mb-1">+</span><span className="hidden md:block">Add Photo</span>
                 </Button>
+                <div className="hidden md:block bg-emerald-500/[0.06] border border-green-400/20 rounded-2xl p-4 text-sm text-white/60">
+                  Photos help us see your property clearly and prepare a more accurate estimate. Add up to 6 photos of the areas that need work.
+                </div>
                 {propertyPhotos.length > 0 && (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                     {propertyPhotos.map((photo, idx) => (
@@ -1388,7 +1401,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               <StandardizedButton
                 type="submit"
                 disabled={loading}
-                label={loading ? "Submitting..." : "Submit Request"}
+                label={loading ? "Submitting..." : isDesktop ? "Get My Estimate" : "Submit Request"}
                 className="w-full bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-semibold py-4 px-8 rounded-2xl shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/30 transition-all duration-300 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed text-lg border-0"
                 loading={loading}
               />
@@ -1397,7 +1410,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                 Your information is secure and will only be used to prepare your estimate.
               </p>
               </>)}
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex md:hidden items-center justify-between pt-2">
                 <Button type="button" variant="outline" disabled={step === 1} onClick={goBack} className="bg-transparent border-white/20 text-white hover:bg-white/5 disabled:opacity-40 rounded-xl px-6">Back</Button>
                 <span className="text-white/50 text-sm">Step {step} of 4</span>
                 {step < 4 ? (
