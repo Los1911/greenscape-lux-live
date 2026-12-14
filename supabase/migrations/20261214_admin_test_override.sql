@@ -8,7 +8,7 @@
 --     markers in name/email/address/service, can be flagged + overridden.
 --   * Caller must be an admin (profiles.role='admin' or the admin email
 --     allowlist mirrored from the frontend AuthContext).
---   * payout_amount is zeroed and payout_status held at override time.
+--   * payout_amount is zeroed and payout_status set to 'not_ready' at override time (live jobs_payout_status_check allows unpaid/not_ready/pending_review/ready/ready_for_release/processing/paid/released/failed/disputed; 'held' is NOT allowed live despite 9999_v1_payout_readiness_schema.sql; 'not_ready' also keeps earnings queries, which exclude not_ready, from counting the test job).
 -- Deploy: run this file in the Supabase SQL editor (project owner
 -- cmatthews@greenscapelux.com). Frontend deploys via Vercel from main.
 
@@ -79,7 +79,7 @@ BEGIN
       test_payment_override_at = now(),
       test_payment_override_by = v_uid,
       payout_amount = 0,
-      payout_status = 'held',
+      payout_status = 'not_ready',
       updated_at = now()
   WHERE id = p_job_id
   RETURNING * INTO v_job;
