@@ -16,7 +16,7 @@
   }
   
   /* Button minimum touch targets */
-  button, .btn, [role="button"] {
+  button:not([role="checkbox"]):not([role="radio"]), .btn, [role="button"] {
     min-height: 44px;
     min-width: 44px;
     padding: 0.75rem 1rem;
@@ -56,7 +56,7 @@
 /* Touch Target Optimization (All Mobile) */
 @media (max-width: 768px) {
   /* Ensure all interactive elements meet 44px minimum */
-  a, button, input, select, textarea, [role="button"], [role="link"] {
+  a, button:not([role="checkbox"]):not([role="radio"]), input, select, textarea, [role="button"], [role="link"] {
     min-height: 44px;
   }
   
@@ -358,4 +358,15 @@ button:has(> svg:only-child),
 button[aria-label] {
   border: none;
   border-color: transparent;
+}
+
+/* Radix checkbox/radio are <button> elements: exempt from 44px touch-target
+   min-height/min-width/padding above, which stretched them into tall ovals.
+   The surrounding label/card provides the touch target. */
+button[role="checkbox"], button[role="radio"] {
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  align-self: center;
+  flex-shrink: 0;
 }
