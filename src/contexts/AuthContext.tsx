@@ -22,6 +22,7 @@ const log = (area: string, msg: string, data?: any) => {
 // Admin email allowlist - users with these emails get admin access
 const ADMIN_EMAILS = [
   'admin.1@greenscapelux.com',
+  'cmatthews@greenscapelux.com',
   'bgreen@greenscapelux.com'
 ];
 
@@ -67,25 +68,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /**
    * AUTHORITATIVE ROLE RESOLUTION
-   * 
-   * Priority order:
-   * 1. Check landscapers table FIRST (by user_id = auth.uid())
-   *    - If landscaper record exists → return "landscaper" immediately
-   * 2. Only if NO landscaper record → check profiles table
-   *    - If profile.role === 'admin' → return "admin"
-   *    - Otherwise → return "client"
-   * 
-   * This ensures users with valid landscaper records are NEVER misrouted to Client Dashboard.
+   *
+   * Priority order (admin FIRST, Dec 14, 2026):
+   * 1. Admin email allowlist -> return "admin" immediately
+   * 2. profiles.role === 'admin' -> return "admin"
+   *    (an admin may also have a landscapers record; admin wins)
+   * 3. Landscapers record exists -> return "landscaper"
+   * 4. Otherwise -> return "client"
+   *
+   * Previously landscapers were checked first, so any admin who also
+   * had a landscaper record was routed to the landscaper dashboard.
    */
   const getUserRole = useCallback(async (user: User): Promise<string | null> => {
     try {
       log('ROLE', '=== AUTHORITATIVE ROLE RESOLUTION ===');
       log('ROLE', `User ID: ${user.id}, Email: ${user.email}`);
 
-      // ========================================
-      // STEP 1: Check landscapers table FIRST
-      // This is the AUTHORITATIVE source for landscaper users
-      // ========================================
+      // STEP 1: Admin allowlist wins over every other role
+      if (user.email && ADMIN_EMAILS.includes(user.email)) {
+        log('ROLE', `Admin allowlist match for ${user.email} - returning admin role`);
+        return 'admin';
+      }
+
+      // STEP 2: Profile admin wins over a landscaper record
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      log('ROLE', `Profile check: role=${profileData?.role || 'none'}, error=${profileError?.message || 'none'}`);
+
+      if (!profileError && profileData?.role === 'admin') {
+        log('ROLE', 'Profile role is admin - returning admin role');
+        return 'admin';
+      }
+
+      // STEP 3: Landscaper record
       const { data: landscaperRecord, error: landscaperError } = await supabase
         .from('landscapers')
         .select('id')
@@ -94,66 +113,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       log('ROLE', `Landscaper check: found=${!!landscaperRecord}, error=${landscaperError?.message || 'none'}`);
 
-      // If landscaper record exists, IMMEDIATELY return landscaper role
-      // Do NOT check profiles.role or user_metadata - landscapers table is authoritative
       if (landscaperRecord && !landscaperError) {
-        log('ROLE', '✅ LANDSCAPER RECORD FOUND - Returning landscaper role');
+        log('ROLE', 'Landscaper record found - returning landscaper role');
         return 'landscaper';
       }
 
-      // Log landscaper query error but continue to profile check
-      if (landscaperError) {
-        log('ROLE', `⚠️ Landscaper query error (continuing): ${landscaperError.message}`);
-      }
-
-      // ========================================
-      // STEP 2: No landscaper record - check profiles table
-      // ========================================
-      log('ROLE', 'No landscaper record found, checking profiles table...');
-
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-
-        .maybeSingle();
-
-      log('ROLE', `Profile check: role=${profileData?.role || 'none'}, error=${profileError?.message || 'none'}`);
-
-      // Handle profile query error
       if (profileError) {
-        log('ROLE', `❌ Profile query error: ${profileError.message}`);
-        // Fallback to client role on error
-        return 'client';
+        log('ROLE', `Profile query error, no landscaper record: ${profileError.message}`);
       }
 
-      // Determine role from profile
-      let resolvedRole = 'client'; // Default to client
-
-      if (profileData?.role === 'admin') {
-        resolvedRole = 'admin';
-      } else if (profileData?.role === 'landscaper') {
-        // Profile says landscaper but no landscaper record exists
-        // This is a data inconsistency - default to client for safety
-        log('ROLE', '⚠️ Profile role is landscaper but no landscaper record exists - defaulting to client');
-        resolvedRole = 'client';
-      } else {
-        resolvedRole = 'client';
-      }
-
-      // Admin override for allowlisted emails
-      if (user.email && ADMIN_EMAILS.includes(user.email)) {
-        log('ROLE', `🔐 Admin override for ${user.email}`);
-        resolvedRole = 'admin';
-      }
-
-
-      log('ROLE', `🎯 Final Resolved Role: ${resolvedRole}`);
-      return resolvedRole;
-
+      log('ROLE', 'Final Resolved Role: client');
+      return 'client';
     } catch (error) {
-      log('ROLE', `❌ Exception in getUserRole: ${error}`);
-      // Return client as safe fallback on exception
+      log('ROLE', `Exception in getUserRole: ${error}`);
       return 'client';
     }
   }, []);
@@ -291,81 +263,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // Now that records are guaranteed to exist, resolve the role.
           // ============================================================
 
-          // IMPORTANT: Always use authoritative role resolution
-          // Do NOT trust cached role for landscapers - always verify
-          const cachedRole = sessionStorage.getItem('user_role');
-          
-          // If cached role is landscaper, verify it's still valid
-          // Otherwise, use authoritative resolution
-          if (cachedRole === 'landscaper') {
-            log('ROLE', '🔍 Cached role is landscaper - verifying with authoritative check...');
-            // Quick verification that landscaper record still exists
-            const { data: landscaperRecord } = await supabase
-              .from('landscapers')
-              .select('id')
-              .eq('user_id', sess.user.id)
-              .maybeSingle();
-            
-            if (landscaperRecord) {
-              log('ROLE', '✅ Landscaper record verified - using cached role');
-              if (mountedRef.current) {
-                setUserRole('landscaper');
-                setRoleResolved(true);
-
-                setLoading(false);
-              }
-            } else {
-              log('ROLE', '⚠️ Landscaper record not found - re-resolving role');
-              const role = await getUserRole(sess.user);
-              if (mountedRef.current) {
-                setUserRole(role);
-                setRoleResolved(true);
-
-                try { sessionStorage.setItem('user_role', role || ''); } catch {}
-                setLoading(false);
-              }
-            }
-          } else if (cachedRole && ['admin', 'client'].includes(cachedRole)) {
-            // For admin/client, first check if they should actually be a landscaper
-            log('ROLE', `Cached role is ${cachedRole} - checking for landscaper record first...`);
-            const { data: landscaperRecord } = await supabase
-              .from('landscapers')
-              .select('id')
-              .eq('user_id', sess.user.id)
-              .maybeSingle();
-            
-            if (landscaperRecord) {
-              log('ROLE', '✅ LANDSCAPER RECORD FOUND - overriding cached role');
-              if (mountedRef.current) {
-                setUserRole('landscaper');
-                setRoleResolved(true);
-
-                try { sessionStorage.setItem('user_role', 'landscaper'); } catch {}
-                setLoading(false);
-              }
-            } else {
-              // No landscaper record, use cached role
-              log('ROLE', `No landscaper record - using cached role: ${cachedRole}`);
-              if (mountedRef.current) {
-                setUserRole(cachedRole);
-                setRoleResolved(true);
-
-                setLoading(false);
-              }
-            }
-          } else {
-            // No cached role or invalid - do full authoritative resolution
-            log('ROLE', 'No valid cached role - performing full authoritative resolution');
-            const role = await getUserRole(sess.user);
-            if (mountedRef.current) {
-                setUserRole(role);
-                setRoleResolved(true);
-
-              try { sessionStorage.setItem('user_role', role || ''); } catch {}
-              setLoading(false);
-            }
+          // Always resolve authoritatively. The sessionStorage cache is
+          // NOT keyed by user, so a cached 'landscaper' from a previous
+          // account in the same browser must never override this
+          // account's admin role (Dec 14, 2026 login routing fix).
+          const role = await getUserRole(sess.user);
+          if (mountedRef.current) {
+            setUserRole(role);
+            setRoleResolved(true);
+            try { sessionStorage.setItem('user_role', role || ''); } catch {}
+            setLoading(false);
           }
-          
+
           // Background sync - don't block loading
           syncUserProfile(sess.user.id, sess.user.email || '').catch(() => {});
           
