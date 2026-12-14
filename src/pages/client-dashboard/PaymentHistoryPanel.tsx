@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { stripePromise, isStripeConfigured } from '@/lib/stripe';
 import { useToast } from '@/hooks/use-toast';
+import { clientPaidAmount, isRealJob } from '@/lib/metrics';
 
 // Types
 interface Transaction {
@@ -644,6 +645,32 @@ export const PaymentHistoryPanel: React.FC<{ refreshTrigger?: number }> = ({ ref
         method: p.payment_method || 'Card',
         description: p.description,
       }));
+
+      // Reconcile: paid jobs without a payments row (legacy/Stripe-paid)
+      // still belong in history. Merge by job_id, exclude test jobs.
+      const representedJobIds = new Set((payments || []).map((p: any) => p.job_id).filter(Boolean));
+      const orConditions = [`user_id.eq.${user.id}`];
+      if (user.email) orConditions.push(`client_email.eq.${user.email}`);
+      const { data: paidJobs } = await supabase
+        .from('jobs')
+        .select('id, service_name, service_type, price, total_amount, payment_amount_cents, payment_status, client_paid, is_test_data, paid_at, completed_at, updated_at, created_at')
+        .or(orConditions.join(','))
+        .or('payment_status.eq.paid,client_paid.eq.true');
+      for (const job of (paidJobs || []).filter(isRealJob)) {
+        if (representedJobIds.has(job.id)) continue;
+        const amount = clientPaidAmount(job);
+        if (amount <= 0) continue;
+        transformedTransactions.push({
+          id: `job-${job.id}`,
+          date: job.paid_at || job.completed_at || job.updated_at || job.created_at,
+          amount,
+          service: job.service_name || job.service_type || 'Service Payment',
+          status: 'completed',
+          method: 'Card',
+          description: job.service_name || job.service_type || 'Service Payment',
+        });
+      }
+      transformedTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
       setTransactions(transformedTransactions);
 
