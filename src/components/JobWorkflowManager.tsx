@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { invokeJobExecution } from '@/lib/edgeFunctionClient';
+import { completeJob } from '@/lib/completeJob';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -111,15 +112,7 @@ const JobWorkflowManager: React.FC = () => {
       setActionLoading(jobId);
       setError('');
 
-      const { data, error: fnErr } = await invokeJobExecution({
-        action: 'complete',
-        jobId,
-      });
-
-      if (fnErr) {
-        setError(fnErr);
-        return;
-      }
+      await completeJob(jobId);
 
       // Refresh to get updated state
       await fetchJobs();
