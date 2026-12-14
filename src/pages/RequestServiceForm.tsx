@@ -148,6 +148,17 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [step, setStep] = useState(1);
   const [submissionError, setSubmissionError] = useState<QuoteSubmissionError | null>(null);
+  const [propertyPhotos, setPropertyPhotos] = useState<{ file: File; previewUrl: string }[]>([]);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+    setPropertyPhotos(prev => [...prev, ...files.map(file => ({ file, previewUrl: URL.createObjectURL(file) }))].slice(0, 10));
+    e.target.value = '';
+  };
+  const removePhoto = (idx: number) => setPropertyPhotos(prev => {
+    URL.revokeObjectURL(prev[idx].previewUrl);
+    return prev.filter((_, i) => i !== idx);
+  });
   
   // Client mode specific state
   const [contactSectionOpen, setContactSectionOpen] = useState(mode === 'guest');
@@ -282,9 +293,11 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
       const b = validateField(formData.email, emailValidation); if (b) e.email = b;
       if (formData.phone) { const c = validateField(formData.phone, phoneValidation); if (c) e.phone = c; }
     }
-    if (n === 2 && !formData.serviceType) e.serviceType = 'Please select a service type';
-    if (n === 3 && formData.selectedServices.length === 0 && !formData.otherService) e.services = 'Please select at least one service';
-    if (n === 4) { const a = validateField(formData.propertyAddress, addressValidation); if (a) e.propertyAddress = a; }
+    if (n === 2) {
+      if (!formData.serviceType) e.serviceType = 'Please select a service type';
+      if (formData.selectedServices.length === 0 && !formData.otherService) e.services = 'Please select at least one service';
+    }
+    if (n === 3) { const a = validateField(formData.propertyAddress, addressValidation); if (a) e.propertyAddress = a; }
     setErrors(prev => ({ ...prev, ...e }));
     return Object.keys(e).length === 0;
   };
@@ -399,8 +412,8 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
     
     if (!validateForm()) {
       if (!formData.name.trim() || !formData.email.trim()) setStep(1);
-      else if (formData.selectedServices.length === 0 && !formData.otherService) setStep(3);
-      else if (!formData.propertyAddress.trim()) setStep(4);
+      else if (formData.selectedServices.length === 0 && !formData.otherService) setStep(2);
+      else if (!formData.propertyAddress.trim()) setStep(3);
       console.log('❌ Form validation failed');
       return;
     }
@@ -621,6 +634,8 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
         date: '',
         comments: '',
       });
+      propertyPhotos.forEach(p => URL.revokeObjectURL(p.previewUrl));
+      setPropertyPhotos([]);
 
     } catch (err: any) {
       console.error('❌ Estimate request submission error:', err);
@@ -1196,8 +1211,6 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
 
 
 
-              </>)}
-              {step === 3 && (<>
                             {/* ============================================================= */}
               {/* SERVICES SELECTION */}
               {/* ============================================================= */}
@@ -1221,7 +1234,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               <div className="border-t border-white/[0.04]" />
 
               </>)}
-              {step === 4 && (<>
+              {step === 3 && (<>
                             {/* ============================================================= */}
               {/* PROPERTY INFORMATION */}
               {/* ============================================================= */}
@@ -1322,9 +1335,8 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                 </div>
               </div>
 
-              {/* Section Divider */}
-              <div className="border-t border-white/[0.04]" />
-
+              </>)}
+              {step === 4 && (<>
               {/* ============================================================= */}
               {/* ADDITIONAL DETAILS */}
               {/* ============================================================= */}
@@ -1345,6 +1357,26 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                 </div>
               </div>
 
+              <div className="space-y-3">
+                <h3 className="text-emerald-400 font-semibold text-base border-b border-white/[0.06] pb-3">
+                  Property Photos <span className="text-white/40 font-normal text-sm">(optional)</span>
+                </h3>
+                <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handlePhotoSelect} />
+                <Button type="button" variant="outline" onClick={() => photoInputRef.current?.click()} className="bg-transparent border-white/20 text-white hover:bg-white/5 rounded-xl px-6">
+                  Add Photos
+                </Button>
+                {propertyPhotos.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                    {propertyPhotos.map((photo, idx) => (
+                      <div key={photo.previewUrl} className="relative">
+                        <img src={photo.previewUrl} alt={photo.file.name} className="w-full h-24 object-cover rounded-xl border border-white/10" />
+                        <button type="button" aria-label={`Remove ${photo.file.name}`} onClick={() => removePhoto(idx)} className="absolute top-1 right-1 bg-black/70 text-white rounded-full w-6 h-6 text-xs leading-none">×</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Evaluation Notice */}
               <div className="bg-emerald-500/[0.06] border border-green-400/20 rounded-2xl p-5">
 
@@ -1356,7 +1388,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               <StandardizedButton
                 type="submit"
                 disabled={loading}
-                label={loading ? "Submitting..." : "Get My Estimate"}
+                label={loading ? "Submitting..." : "Submit Request"}
                 className="w-full bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-semibold py-4 px-8 rounded-2xl shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/30 transition-all duration-300 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed text-lg border-0"
                 loading={loading}
               />
