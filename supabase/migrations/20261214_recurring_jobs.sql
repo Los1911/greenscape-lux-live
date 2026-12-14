@@ -4,31 +4,234 @@
 -- No payment is taken by anything in this file.
 -- Deploy: run this whole file in Supabase SQL editor, project
 -- mwvcbedvnimabfwubazz, signed in as cmatthews@greenscapelux.com.
--- Safe to re-run (IF NOT EXISTS / CREATE OR REPLACE throughout).
+-- Safe to re-run, including against the pre-existing older-schema
+-- recurring_series table live (columns added/backfilled, see below).
 
 CREATE TABLE IF NOT EXISTS public.recurring_series (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   client_user_id uuid,
-  client_name text NOT NULL,
-  client_email text NOT NULL,
-  service_address text NOT NULL,
-  service_name text NOT NULL DEFAULT 'Lawn Maintenance',
-  service_type text NOT NULL DEFAULT 'ongoing',
-  selected_services text[] NOT NULL DEFAULT '{}',
-  frequency text NOT NULL CHECK (frequency IN ('weekly','biweekly','monthly')),
-  price numeric(10,2) NOT NULL CHECK (price > 0),
+  client_name text,
+  client_email text,
+  service_address text,
+  service_name text,
+  service_type text,
+  selected_services text[],
+  frequency text,
+  price numeric(10,2),
   landscaper_id uuid,
   assigned_to uuid,
-  next_date date NOT NULL,
-  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','cancelled')),
-  is_test_data boolean NOT NULL DEFAULT false,
+  next_date date,
+  status text,
+  is_test_data boolean,
   notes text,
   last_generated_job_id uuid,
   last_generated_for date,
   created_by uuid,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz,
+  updated_at timestamptz
 );
+
+-- ---------------------------------------------------------------------------
+-- Pre-existing table compatibility (Dec 14, 2026 fix).
+-- Live already had a recurring_series table with an older schema, so the
+-- CREATE TABLE above no-ops there and every later index/policy/RPC that
+-- references a new column fails. Add every new column if missing (nullable,
+-- no default yet so legacy backfill below can tell "unset" from a real
+-- value), backfill from legacy equivalents, then apply defaults.
+-- Fully rerunnable: backfills only fill NULL/empty targets, so a re-run
+-- never overwrites values the app has since set.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.recurring_series
+  ADD COLUMN IF NOT EXISTS client_user_id uuid,
+  ADD COLUMN IF NOT EXISTS client_name text,
+  ADD COLUMN IF NOT EXISTS client_email text,
+  ADD COLUMN IF NOT EXISTS service_address text,
+  ADD COLUMN IF NOT EXISTS service_name text,
+  ADD COLUMN IF NOT EXISTS service_type text,
+  ADD COLUMN IF NOT EXISTS selected_services text[],
+  ADD COLUMN IF NOT EXISTS frequency text,
+  ADD COLUMN IF NOT EXISTS price numeric(10,2),
+  ADD COLUMN IF NOT EXISTS landscaper_id uuid,
+  ADD COLUMN IF NOT EXISTS assigned_to uuid,
+  ADD COLUMN IF NOT EXISTS next_date date,
+  ADD COLUMN IF NOT EXISTS status text,
+  ADD COLUMN IF NOT EXISTS is_test_data boolean,
+  ADD COLUMN IF NOT EXISTS notes text,
+  ADD COLUMN IF NOT EXISTS last_generated_job_id uuid,
+  ADD COLUMN IF NOT EXISTS last_generated_for date,
+  ADD COLUMN IF NOT EXISTS created_by uuid,
+  ADD COLUMN IF NOT EXISTS created_at timestamptz,
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz;
+
+DO $$
+DECLARE
+  r record;
+  v_src text;
+  -- target column -> legacy source columns, first present wins
+  v_map jsonb := '{
+    "client_user_id": ["client_id","customer_id","user_id"],
+    "client_name":    ["customer_name","name","client_full_name"],
+    "client_email":   ["email","customer_email"],
+    "service_address":["address","property_address","service_location","location"],
+    "service_name":   ["service","service_title","title"],
+    "frequency":      ["recurrence","cadence","frequency_type"],
+    "price":          ["amount","price_per_visit","recurring_price","service_price","rate"],
+    "assigned_to":    ["landscaper_user_id","assigned_landscaper_id"],
+    "next_date":      ["next_occurrence_date","anchor_date","next_service_date","start_date","first_date","scheduled_date"],
+    "notes":          ["description","admin_notes","note"],
+    "status":         ["series_status","state"],
+    "created_by":     ["created_by_user_id"]
+  }'::jsonb;
+  v_cast jsonb := '{
+    "client_user_id":"uuid","assigned_to":"uuid","created_by":"uuid",
+    "price":"numeric","next_date":"date"
+  }'::jsonb;
+BEGIN
+  -- Legacy NOT NULL columns the new RPCs do not supply would break every
+  -- insert. Relax everything except the primary key; the app/RPC layer
+  -- validates what it writes.
+  FOR r IN
+    SELECT column_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'recurring_series'
+       AND is_nullable = 'NO' AND column_name <> 'id'
+  LOOP
+    EXECUTE format('ALTER TABLE public.recurring_series ALTER COLUMN %I DROP NOT NULL',
+                   r.column_name);
+  END LOOP;
+
+  -- id default in case the legacy table lacked one.
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='recurring_series'
+                AND column_name='id' AND data_type='uuid') THEN
+    ALTER TABLE public.recurring_series ALTER COLUMN id SET DEFAULT gen_random_uuid();
+  END IF;
+
+  -- Backfill new columns from legacy equivalents where present.
+  FOR r IN SELECT key AS target, value AS sources FROM jsonb_each(v_map) LOOP
+    SELECT s INTO v_src
+      FROM jsonb_array_elements_text(r.sources) AS s
+     WHERE EXISTS (SELECT 1 FROM information_schema.columns c
+                    WHERE c.table_schema='public'
+                      AND c.table_name='recurring_series'
+                      AND c.column_name = s)
+     LIMIT 1;
+    IF v_src IS NOT NULL THEN
+      -- Guard casts so one malformed legacy value cannot abort the whole
+      -- migration; unparseable rows stay NULL and get defaults below.
+      EXECUTE format(
+        'UPDATE public.recurring_series SET %I = %I::%s
+          WHERE %I IS NULL AND %I IS NOT NULL %s',
+        r.target, v_src, coalesce(v_cast ->> r.target, 'text'),
+        r.target, v_src,
+        CASE coalesce(v_cast ->> r.target, 'text')
+          WHEN 'uuid' THEN format(
+            'AND %I::text ~ ''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''', v_src)
+          WHEN 'numeric' THEN format(
+            'AND %I::text ~ ''^-?[0-9]+([.][0-9]+)?$''', v_src)
+          WHEN 'date' THEN format(
+            'AND %I::text ~ ''^[0-9]{4}-[0-9]{2}-[0-9]{2}''', v_src)
+          ELSE '' END);
+    END IF;
+  END LOOP;
+
+  -- Reverse-sync the legacy date column so anything still reading it
+  -- agrees with next_date after this migration.
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='recurring_series'
+                AND column_name='next_occurrence_date') THEN
+    UPDATE public.recurring_series
+       SET next_occurrence_date = next_date
+     WHERE next_occurrence_date IS NULL AND next_date IS NOT NULL;
+  END IF;
+END $$;
+
+-- Normalize legacy frequency/status spellings to the app vocabulary.
+UPDATE public.recurring_series SET frequency = CASE
+    WHEN lower(replace(replace(trim(frequency),'-','_'),' ','_'))
+         IN ('weekly','week','every_week') THEN 'weekly'
+    WHEN lower(replace(replace(trim(frequency),'-','_'),' ','_'))
+         IN ('biweekly','bi_weekly','every_2_weeks','every_two_weeks','fortnightly')
+         THEN 'biweekly'
+    WHEN lower(replace(replace(trim(frequency),'-','_'),' ','_'))
+         IN ('monthly','month','every_month') THEN 'monthly'
+    ELSE 'biweekly' END
+ WHERE frequency IS NULL
+    OR lower(replace(replace(trim(frequency),'-','_'),' ','_'))
+       NOT IN ('weekly','biweekly','monthly');
+
+UPDATE public.recurring_series SET status = CASE
+    WHEN lower(trim(status)) IN ('paused','pause','on_hold') THEN 'paused'
+    WHEN lower(trim(status)) IN ('cancelled','canceled','inactive','completed','ended')
+         THEN 'cancelled'
+    ELSE 'active' END
+ WHERE status IS NULL
+    OR lower(trim(status)) NOT IN ('active','paused','cancelled');
+
+-- Fill remaining NULLs with defaults, then set column defaults for new rows.
+-- next_date is deliberately left NULL when no legacy date exists: the
+-- generate RPC raises a clear error and generate-due skips it, rather than
+-- inventing a visit date for a legacy series.
+UPDATE public.recurring_series SET
+  client_name       = coalesce(nullif(trim(client_name),''), 'Unknown client'),
+  client_email      = coalesce(client_email, ''),
+  service_address   = coalesce(service_address, ''),
+  service_name      = coalesce(nullif(trim(service_name),''), 'Lawn Maintenance'),
+  service_type      = coalesce(nullif(trim(service_type),''), 'ongoing'),
+  selected_services = coalesce(selected_services, '{}'),
+  price             = coalesce(price, 0),
+  is_test_data      = coalesce(is_test_data, false),
+  created_at        = coalesce(created_at, now()),
+  updated_at        = coalesce(updated_at, now())
+ WHERE client_name IS NULL OR trim(client_name) = ''
+    OR client_email IS NULL OR service_address IS NULL
+    OR service_name IS NULL OR trim(service_name) = ''
+    OR service_type IS NULL OR trim(service_type) = ''
+    OR selected_services IS NULL OR price IS NULL
+    OR is_test_data IS NULL OR created_at IS NULL OR updated_at IS NULL;
+
+ALTER TABLE public.recurring_series
+  ALTER COLUMN client_name       SET DEFAULT 'Unknown client',
+  ALTER COLUMN client_email      SET DEFAULT '',
+  ALTER COLUMN service_address   SET DEFAULT '',
+  ALTER COLUMN service_name      SET DEFAULT 'Lawn Maintenance',
+  ALTER COLUMN service_type      SET DEFAULT 'ongoing',
+  ALTER COLUMN selected_services SET DEFAULT '{}',
+  ALTER COLUMN frequency         SET DEFAULT 'biweekly',
+  ALTER COLUMN price             SET DEFAULT 0,
+  ALTER COLUMN status            SET DEFAULT 'active',
+  ALTER COLUMN is_test_data      SET DEFAULT false,
+  ALTER COLUMN created_at        SET DEFAULT now(),
+  ALTER COLUMN updated_at        SET DEFAULT now();
+
+-- Check constraints, added only when absent and existing rows comply.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                  WHERE conname = 'recurring_series_frequency_check'
+                    AND conrelid = 'public.recurring_series'::regclass)
+     AND NOT EXISTS (SELECT 1 FROM public.recurring_series
+                      WHERE frequency NOT IN ('weekly','biweekly','monthly')) THEN
+    ALTER TABLE public.recurring_series
+      ADD CONSTRAINT recurring_series_frequency_check
+      CHECK (frequency IN ('weekly','biweekly','monthly'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                  WHERE conname = 'recurring_series_status_check'
+                    AND conrelid = 'public.recurring_series'::regclass)
+     AND NOT EXISTS (SELECT 1 FROM public.recurring_series
+                      WHERE status NOT IN ('active','paused','cancelled')) THEN
+    ALTER TABLE public.recurring_series
+      ADD CONSTRAINT recurring_series_status_check
+      CHECK (status IN ('active','paused','cancelled'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                  WHERE conname = 'recurring_series_price_check'
+                    AND conrelid = 'public.recurring_series'::regclass)
+     AND NOT EXISTS (SELECT 1 FROM public.recurring_series WHERE price < 0) THEN
+    ALTER TABLE public.recurring_series
+      ADD CONSTRAINT recurring_series_price_check CHECK (price >= 0);
+  END IF;
+END $$;
 
 ALTER TABLE public.jobs
   ADD COLUMN IF NOT EXISTS recurring_series_id uuid REFERENCES public.recurring_series(id) ON DELETE SET NULL,
@@ -87,11 +290,11 @@ BEGIN
   IF p_price IS NULL OR p_price <= 0 THEN RAISE EXCEPTION 'Price must be greater than 0'; END IF;
   INSERT INTO public.recurring_series
     (client_user_id, client_name, client_email, service_address, service_name,
-     selected_services, frequency, price, landscaper_id, assigned_to, next_date,
+     service_type, selected_services, frequency, price, landscaper_id, assigned_to, next_date,
      is_test_data, notes, created_by)
   VALUES (p_client_user_id, trim(p_client_name), lower(trim(p_client_email)),
      trim(p_service_address), coalesce(nullif(trim(p_service_name),''),'Lawn Maintenance'),
-     coalesce(p_selected_services,'{}'), p_frequency, p_price, p_landscaper_id,
+     'ongoing', coalesce(p_selected_services,'{}'), p_frequency, p_price, p_landscaper_id,
      p_assigned_to, p_next_date, coalesce(p_is_test_data,false), p_notes, auth.uid())
   RETURNING * INTO v;
   RETURN to_jsonb(v);
@@ -115,6 +318,8 @@ BEGIN
   SELECT * INTO v FROM public.recurring_series WHERE id = p_series_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Recurring series not found'; END IF;
   IF v.status <> 'active' THEN RAISE EXCEPTION 'Series is %; resume it before generating', v.status; END IF;
+  IF v.next_date IS NULL THEN RAISE EXCEPTION 'Series has no next_date; set one before generating'; END IF;
+  IF coalesce(v.price,0) <= 0 THEN RAISE EXCEPTION 'Series price is not set; price it before generating'; END IF;
 
   SELECT id INTO v_existing FROM public.jobs
    WHERE recurring_series_id = v.id AND recurring_occurrence_date = v.next_date;
@@ -214,6 +419,7 @@ BEGIN
     UPDATE public.recurring_series SET status='cancelled', updated_at=now() WHERE id=v.id RETURNING * INTO v;
   ELSIF p_action = 'skip' THEN
     IF v.status = 'cancelled' THEN RAISE EXCEPTION 'Series is cancelled'; END IF;
+    IF v.next_date IS NULL THEN RAISE EXCEPTION 'Series has no next_date to skip'; END IF;
     UPDATE public.jobs SET status='cancelled', updated_at=now()
      WHERE recurring_series_id = v.id
        AND recurring_occurrence_date = v.next_date
