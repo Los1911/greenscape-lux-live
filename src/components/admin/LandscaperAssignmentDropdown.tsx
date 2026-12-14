@@ -22,6 +22,10 @@ interface LandscaperAssignmentDropdownProps {
   currentLandscaperId: string | null | undefined;
   /** Payment status from the jobs table — assignment requires 'paid' */
   paymentStatus?: string | null | undefined;
+  /** Admin test override: only true for is_test_data jobs with
+      test_payment_override_at set by admin_mark_test_job_assignable().
+      Never set for real jobs; payment_status stays unpaid. */
+  testPaymentOverride?: boolean;
   /** Called after successful assignment so parent can refetch */
   onAssigned?: () => void;
   /** Compact mode for inline table usage */
@@ -150,6 +154,7 @@ export function LandscaperAssignmentDropdown({
   jobStatus,
   currentLandscaperId,
   paymentStatus,
+  testPaymentOverride = false,
   onAssigned,
   compact = false,
 }: LandscaperAssignmentDropdownProps) {
@@ -167,7 +172,7 @@ export function LandscaperAssignmentDropdown({
 
   /* ── Assignment gating ── */
   const statusAllowed = ASSIGNABLE_STATUSES.has(jobStatus || '');
-  const paymentConfirmed = paymentStatus === 'paid';
+  const paymentConfirmed = paymentStatus === 'paid' || testPaymentOverride === true;
   const canAssign = statusAllowed && paymentConfirmed;
   const isLocked = LOCKED_STATUSES.has(jobStatus || '');
   /* If status is right but payment isn't confirmed, show a "waiting for payment" hint */
