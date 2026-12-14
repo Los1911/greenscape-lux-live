@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { waitForSupabaseSession } from '@/lib/supabaseHydration';
+import { startJob } from "@/lib/startJob";
 import { useRealtimePatch, patchArray } from '@/hooks/useRealtimePatch';
 import { GeofenceTracker } from '@/components/landscaper/GeofenceTracker';
 import { BidSuggestionCard } from '@/components/landscaper/BidSuggestionCard';
@@ -619,23 +620,9 @@ export default function JobsPanel() {
         return;
       }
 
-      const startedAt = new Date().toISOString();
-
-      // Use .or() to match EITHER assignment path:
-      //   Case A (self-accepted):  assigned_to = uid AND status = 'assigned'
-      //   Case B (admin-assigned): landscaper_id = uid AND status = 'scheduled'
-      const { data, error } = await supabase
-        .from('jobs')
-        .update({
-          status: 'active',
-          started_at: startedAt,
-          start_method: 'manual_override'
-        })
-        .eq('id', jobId)
-        .or(`and(assigned_to.eq.${user?.id},status.eq.assigned),and(landscaper_id.eq.${user?.id},status.eq.scheduled)`);
-
-
-      if (error) throw error;
+      // Server-validated start (RPC). Direct UPDATE matched 0 rows under
+      // RLS / assignment-column mismatch and failed silently.
+      const { startedAt } = await startJob(jobId);
 
       // OPTIMISTIC UI UPDATE: Move job from Assigned → Active instantly
       setJobs(prev => prev.map(job =>
@@ -659,11 +646,11 @@ export default function JobsPanel() {
         console.warn('[JobsPanel] Background refresh after start failed:', err);
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error starting job:', error);
       toast({
-        title: "Error",
-        description: "Failed to start job",
+        title: "Could not start job",
+        description: error?.message || "Failed to start job",
         variant: "destructive"
       });
     } finally {
