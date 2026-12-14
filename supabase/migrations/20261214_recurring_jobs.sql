@@ -63,6 +63,35 @@ ALTER TABLE public.recurring_series
   ADD COLUMN IF NOT EXISTS created_at timestamptz,
   ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 
+-- Drop legacy CHECK constraints on frequency/status before backfill and
+-- normalization below. The pre-existing live table can carry checks with
+-- the old vocabulary (e.g. 'bi-weekly', 'canceled', 'on_hold'), which
+-- would reject the normalized app values ('biweekly', 'cancelled',
+-- 'paused') and abort the migration. Any check constraint referencing
+-- either column is dropped whatever its name; the canonical frequency/
+-- status checks are re-added after normalization further down. On a
+-- re-run this also drops the canonical checks, which are then re-added,
+-- so the file stays rerunnable.
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT c.conname
+      FROM pg_constraint c
+      JOIN pg_attribute a
+        ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+     WHERE c.conrelid = 'public.recurring_series'::regclass
+       AND c.contype = 'c'
+       AND a.attname IN ('frequency', 'status')
+     GROUP BY c.conname
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE public.recurring_series DROP CONSTRAINT IF EXISTS %I',
+      r.conname);
+  END LOOP;
+END $$;
+
 DO $$
 DECLARE
   r record;
@@ -203,7 +232,10 @@ ALTER TABLE public.recurring_series
   ALTER COLUMN created_at        SET DEFAULT now(),
   ALTER COLUMN updated_at        SET DEFAULT now();
 
--- Check constraints, added only when absent and existing rows comply.
+-- Canonical check constraints, (re-)added after normalization: the
+-- frequency/status checks dropped above come back here in app
+-- vocabulary. Added only when absent and existing rows comply
+-- (normalization guarantees frequency/status rows comply).
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint
