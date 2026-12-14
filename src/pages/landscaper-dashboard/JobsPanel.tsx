@@ -13,6 +13,7 @@ import { useMobile } from '@/hooks/use-mobile';
 import { compressImage } from '@/utils/imageCompression';
 import { PHOTO_CONFIG, JobPhoto } from '@/types/jobPhoto';
 import { JOBS_COLUMNS, LANDSCAPERS_COLUMNS, safeString, safeNumber, safeBoolean } from '@/lib/databaseSchema';
+import { isRealJob, isTestJob } from '@/lib/metrics';
 import { invokeJobExecution } from '@/lib/edgeFunctionClient';
 
 
@@ -293,7 +294,8 @@ export default function JobsPanel() {
   const isAvailableJob = useCallback((job: any) => {
     // Available = in an open status AND not claimed by anyone
     const OPEN_STATUSES = ['available', 'scheduled', 'priced'];
-    return OPEN_STATUSES.includes(job?.status) && !job.landscaper_id && !job.assigned_to;
+    // Test jobs never enter the real marketplace.
+    return OPEN_STATUSES.includes(job?.status) && !job.landscaper_id && !job.assigned_to && !isTestJob(job);
   }, []);
 
   const isActiveJob = useCallback((job: any) => job?.status === 'active', []);
@@ -775,7 +777,9 @@ export default function JobsPanel() {
   const myActiveJobs = jobs.filter(j => isActiveJob(j) && j.assigned_to === user?.id);
   const myJobsCount = myScheduledJobs.length + myActiveJobs.length;
 
-  // Completed Jobs: last 10
+  // Completed Jobs: last 10 shown; badge counts real completed only.
+  const completedRealCount = jobs.filter(j => isCompletedJob(j) && isRealJob(j) && j.assigned_to === user?.id).length;
+  const myRealJobsCount = jobs.filter(j => isRealJob(j) && j.assigned_to === user?.id).length;
   const completedJobs = jobs
     .filter(j => isCompletedJob(j))
     .sort((a, b) => {
@@ -793,7 +797,7 @@ export default function JobsPanel() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Jobs</h1>
           <p className="text-sm text-emerald-300/60 mt-1">
-            {jobs.length} total &middot; {myActiveJobs.length} active &middot; {myScheduledJobs.length} scheduled
+            {myRealJobsCount} my jobs &middot; {myActiveJobs.filter(isRealJob).length} active &middot; {myScheduledJobs.filter(isRealJob).length} scheduled &middot; {completedRealCount} completed (test jobs excluded)
           </p>
         </div>
         <button
@@ -1003,7 +1007,7 @@ export default function JobsPanel() {
             <div className="w-3 h-3 bg-emerald-400 rounded-full" />
             <h2 className="text-lg font-bold text-white">Completed</h2>
             <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">
-              {completedJobs.length}
+              {completedRealCount}
             </span>
           </div>
         </div>
