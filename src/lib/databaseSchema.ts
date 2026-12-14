@@ -92,7 +92,7 @@ export const JOBS_COLUMNS = {
   clientView: 'id, service_name, service_type, service_address, status, price, created_at, updated_at, scheduled_date, completed_at, preferred_date, landscaper_email, payout_status, payment_status, user_id, client_user_id, client_email, customer_name, stripe_session_id, flagged_at, flagged_reason, remediation_deadline, remediation_status, remediation_notes',
   
   // Landscaper dashboard view — only columns confirmed to exist in jobs table
-  landscaperView: 'id, service_name, service_type, service_address, status, price, payout_amount, created_at, scheduled_date, completed_at, preferred_date, customer_name, client_email, is_available, assigned_to, landscaper_id, started_at, selected_services, payout_status, payment_status',
+  landscaperView: 'id, service_name, service_type, service_address, status, price, payout_amount, created_at, scheduled_date, completed_at, preferred_date, customer_name, client_email, is_available, assigned_to, landscaper_id, started_at, selected_services, payout_status, payment_status, is_test_data',
 
   // Admin view
   adminView: 'id, service_name, service_type, service_address, status, price, created_at, updated_at, customer_name, client_email, landscaper_id, landscaper_email, preferred_date, payout_status, payment_status, stripe_session_id, stripe_payment_intent_id, paid_at',
