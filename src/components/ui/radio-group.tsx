@@ -26,7 +26,7 @@ const RadioGroupItem = React.forwardRef<
     <RadioGroupPrimitive.Item
       ref={ref}
       className={cn(
-        "aspect-square h-5 w-5 shrink-0 rounded-full border border-white/30",
+        "aspect-square h-5 w-5 min-h-0 min-w-0 p-0 self-center shrink-0 rounded-full border border-white/30",
         // Focus states - GreenScape Lux branded emerald glow with dark offset
         "focus-visible:outline-none",
         "focus-visible:ring-2 focus-visible:ring-emerald-400/60",

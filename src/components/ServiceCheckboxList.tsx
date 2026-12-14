@@ -117,7 +117,7 @@ function CollapsibleSection({
       
       {isOpen && (
         <div className="px-5 pb-5 pt-2 border-t border-white/[0.04]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
             {services.map((service) => {
               const requiresEvaluation = EVALUATION_REQUIRED_SERVICES.includes(service);
               const serviceDescription = SERVICE_DESCRIPTIONS[service];
@@ -125,7 +125,7 @@ function CollapsibleSection({
               return (
                 <div 
                   key={service} 
-                  className={`flex flex-col p-3 rounded-xl border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+                  className={`flex flex-col items-start p-3 rounded-xl border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
                     isSelected 
                       ? 'border-green-400/40 bg-green-500/10 shadow-[0_0_10px_rgba(34,197,94,0.25)]' 
                       : 'border-transparent hover:bg-white/5 active:bg-white/10'
@@ -137,7 +137,7 @@ function CollapsibleSection({
                       id={service}
                       checked={isSelected}
                       onCheckedChange={(checked) => onServiceChange(service, checked as boolean)}
-                      className="mt-0.5"
+                      className="mt-0.5 h-6 w-6 shrink-0 self-start"
                       onClick={(e) => e.stopPropagation()}
                     />
                     <div className="flex flex-col">
@@ -196,8 +196,9 @@ export default function ServiceCheckboxList({
       
       {/* Other service input */}
       <div className="border border-green-400/20 rounded-2xl p-5 bg-white/[0.02] hover:border-green-400/30 transition-colors duration-150">
-        <div className="flex items-center space-x-3">
+        <div className="flex items-start space-x-3">
           <Checkbox
+            className="mt-0.5 h-6 w-6 shrink-0 self-start"
             id="other"
             checked={otherService.length > 0}
             onCheckedChange={(checked) => {

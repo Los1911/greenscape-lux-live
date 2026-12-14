@@ -202,8 +202,10 @@ const UnifiedPortalAuth: React.FC = () => {
         return;
       }
       
-      // Ensure profile records exist for the new user
-      if (data.user) {
+      // Email-confirmation signups return a user without an active session.
+      // Auth triggers create their initial records, so authenticated profile RPCs
+      // must wait until the user verifies their email and signs in.
+      if (data.user && data.session) {
         if (roleIntent === 'client') {
           await ensureClientProfile({
             first_name: formData.firstName, last_name: formData.lastName,
@@ -225,6 +227,8 @@ const UnifiedPortalAuth: React.FC = () => {
             // Non-fatal: ensureUserRecords RPC will retry on first login
           }
         }
+      } else if (data.user) {
+        log('SIGNUP', 'Account created without a session; awaiting email confirmation');
       }
 
       

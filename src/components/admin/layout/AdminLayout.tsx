@@ -35,6 +35,7 @@ import type { LucideIcon } from 'lucide-react';
 import AdminRevenueSnapshot from '@/components/admin/AdminRevenueSnapshot';
 import AdminRevenueTrend from '@/components/admin/AdminRevenueTrend';
 import { LifecycleOperationsPanel } from '@/components/admin/LifecycleOperationsPanel';
+import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
 import { LandscaperApprovalPanel } from '@/components/admin/LandscaperApprovalPanel';
@@ -81,6 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
     icon: LayoutDashboard,
     items: [
       { id: 'lifecycle-ops', label: 'Operations', icon: Activity },
+      { id: 'client-growth', label: 'Client Growth', icon: Target },
       { id: 'performance', label: 'Analytics', icon: BarChart3 },
     ],
   },
@@ -369,6 +371,7 @@ export function AdminLayout() {
             <AdminRevenueTrend />
 
 
+            {activeSection === 'client-growth' && <AdminClientGrowthPanel />}
             {activeSection === 'lifecycle-ops' && (
               <LifecycleOperationsPanel
                 onNavigateToSection={(sectionId) => setActiveSection(sectionId)}
