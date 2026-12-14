@@ -43,6 +43,7 @@ import {
   type QuoteSubmissionError 
 } from '@/lib/quoteSubmissionErrorHandler';
 import { QuoteFormProgress, QUOTE_FORM_STEPS } from '@/components/quote/QuoteFormProgress';
+import { uploadQuotePhotos } from '@/lib/quotePhotoUpload';
 
 const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
 
@@ -459,6 +460,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
     
     // Track submission success separately to ensure navigation only happens on success
     let submissionSuccessful = false;
+    let photoWarning: string | null = null;
     
     try {
       const allServices = [...formData.selectedServices];
@@ -581,6 +583,21 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
       // Mark submission as successful ONLY after confirmed success
       submissionSuccessful = true;
 
+      // Attach property photos (graceful: quote stands if upload fails,
+      // user is told on the thank-you page). Backend: upload-quote-photos.
+      if (propertyPhotos.length > 0) {
+        const photoResult = await uploadQuotePhotos({
+          supabaseUrl, anonKey,
+          quoteId: responseData.quoteId || responseData.quote_id || responseData.id || '',
+          email: formData.email,
+          files: propertyPhotos.map(p => p.file),
+        });
+        if (!photoResult.ok) {
+          photoWarning = 'Your estimate request was received, but your photos did not upload. You can reply to our confirmation email with the photos attached.';
+          console.warn('Photo upload failed (quote saved):', photoResult.error);
+        }
+      }
+
       // Save profile updates if in client mode (non-blocking)
       saveProfileUpdates().catch(err => {
         console.warn('⚠️ Profile update failed (non-critical):', err);
@@ -672,7 +689,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
       // CRITICAL: Only navigate to thank you page if submission was confirmed successful
       if (submissionSuccessful) {
         console.log('✅ Submission confirmed successful, navigating to thank you page');
-        navigate('/thank-you');
+        navigate('/thank-you', { state: { photoWarning } });
       } else {
         console.log('❌ Submission failed, staying on form');
       }
