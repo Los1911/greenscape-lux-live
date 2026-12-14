@@ -10,6 +10,7 @@ import {
 // Admin email allowlist - users with these emails get admin access
 const ADMIN_EMAILS = [
   'admin.1@greenscapelux.com',
+  'cmatthews@greenscapelux.com',
   'bgreen@greenscapelux.com'
 ];
 

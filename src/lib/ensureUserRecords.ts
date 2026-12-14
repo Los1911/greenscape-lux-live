@@ -21,6 +21,7 @@ import { supabase } from './supabase';
 // Admin email allowlist - MUST match AuthContext.tsx, useRole.ts, AdminProtectedRoute.tsx
 const ADMIN_EMAILS = [
   'admin.1@greenscapelux.com',
+  'cmatthews@greenscapelux.com',
   'bgreen@greenscapelux.com'
 ];
 
