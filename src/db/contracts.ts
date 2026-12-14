@@ -33,13 +33,8 @@ export const Jobs = {
     if (!isUUID(id)) {
       throw new Error('Invalid job id');
     }
-    return supabase.from('jobs')
-      .update({ 
-        status: 'completed',
-        completed_at: new Date().toISOString(),
-        completion_method: completionMethod
-      })
-      .eq('id', id);
+    return supabase.rpc('landscaper_complete_job', { p_job_id: id, p_method: completionMethod })
+      .then(({ data, error }: any) => ({ data, error, count: error ? 0 : 1 }));
   },
   
   // Start a job manually (without GPS verification)
