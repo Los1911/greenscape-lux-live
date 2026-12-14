@@ -130,10 +130,12 @@ export function useOfflineSync() {
 
           if (afterSuccess) {
             try {
-              await Jobs.complete(supabase, jobId)
+              const { error: completeError } = await Jobs.complete(supabase, jobId)
+              if (completeError) throw completeError
               showToast('Job completed successfully', 'success')
             } catch (error: any) {
               console.error('Failed to complete job:', error)
+              showToast(error?.message || 'Failed to complete job', 'error')
             }
           }
         }
