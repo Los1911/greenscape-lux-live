@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppLayoutClean from '@/components/AppLayoutClean';
 import AppLayout from '@/components/AppLayout';
@@ -146,6 +146,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [step, setStep] = useState(1);
   const [submissionError, setSubmissionError] = useState<QuoteSubmissionError | null>(null);
   
   // Client mode specific state
@@ -243,26 +244,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
   // CALCULATE CURRENT FORM STEP (for progress indicator)
   // =============================================================================
 
-  const currentFormStep = useMemo(() => {
-    // Step 1: Contact Info - complete if name and email are filled
-    const contactComplete = formData.name.trim() !== '' && formData.email.trim() !== '';
-    
-    // Step 2: Service Type - complete if service type is selected
-    const serviceTypeComplete = formData.serviceType !== '';
-    
-    // Step 3: Services - complete if at least one service is selected
-    const servicesComplete = formData.selectedServices.length > 0 || formData.otherService.trim() !== '';
-    
-    // Step 4: Property - complete if address is filled
-    const propertyComplete = formData.propertyAddress.trim() !== '';
-    
-    // Determine current step based on completion
-    if (!contactComplete) return 1;
-    if (!serviceTypeComplete) return 2;
-    if (!servicesComplete) return 3;
-    if (!propertyComplete) return 4;
-    return 4; // All complete, show step 4
-  }, [formData]);
+  const currentFormStep = step;
 
   // =============================================================================
   // FORM VALIDATION
@@ -292,6 +274,22 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
+  const validateStep = (n: number): boolean => {
+    const e: ValidationErrors = {};
+    if (n === 1) {
+      const a = validateField(formData.name, nameValidation); if (a) e.name = a;
+      const b = validateField(formData.email, emailValidation); if (b) e.email = b;
+      if (formData.phone) { const c = validateField(formData.phone, phoneValidation); if (c) e.phone = c; }
+    }
+    if (n === 2 && !formData.serviceType) e.serviceType = 'Please select a service type';
+    if (n === 3 && formData.selectedServices.length === 0 && !formData.otherService) e.services = 'Please select at least one service';
+    if (n === 4) { const a = validateField(formData.propertyAddress, addressValidation); if (a) e.propertyAddress = a; }
+    setErrors(prev => ({ ...prev, ...e }));
+    return Object.keys(e).length === 0;
+  };
+  const goNext = () => { if (validateStep(step)) { setStep(Math.min(4, step + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+  const goBack = () => { setStep(Math.max(1, step - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   // =============================================================================
   // FORM HANDLERS
@@ -400,6 +398,9 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
     setTouched(allFields.reduce((acc, field) => ({ ...acc, [field]: true }), {}));
     
     if (!validateForm()) {
+      if (!formData.name.trim() || !formData.email.trim()) setStep(1);
+      else if (formData.selectedServices.length === 0 && !formData.otherService) setStep(3);
+      else if (!formData.propertyAddress.trim()) setStep(4);
       console.log('❌ Form validation failed');
       return;
     }
@@ -836,7 +837,8 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
 
             <form onSubmit={handleSubmit} className="space-y-8">
 
-              {/* ============================================================= */}
+              {step === 1 && (<>
+                            {/* ============================================================= */}
               {/* CONTACT INFORMATION SECTION */}
               {/* ============================================================= */}
               
@@ -1059,7 +1061,9 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               {/* Section Divider */}
               <div className="border-t border-white/[0.04]" />
 
-              {/* ============================================================= */}
+              </>)}
+              {step === 2 && (<>
+                            {/* ============================================================= */}
               {/* SERVICE TYPE SECTION */}
               {/* ============================================================= */}
               
@@ -1095,6 +1099,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                 </RadioGroup>
 
 
+                {errors.serviceType && <FormError error={errors.serviceType} />}
                 {formData.serviceType === 'ongoing' && (
                   <div className="pl-5 border-l-2 border-emerald-500/20 mt-5">
                     <Label className="text-white/60 font-medium text-sm mb-3 block">Preferred Frequency</Label>
@@ -1191,7 +1196,9 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
 
 
 
-              {/* ============================================================= */}
+              </>)}
+              {step === 3 && (<>
+                            {/* ============================================================= */}
               {/* SERVICES SELECTION */}
               {/* ============================================================= */}
               
@@ -1213,7 +1220,9 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               {/* Section Divider */}
               <div className="border-t border-white/[0.04]" />
 
-              {/* ============================================================= */}
+              </>)}
+              {step === 4 && (<>
+                            {/* ============================================================= */}
               {/* PROPERTY INFORMATION */}
               {/* ============================================================= */}
               
@@ -1355,6 +1364,14 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               <p className="text-center text-white/40 text-xs">
                 Your information is secure and will only be used to prepare your estimate.
               </p>
+              </>)}
+              <div className="flex items-center justify-between pt-2">
+                <Button type="button" variant="outline" disabled={step === 1} onClick={goBack} className="bg-transparent border-white/20 text-white hover:bg-white/5 disabled:opacity-40 rounded-xl px-6">Back</Button>
+                <span className="text-white/50 text-sm">Step {step} of 4</span>
+                {step < 4 ? (
+                  <Button type="button" onClick={goNext} className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl px-6">Next</Button>
+                ) : <span className="w-[76px]" />}
+              </div>
             </form>
           </CardContent>
         </Card>
