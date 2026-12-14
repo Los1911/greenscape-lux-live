@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
+import { startJob } from "@/lib/startJob";
 import { useRealtimePatch, patchArray } from '@/hooks/useRealtimePatch';
 import { LiveLandscaperStats } from '@/components/landscaper/LiveLandscaperStats';
 import { StripeConnectOnboardingCard } from '@/components/landscaper/StripeConnectOnboardingCard';
@@ -368,22 +369,7 @@ useEffect(() => {
     try {
       setStartingJobId(jobId);
 
-      const startedAt = new Date().toISOString();
-
-      // Use .or() to match EITHER assignment path:
-      //   Case A (self-accepted):  assigned_to = uid AND status = 'assigned'
-      //   Case B (admin-assigned): landscaper_id = uid AND status = 'scheduled'
-      const { data, error } = await supabase
-        .from('jobs')
-        .update({
-          status: 'active',
-          started_at: startedAt,
-          start_method: 'manual_override'
-        })
-        .eq('id', jobId)
-        .or(`and(assigned_to.eq.${user?.id},status.eq.assigned),and(landscaper_id.eq.${user?.id},status.eq.scheduled)`);
-
-      if (error) throw error;
+      const { startedAt } = await startJob(jobId);
 
       // OPTIMISTIC UI UPDATE: Move job from Assigned → Active instantly
       setJobs(prev => prev.map(job =>
@@ -402,11 +388,11 @@ useEffect(() => {
         description: "You can now work on this job. Mark as complete when finished.",
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error starting job:', error);
       toast({
-        title: "Error",
-        description: "Failed to start job",
+        title: "Could not start job",
+        description: error?.message || "Failed to start job",
         variant: "destructive"
       });
     } finally {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { startJob } from "@/lib/startJob"
 import { isUUID } from '@/lib/isUUID';
 import { useToast } from '@/components/SharedUI/Toast';
 
@@ -102,16 +103,7 @@ export default function LandscaperUpcomingJobs({ className, onChanged }: Props) 
 
     setJobLoading(job.id, true);
     try {
-      const { error } = await supabase.from('jobs')
-        .update({ status: 'active' })
-
-        .eq('id', job.id);
-
-      if (error) {
-        showToast('Could not start job', 'error');
-        console.error('[StartJob] fail', error);
-        return;
-      }
+      await startJob(job.id);
 
       showToast('Job started', 'success');
       onChanged?.();
@@ -119,6 +111,9 @@ export default function LandscaperUpcomingJobs({ className, onChanged }: Props) 
       // Update local state
       setMine(prev => prev.map(j => j.id === job.id ? { ...j, status: 'active' } : j));
 
+    } catch (error: any) {
+      showToast(error?.message || 'Could not start job', 'error');
+      console.error('[StartJob] fail', error);
     } finally {
       setJobLoading(job.id, false);
     }

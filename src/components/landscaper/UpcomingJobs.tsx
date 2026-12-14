@@ -6,6 +6,7 @@ import { Calendar, MapPin, Clock, Play, CheckCircle, AlertTriangle } from "lucid
 import { Job } from "@/types/job"
 import PhotoUploadModal from "./PhotoUploadModal"
 import { supabase } from "@/lib/supabase"
+import { startJob } from "@/lib/startJob"
 import { useToast } from "@/components/SharedUI/Toast"
 import { calculatePayoutAmount } from "@/lib/payoutCalculation"
 
@@ -72,30 +73,9 @@ export default function UpcomingJobs({
     if (actionLoading) return
     setActionLoading(jobId)
     
-    const startedAt = new Date().toISOString()
-    const startMethod = gpsAvailable ? 'manual_with_gps' : 'manual_override'
-    
+    const startMethod = 'manual_override'
     try {
-      // Direct update - GPS/geofencing is optional, not required
-      const { error } = await supabase
-        .from('jobs')
-        .update({ 
-          status: 'active',
-
-          started_at: startedAt,
-          start_method: startMethod
-        })
-        .eq('id', jobId)
-
-      if (error) {
-        console.error('[StartJob] fail', { jobId, code: error?.code, message: error?.message })
-        if (error.code === 'PGRST301') {
-          showToast('Not permitted to modify this job', 'error')
-        } else {
-          showToast(error.message || 'Could not start job', 'error')
-        }
-        return
-      }
+      const { startedAt } = await startJob(jobId)
       
       // OPTIMISTIC UI UPDATE: Update immediately after successful DB update
       applyOptimisticUpdate(jobId, {
@@ -114,7 +94,7 @@ export default function UpcomingJobs({
       onChanged?.()
     } catch (error: any) {
       console.error('[StartJob] fail', { jobId, code: error?.code, message: error?.message })
-      showToast('Could not start job', 'error')
+      showToast(error?.message || 'Could not start job', 'error')
     } finally {
       setActionLoading("")
     }

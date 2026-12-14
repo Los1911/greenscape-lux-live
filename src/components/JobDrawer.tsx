@@ -1,5 +1,6 @@
 import React, { useState } from "react"
 import { supabase } from "@/lib/supabase"
+import { startJob } from "@/lib/startJob"
 import { Button } from "@/components/ui/button"
 import { StatusChip, formatFriendlyDate, formatMoney } from "@/components/SharedUI"
 import { useToast } from "@/hooks/use-toast"
@@ -27,18 +28,8 @@ export function JobDrawer({ job, isOpen, onClose, onUpdate, onOptimisticUpdate }
   // CRITICAL FIX: Optimistic UI update + non-blocking refresh
   const handleStartJob = async () => {
     setUpdating(true)
-    const startedAt = new Date().toISOString()
-    
     try {
-      const { error } = await supabase.from("jobs")
-        .update({ 
-          status: "active", 
-          started_at: startedAt,
-          start_method: 'manual_override'
-        })
-        .eq("id", job.id)
-      
-      if (error) throw error
+      const { startedAt } = await startJob(job.id)
       
       // OPTIMISTIC UI UPDATE: Update immediately
       if (onOptimisticUpdate) {
@@ -57,8 +48,8 @@ export function JobDrawer({ job, isOpen, onClose, onUpdate, onOptimisticUpdate }
       } catch (refreshError) {
         console.warn('[JobDrawer] Parent refresh after start failed:', refreshError)
       }
-    } catch (error) {
-      toast({ title: "Failed to start job", variant: "destructive" })
+    } catch (error: any) {
+      toast({ title: "Could not start job", description: error?.message || "Failed to start job", variant: "destructive" })
     } finally { 
       setUpdating(false) 
     }
