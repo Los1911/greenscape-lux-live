@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { NotificationService } from '@/services/NotificationService';
 import { toast } from 'sonner';
 import { notificationSound } from '@/utils/notificationSound';
+import { notificationVisibleForRole } from '@/lib/metrics';
 
 interface Notification {
   id: string;
@@ -87,8 +88,14 @@ export function NotificationBell() {
       .limit(20);
 
     if (!error && data) {
-      setNotifications(data);
-      setUnreadCount(data.filter(n => !n.read).length);
+      // Dual-role users: only show alerts for the dashboard they are in,
+      // so landscaper job alerts never leak into the client view.
+      const path = window.location.pathname;
+      const routeRole = path.startsWith('/client') ? 'client'
+        : path.startsWith('/landscaper') ? 'landscaper' : userRole;
+      const visible = data.filter((n: any) => notificationVisibleForRole(n.type, routeRole));
+      setNotifications(visible);
+      setUnreadCount(visible.filter((n: any) => !n.read).length);
     }
     setLoading(false);
   };

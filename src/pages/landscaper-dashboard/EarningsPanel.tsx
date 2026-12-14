@@ -3,6 +3,7 @@ import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { waitForSupabaseSession } from '@/lib/supabaseHydration';
 import PayoutDashboard from '@/components/landscaper/PayoutDashboard';
+import { isRealJob, EARNED_PAYOUT_STATUSES } from '@/lib/metrics';
 import EarningsGoalCard from '@/components/earnings/EarningsGoalCard';
 import { RefreshCw } from 'lucide-react';
 
@@ -39,13 +40,21 @@ export default function EarningsPanel() {
         // payout_status != 'not_ready' means client payment has been received
         // Landscapers see payout_amount (their net earnings), not the client-facing price
 
-        const { data: jobsData } = await supabase
+        // landscaper_id is the landscapers-table PK, not the auth uid.
+        // Match either ownership column, same as Overview/Jobs/Tier.
+        const { data: landscaperRow } = await supabase
+          .from('landscapers').select('id').eq('user_id', authUser.id).maybeSingle();
+        const ownerFilter = landscaperRow?.id
+          ? `assigned_to.eq.${authUser.id},landscaper_id.eq.${landscaperRow.id}`
+          : `assigned_to.eq.${authUser.id}`;
+        const { data: jobsDataRaw } = await supabase
           .from('jobs')
           .select('*')
-          .eq('landscaper_id', authUser.id)
+          .or(ownerFilter)
           .eq('status', 'completed')
-          .neq('payout_status', 'not_ready')
+          .in('payout_status', [...EARNED_PAYOUT_STATUSES])
           .order('completed_at', { ascending: false });
+        const jobsData = (jobsDataRaw || []).filter(isRealJob);
 
 
         const earningsData = jobsData?.map(job => ({
@@ -104,7 +113,7 @@ export default function EarningsPanel() {
   // FINANCIAL ALIGNMENT: Pending Payouts = SUM where payout_status != 'paid'
   // Previously filtered on 'pending_payout' which never matched actual DB values
   // Actual payout_status values: 'not_ready', 'pending', 'ready', 'held', 'paid'
-  const pendingPayouts = earnings?.filter(e => e?.payout_status !== 'paid').reduce((sum, e) => sum + (e?.amount ?? 0), 0) ?? 0;
+  const pendingPayouts = earnings?.filter(e => !['paid', 'released'].includes(e?.payout_status)).reduce((sum, e) => sum + (e?.amount ?? 0), 0) ?? 0;
 
 
   // Auth loading guard

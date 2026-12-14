@@ -75,7 +75,7 @@ export default function AdminPayoutQueue() {
     heldCount: 0
   });
   const [selectedJob, setSelectedJob] = useState<PayoutEligibleJob | null>(null);
-  const [filter, setFilter] = useState<'all' | 'unpaid' | 'ready_for_release' | 'on_hold'>('all');
+  const [filter, setFilter] = useState<'all' | 'unpaid' | 'ready_for_release' | 'not_ready'>('all');
 
   // LIFECYCLE ENFORCEMENT: Payout release button only appears for statuses
   // that match the release-job-payout edge function's PAYOUT_ELIGIBLE_STATUSES.
@@ -128,7 +128,10 @@ export default function AdminPayoutQueue() {
           payment_amount_cents
         `)
         .eq('status', 'completed')
-        .eq('client_paid', true)
+        // Same paid definition as isPayoutEligible: payment_status paid
+        // OR client_paid. Requiring client_paid alone hid paid jobs
+        // (e.g. Whitney Bennett) from this queue.
+        .or('payment_status.eq.paid,client_paid.eq.true')
         .or('is_test_data.is.null,is_test_data.eq.false')
         .neq('payout_status', 'paid')
         .order('completed_at', { ascending: false });
@@ -285,7 +288,7 @@ export default function AdminPayoutQueue() {
 
             // Defense-in-depth: DB query already filters client_paid = true,
             // but carry the value through for UI-level button gating.
-            client_paid: (job as any).client_paid === true
+            client_paid: (job as any).client_paid === true || (job as any).payment_status === 'paid'
           };
 
 
@@ -302,7 +305,7 @@ export default function AdminPayoutQueue() {
       const totalAmount = enrichedJobs.reduce((sum, j) => sum + (j.landscaper_payout || j.payout_amount || 0), 0);
       // LIFECYCLE FIX: Count jobs that are actually releasable (match edge function requirements)
       const releasableCount = enrichedJobs.filter(j => canReleasePayout(j)).length;
-      const heldCount = enrichedJobs.filter(j => j.payout_status === 'on_hold').length;
+      const heldCount = enrichedJobs.filter(j => j.payout_status === 'not_ready').length;
 
       setStats({
         totalEligible: enrichedJobs.length,
@@ -372,7 +375,7 @@ export default function AdminPayoutQueue() {
       const { error } = await supabase
         .from('jobs')
         .update({
-          payout_status: 'on_hold'
+          payout_status: 'not_ready' // live check constraint has no 'on_hold'
         })
         .eq('id', job.id);
 
@@ -428,7 +431,7 @@ export default function AdminPayoutQueue() {
         return <Badge className="bg-green-600">Paid</Badge>;
       case 'ready_for_release':
         return <Badge className="bg-blue-600">Ready</Badge>;
-      case 'on_hold':
+      case 'not_ready':
         return <Badge className="bg-yellow-600">On Hold</Badge>;
       case 'unpaid':
         return <Badge className="bg-purple-600">Unpaid</Badge>;
@@ -518,7 +521,7 @@ export default function AdminPayoutQueue() {
           { key: 'all', label: 'All' },
           { key: 'unpaid', label: 'Unpaid' },
           { key: 'ready_for_release', label: 'Ready' },
-          { key: 'on_hold', label: 'On Hold' },
+          { key: 'not_ready', label: 'On Hold' },
         ] as const).map(({ key, label }) => (
           <Button
             key={key}
@@ -787,7 +790,7 @@ export default function AdminPayoutQueue() {
                       </div>
                     )}
                     <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                      {selectedJob.payout_status !== 'on_hold' && (
+                      {selectedJob.payout_status !== 'not_ready' && (
                         <Button
                           variant="outline"
                           onClick={() => handleHoldPayout(selectedJob)}

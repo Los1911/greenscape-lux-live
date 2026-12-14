@@ -4,6 +4,7 @@ import { Bell, Check, X, AlertCircle, Info, CheckCircle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { waitForSupabaseSession } from '@/lib/supabaseHydration';
+import { notificationVisibleForRole } from '@/lib/metrics';
 
 interface Notification {
   id: string;
@@ -34,7 +35,7 @@ export const NotificationSystem: React.FC = () => {
         .limit(5);
 
       if (error) throw error;
-      setNotifications(data || []);
+      setNotifications((data || []).filter((n: any) => notificationVisibleForRole(n.type, 'client')));
     } catch (error) {
       console.error('[NOTIFICATIONS] Error fetching:', error);
     }

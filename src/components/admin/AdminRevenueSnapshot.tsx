@@ -73,7 +73,7 @@ export default function AdminRevenueSnapshot() {
         // This excludes unpaid, pending, and incomplete payment intents from revenue totals.
         let query = supabase
           .from('jobs')
-          .select('payment_amount_cents, payout_amount, paid_at')
+          .select('payment_amount_cents, payout_amount, paid_at, total_amount, price, payment_status, client_paid, is_test_data')
           .eq('payment_status', 'paid')
           // Keep historical real jobs while excluding rows explicitly marked as test data.
           .or('is_test_data.is.null,is_test_data.eq.false');
@@ -100,7 +100,11 @@ export default function AdminRevenueSnapshot() {
           let payoutTotal = 0;
 
           for (const job of jobs) {
-            grossCents += job.payment_amount_cents || 0;
+            // Legacy paid jobs may lack payment_amount_cents; fall back
+            // to total_amount/price so gross matches paid job count.
+            grossCents += Number(job.payment_amount_cents) > 0
+              ? Number(job.payment_amount_cents)
+              : Math.round(((Number(job.total_amount) || Number(job.price) || 0)) * 100);
             payoutTotal += Number(job.payout_amount) || 0;
           }
 

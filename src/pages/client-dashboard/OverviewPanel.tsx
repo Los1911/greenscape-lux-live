@@ -5,6 +5,7 @@ import { NotificationSystem } from '@/components/client/NotificationSystem';
 import { SuggestedNextStepCard } from '@/components/client/SuggestedNextStepCard';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { realJobs } from '@/lib/metrics';
 
 interface UpcomingService {
   id: string;
@@ -40,7 +41,7 @@ export const OverviewPanel: React.FC = () => {
         // Fetch jobs to determine past jobs and active jobs
         const { data: jobs, error } = await supabase
           .from('jobs')
-          .select('id, status, service_name, preferred_date')
+          .select('id, status, service_name, preferred_date, is_test_data')
           .or(orConditions.join(','))
           .order('created_at', { ascending: false });
 
@@ -50,14 +51,14 @@ export const OverviewPanel: React.FC = () => {
           return;
         }
 
-        const jobsList = jobs || [];
+        const jobsList = realJobs(jobs || []);
         
         // Check for completed jobs (past jobs)
         const completedJobs = jobsList.filter(j => j.status === 'completed');
         setHasPastJobs(completedJobs.length > 0);
 
         // Count active jobs
-        const activeStatuses = ['pending', 'available', 'active', 'assigned', 'scheduled'];
+        const activeStatuses = ['pending', 'quoted', 'priced', 'available', 'active', 'in_progress', 'assigned', 'scheduled', 'completed_pending_review'];
 
 
         const activeJobs = jobsList.filter(j => activeStatuses.includes(j.status));
