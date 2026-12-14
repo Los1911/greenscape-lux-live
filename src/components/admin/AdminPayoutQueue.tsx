@@ -129,6 +129,7 @@ export default function AdminPayoutQueue() {
         `)
         .eq('status', 'completed')
         .eq('client_paid', true)
+        .or('is_test_data.is.null,is_test_data.eq.false')
         .neq('payout_status', 'paid')
         .order('completed_at', { ascending: false });
 
