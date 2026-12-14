@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
-import { Briefcase, CreditCard, User, RefreshCw } from 'lucide-react';
+import { Briefcase, CreditCard, User, RefreshCw, Repeat } from 'lucide-react';
 import UnifiedDashboardHeader from '@/components/shared/UnifiedDashboardHeader';
 import { useMobile } from '@/hooks/use-mobile';
 import JobRequestsPanel from './client-dashboard/JobRequestsPanel';
 import PaymentHistoryPanel from './client-dashboard/PaymentHistoryPanel';
 import ProfilePanel from './client-dashboard/ProfilePanel';
+import RecurringServicesPanel from '@/components/client/RecurringServicesPanel';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { OnboardingGuard } from '@/components/onboarding/OnboardingGuard';
@@ -118,12 +119,14 @@ const ClientDashboardContent: React.FC = () => {
   // Tabs: Jobs (My Services) is now the primary view
   const tabs = [
     { id: 'jobs', label: 'My Services', icon: Briefcase, path: '/client-dashboard/jobs' },
+    { id: 'recurring', label: 'Recurring', icon: Repeat, path: '/client-dashboard/recurring' },
     { id: 'payments', label: 'Payments', icon: CreditCard, path: '/client-dashboard/payments' },
     { id: 'profile', label: 'Profile', icon: User, path: '/client-dashboard/profile' },
   ];
 
   const getCurrentTab = () => {
     const path = location.pathname;
+    if (path.includes('/recurring')) return 'recurring';
     if (path.includes('/payments')) return 'payments';
     if (path.includes('/profile')) return 'profile';
     return 'jobs';
@@ -180,6 +183,7 @@ const ClientDashboardContent: React.FC = () => {
         <Routes>
           <Route index element={<JobRequestsPanel />} />
           <Route path="jobs" element={<JobRequestsPanel />} />
+          <Route path="recurring" element={<RecurringServicesPanel />} />
           <Route path="payments" element={<PaymentHistoryPanel />} />
           <Route path="profile" element={<ProfilePanel />} />
         </Routes>
