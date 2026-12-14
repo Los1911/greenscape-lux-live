@@ -96,6 +96,8 @@ interface Job {
   before_photo_url: string | null;
   after_photo_url: string | null;
   selected_services: string[] | null;
+  is_test_data: boolean | null;
+  test_payment_override_at: string | null;
   created_at: string;
 }
 
@@ -255,6 +257,7 @@ export function LifecycleOperationsPanel({
   const [error, setError] = useState<string | null>(null);
   const [payoutLoading, setPayoutLoading] = useState<string | null>(null);
   const [photoActionLoading, setPhotoActionLoading] = useState<string | null>(null);
+  const [testOverrideLoading, setTestOverrideLoading] = useState(false);
 
   // ── Interactive state ───────────────────────────────────
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('quotes_pending');
@@ -282,7 +285,7 @@ export function LifecycleOperationsPanel({
       if (qrErr) throw qrErr;
       setQuoteRequests((qr || []) as QuoteRequest[]);
 
-      const { data: jobsData, error: jobsErr } = await supabase
+      let { data: jobsData, error: jobsErr } = await supabase
         .from('jobs')
         .select(`
           id, service_type, service_name, service_address, status,
@@ -291,12 +294,37 @@ export function LifecycleOperationsPanel({
           landscaper_id, scheduled_date, preferred_date,
           completed_at, payout_status, payout_amount,
           payout_released_at, before_photo_url, after_photo_url,
+          is_test_data, test_payment_override_at,
           created_at
         `)
         .neq('status', 'cancelled')
         .order('created_at', { ascending: false });
+      // Pre-migration fallback: if the override columns do not exist yet
+      // (20261214_admin_test_override.sql not run), load without them so
+      // the panel never breaks; the override button will surface the RPC error.
+      if (jobsErr && /test_payment_override_at|is_test_data/.test(jobsErr.message || '')) {
+        const retry = await supabase
+          .from('jobs')
+          .select(`
+            id, service_type, service_name, service_address, status,
+            price, admin_price, admin_notes, payment_status, payment_amount_cents,
+            customer_name, client_email, selected_services,
+            landscaper_id, scheduled_date, preferred_date,
+            completed_at, payout_status, payout_amount,
+            payout_released_at, before_photo_url, after_photo_url,
+            created_at
+          `)
+          .neq('status', 'cancelled')
+          .order('created_at', { ascending: false });
+        jobsData = retry.data as typeof jobsData;
+        jobsErr = retry.error;
+      }
       if (jobsErr) throw jobsErr;
-      const allJobs = (jobsData || []) as Job[];
+      const allJobs = ((jobsData || []) as Job[]).map((j) => ({
+        ...j,
+        is_test_data: j.is_test_data ?? null,
+        test_payment_override_at: j.test_payment_override_at ?? null,
+      }));
       setJobs(allJobs);
 
       const landscaperIds = [...new Set(allJobs.map((j) => j.landscaper_id).filter(Boolean))] as string[];
@@ -532,6 +560,27 @@ export function LifecycleOperationsPanel({
       setSaving(false);
     }
   };
+  // handleTestOverride — admin-only RPC; only marked TEST jobs qualify.
+  // Does NOT mark the job paid: payment_status stays unpaid so revenue
+  // and payout release remain excluded. Assignment gate opens via
+  // test_payment_override_at.
+  const handleTestOverride = async () => {
+    if (!selectedJob) return;
+    if (!window.confirm('Mark this TEST job assignable without payment? No charge, no payout, excluded from revenue. Real jobs are rejected by the server.')) return;
+    setTestOverrideLoading(true);
+    try {
+      const { error } = await supabase.rpc('admin_mark_test_job_assignable', { p_job_id: selectedJob.id });
+      if (error) throw error;
+      toast({ title: 'Test override set', description: 'Test job is assignable. No payment taken, no payout will release.' });
+      setSelectedJob(null);
+      await fetchData();
+    } catch (err: any) {
+      toast({ title: 'Test override failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setTestOverrideLoading(false);
+    }
+  };
+
   // handleReleasePayout — calls release-job-payout edge function.
   // This creates a real Stripe transfer, updates payout_status → 'paid',
   // sets stripe_transfer_id, inserts into payouts ledger, and sends email.
@@ -951,7 +1000,8 @@ export function LifecycleOperationsPanel({
 
                   {/* ═══ ASSIGNMENT PANEL (needs_landscaper) ═══ */}
                   {activeFilter === 'needs_landscaper' && (() => {
-                    const isPendingPayment = selectedJob.status === 'priced' && selectedJob.payment_status !== 'paid';
+                    const hasTestOverride = selectedJob.is_test_data === true && !!selectedJob.test_payment_override_at;
+                    const isPendingPayment = selectedJob.status === 'priced' && selectedJob.payment_status !== 'paid' && !hasTestOverride;
                     return (
                     <div className="p-3 rounded-lg bg-cyan-900/20 border border-cyan-700/30 space-y-3">
                       <h4 className="text-sm font-semibold text-cyan-400 flex items-center gap-2 pb-2 border-b border-cyan-700/30">
@@ -968,6 +1018,30 @@ export function LifecycleOperationsPanel({
                             <p className="text-xs text-amber-200/70 mt-0.5">
                               Client has not yet paid for this job. Assignment is blocked until payment is confirmed.
                             </p>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={handleTestOverride}
+                              disabled={testOverrideLoading}
+                              className="mt-2 border-amber-500/40 text-amber-200 hover:bg-amber-500/10"
+                            >
+                              {testOverrideLoading ? 'Setting override…' : 'Mark TEST job assignable (no payment)'}
+                            </Button>
+                            <p className="text-[11px] text-amber-200/50 mt-1">
+                              Server rejects real jobs. Test jobs stay unpaid: no revenue, no payout.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {hasTestOverride && (
+                        <div className="flex items-start gap-2.5 px-3 py-3 rounded-lg bg-purple-500/10 border border-purple-500/30">
+                          <AlertCircle className="w-4 h-4 text-purple-400 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-sm font-medium text-purple-300">TEST job override active</p>
+                            <p className="text-xs text-purple-200/70 mt-0.5">
+                              Assignable without payment. Excluded from revenue; no payout will release.
+                            </p>
                           </div>
                         </div>
                       )}
@@ -981,6 +1055,7 @@ export function LifecycleOperationsPanel({
                               jobId={selectedJob.id}
                               jobStatus={selectedJob.status}
                               paymentStatus={selectedJob.payment_status}
+                              testPaymentOverride={hasTestOverride}
                               currentLandscaperId={selectedJob.landscaper_id}
                               onAssigned={() => { setSelectedJob(null); fetchData(); }}
                             />
@@ -1114,6 +1189,7 @@ export function LifecycleOperationsPanel({
                       payment_status: selectedJob.payment_status,
                       payout_status: selectedJob.payout_status,
                       payout_amount: selectedJob.payout_amount,
+                      is_test_data: selectedJob.is_test_data,
                     });
                     const payoutStatusReleasable = (PAYOUT_RELEASABLE_STATUSES as readonly string[]).includes(selectedJob.payout_status || '');
                     const paymentConfirmed = selectedJob.payment_status === 'paid';
