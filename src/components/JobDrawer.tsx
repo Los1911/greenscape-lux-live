@@ -1,6 +1,7 @@
 import React, { useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { startJob } from "@/lib/startJob"
+import { completeJob } from "@/lib/completeJob"
 import { Button } from "@/components/ui/button"
 import { StatusChip, formatFriendlyDate, formatMoney } from "@/components/SharedUI"
 import { useToast } from "@/hooks/use-toast"
@@ -59,23 +60,14 @@ export function JobDrawer({ job, isOpen, onClose, onUpdate, onOptimisticUpdate }
   // CRITICAL FIX: Optimistic UI update + non-blocking refresh
   const handleCompleteJob = async () => {
     setUpdating(true)
-    const completedAt = new Date().toISOString()
-    
     try {
-      const { error } = await supabase.from("jobs")
-        .update({ 
-          status: "completed", 
-          completed_at: completedAt,
-          completion_method: 'manual_override'
-        })
-        .eq("id", job.id)
-      
-      if (error) throw error
+      const result = await completeJob(job.id, 'manual_override')
+      const completedAt = result.completed_at
       
       // OPTIMISTIC UI UPDATE: Update immediately
       if (onOptimisticUpdate) {
         onOptimisticUpdate({
-          status: 'completed',
+          status: 'completed_pending_review' as any,
           completed_at: completedAt,
           completion_method: 'manual_override'
         })
@@ -90,7 +82,7 @@ export function JobDrawer({ job, isOpen, onClose, onUpdate, onOptimisticUpdate }
         console.warn('[JobDrawer] Parent refresh after complete failed:', refreshError)
       }
     } catch (error) {
-      toast({ title: "Failed to complete job", variant: "destructive" })
+      toast({ title: "Failed to complete job", description: (error as any)?.message || "Failed to complete job", variant: "destructive" })
     } finally { 
       setUpdating(false) 
     }
