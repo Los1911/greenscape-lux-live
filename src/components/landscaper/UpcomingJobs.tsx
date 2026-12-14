@@ -8,7 +8,7 @@ import PhotoUploadModal from "./PhotoUploadModal"
 import { supabase } from "@/lib/supabase"
 import { startJob } from "@/lib/startJob"
 import { useToast } from "@/components/SharedUI/Toast"
-import { calculatePayoutAmount } from "@/lib/payoutCalculation"
+import { completeJob } from "@/lib/completeJob"
 
 
 
@@ -113,31 +113,13 @@ export default function UpcomingJobs({
     if (actionLoading) return
     setActionLoading(jobId)
     
-    const completedAt = new Date().toISOString()
-    // Look up the job price for payout calculation
-    const targetJob = localJobs.find(j => j.id === jobId)
-    const payoutAmount = calculatePayoutAmount(targetJob?.price)
-    
     try {
-      const { error } = await supabase
-        .from('jobs')
-        .update({ 
-          status: 'completed',
-          completed_at: completedAt,
-          completion_method: 'manual_override',
-          payout_amount: payoutAmount
-        })
-        .eq('id', jobId)
-
-      if (error) {
-        console.error('[CompleteJob] fail', { jobId, code: error?.code, message: error?.message })
-        showToast(error.message || 'Could not complete job', 'error')
-        return
-      }
+      const result = await completeJob(jobId, 'manual_override')
+      const completedAt = result.completed_at
       
       // OPTIMISTIC UI UPDATE: Update immediately after successful DB update
       applyOptimisticUpdate(jobId, {
-        status: 'completed',
+        status: 'completed_pending_review' as any,
         completed_at: completedAt,
         completion_method: 'manual_override'
       } as Partial<Job>)
@@ -151,7 +133,7 @@ export default function UpcomingJobs({
       onChanged?.()
     } catch (error: any) {
       console.error('[CompleteJob] fail', { jobId, message: error?.message })
-      showToast('Could not complete job', 'error')
+      showToast(error?.message || 'Could not complete job', 'error')
     } finally {
       setActionLoading("")
     }
@@ -162,7 +144,7 @@ export default function UpcomingJobs({
     if (selectedJobId) {
       // Optimistic update for photo completion
       applyOptimisticUpdate(selectedJobId, {
-        status: 'completed',
+        status: 'completed_pending_review' as any,
         completed_at: new Date().toISOString(),
         completion_method: 'photo_verified'
       } as Partial<Job>)
