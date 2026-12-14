@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
-import { invokeJobExecution } from '@/lib/edgeFunctionClient';
+import { completeJob } from '@/lib/completeJob';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ import { JOB_PHOTOS_COLUMNS, safeString } from '@/lib/databaseSchema';
 // LIFECYCLE ENFORCEMENT:
 //   - Before photos: ONLY when status === 'active' AND startedAt exists
 //   - After photos:  ONLY when before photos exist
-//   - Complete:      Uses invokeJobExecution('complete') — NOT direct DB update
+//   - Complete:      Uses landscaper_complete_job RPC — NOT direct DB update
 //   - NO local payout_amount calculation (admin sets this on approval)
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -255,8 +255,8 @@ const JobCompletionForm: React.FC<JobCompletionFormProps> = ({
     }
 
     if (pendingPhotos.length === 0) {
-      // No new photos to upload, go straight to completion via edge function
-      await completeJobViaEdgeFunction();
+      // No new photos to upload, go straight to completion via RPC
+      await completeJobViaRpc();
       return;
     }
 
@@ -338,8 +338,8 @@ const JobCompletionForm: React.FC<JobCompletionFormProps> = ({
         );
       }
 
-      // Photos uploaded — now complete via edge function
-      await completeJobViaEdgeFunction();
+      // Photos uploaded — now complete via RPC
+      await completeJobViaRpc();
     } catch (err: any) {
       showToast(err.message || 'Upload failed', 'error');
       setUploading(false);
@@ -348,7 +348,7 @@ const JobCompletionForm: React.FC<JobCompletionFormProps> = ({
 
   // ═══════════════════════════════════════════════════════════════════════
   // LIFECYCLE-ENFORCED COMPLETION
-  // Uses invokeJobExecution('complete') — the edge function validates:
+  // Uses landscaper_complete_job RPC — the RPC validates:
   //   - status === 'active'
   //   - started_at exists
   //   - before photos exist in DB
@@ -356,30 +356,11 @@ const JobCompletionForm: React.FC<JobCompletionFormProps> = ({
   // Then sets status → 'completed_pending_review' (NOT 'completed')
   // Does NOT set payout_amount (admin does that on approval)
   // ═══════════════════════════════════════════════════════════════════════
-  const completeJobViaEdgeFunction = async () => {
+  const completeJobViaRpc = async () => {
     try {
-      console.log('[JobCompletionForm] Completing job via edge function:', { jobId });
+      console.log('[JobCompletionForm] Completing job via RPC:', { jobId });
 
-      const { data, error: fnErr } = await invokeJobExecution({
-        action: 'complete',
-        jobId: String(jobId),
-      });
-
-      if (fnErr) {
-        // Parse specific photo-related errors for better UX
-        if (fnErr.includes('before photo')) {
-          showToast('At least 1 before photo is required', 'error');
-        } else if (fnErr.includes('after photo')) {
-          showToast('At least 1 after photo is required', 'error');
-        } else if (fnErr.includes('must be "active"')) {
-          showToast('Job must be active to complete. Start the job first.', 'error');
-        } else if (fnErr.includes('start time')) {
-          showToast('Job must be started before completion.', 'error');
-        } else {
-          showToast(fnErr, 'error');
-        }
-        return;
-      }
+      await completeJob(String(jobId));
 
       showToast('Job submitted for review!', 'success');
       navigate('/job-complete');
