@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -87,6 +87,7 @@ export default function ThankYou() {
   const [countdown, setCountdown] = useState(10);
   const [showCountdown, setShowCountdown] = useState(false);
   const navigate = useNavigate();
+  const photoWarning = (useLocation().state as any)?.photoWarning as string | undefined;
 
   useEffect(() => {
     // Don't start countdown until auth is resolved
@@ -151,6 +152,12 @@ export default function ThankYou() {
             <p className="text-gray-300 text-base sm:text-lg max-w-lg mx-auto">
               We've received your request and our team is ready to prepare your personalized estimate.
             </p>
+
+            {photoWarning && (
+              <div className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 text-amber-200 text-sm max-w-lg mx-auto" role="alert">
+                {photoWarning}
+              </div>
+            )}
 
             {/* Visual Timeline */}
             <div className="bg-gray-900/50 border border-green-500/20 rounded-xl p-5 sm:p-6 mt-6 sm:mt-8 text-left">
