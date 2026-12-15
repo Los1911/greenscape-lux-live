@@ -1,0 +1,12 @@
+import React from 'react';
+import SiteChrome from '@/components/SiteChrome';
+// Updated Dec 15, 2026 from legal audit draft. Flagged for NC attorney review.
+const sections=[{h:"Cancel before scheduling",b:["If you cancel more than 48 hours before the scheduled service day, you receive a full refund minus non-recoverable material costs already purchased for your job with your approval."]},
+{h:"Cancel inside 48 hours",b:["If you cancel within 48 hours of the scheduled service day, we may retain up to 25 percent of the job price for reserved capacity, plus non-recoverable approved material costs. The remainder is refunded."]},
+{h:"After dispatch or start",b:["After a vendor has been dispatched or work has started, refunds are limited to the value of work not performed, unless the failure was caused by GreenScape Lux or the vendor. Completed work is not refundable solely because of a change of mind."]},
+{h:"Weather and vendor cancellation",b:["Weather or unsafe conditions may require rescheduling at no cancellation fee. If we or the vendor cancel and cannot reschedule at a time you accept, you receive a full refund for unperformed work."]},
+{h:"Recurring services",b:["Pause, skip, or cancel future recurring visits before the visit is paid. Paid visits follow the cancellation windows above."]},
+{h:"Quality issues",b:["Report quality or damage concerns within 7 days of completion with photos. Remedies may include rework, partial credit, or partial refund based on scope and proof."]},
+{h:"Refund timing",b:["Approved refunds go to the original payment method through Stripe, normally within 5 to 10 business days after approval, subject to your bank. Contact us before a chargeback so we can review proof and resolve the issue.", "Questions: info@greenscapelux.com or call/text (980) 746-3836. GreenScape Lux LLC, Charlotte, North Carolina service area."]}];
+const RefundPolicy:React.FC=()=>(<SiteChrome><div className="py-12 px-6"><div className="max-w-4xl mx-auto"><div className="text-center mb-12"><h1 className="text-5xl font-bold text-green-400 mb-4">Refund and Cancellation Policy</h1><p className="text-gray-400 text-lg">Effective Date: December 15, 2026</p></div><div className="space-y-8">{sections.map((s,i)=>(<div key={s.h} className="bg-slate-900/50 border border-slate-800 rounded-lg p-6"><h2 className="text-2xl font-semibold text-green-400 mb-4">{i+1}. {s.h}</h2>{s.b.map(p=><p key={p} className="text-gray-300 leading-relaxed mb-3">{p}</p>)}</div>))}</div></div></div></SiteChrome>);
+export default RefundPolicy;
