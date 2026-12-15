@@ -37,6 +37,7 @@ import AdminRevenueSnapshot from '@/components/admin/AdminRevenueSnapshot';
 import AdminRevenueTrend from '@/components/admin/AdminRevenueTrend';
 import { LifecycleOperationsPanel } from '@/components/admin/LifecycleOperationsPanel';
 import { RecurringJobsPanel } from '@/components/admin/RecurringJobsPanel';
+import { WorkflowExceptionsPanel } from '@/components/admin/WorkflowExceptionsPanel';
 import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
@@ -375,6 +376,7 @@ export function AdminLayout() {
 
 
             {activeSection === 'client-growth' && <AdminClientGrowthPanel />}
+            {activeSection === 'lifecycle-ops' && <WorkflowExceptionsPanel />}
             {activeSection === 'lifecycle-ops' && (
               <LifecycleOperationsPanel
                 onNavigateToSection={(sectionId) => setActiveSection(sectionId)}
