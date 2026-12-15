@@ -1,137 +1,17 @@
 import React from 'react';
 import SiteChrome from '@/components/SiteChrome';
-
-const TermsOfService: React.FC = () => {
-  return (
-    <SiteChrome>
-
-      <div className="py-12 px-6">
-        <div className="max-w-4xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-12">
-            <h1 className="text-5xl font-bold text-green-400 mb-4">
-              Terms of Service
-            </h1>
-            <p className="text-gray-400 text-lg">Effective Date: January 2025</p>
-          </div>
-
-          {/* Content Sections */}
-          <div className="space-y-8">
-            {/* Section 1 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">1.</span>Introduction
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                Welcome to GreenScape Lux. By accessing our website or using our services, you agree to be bound by these Terms of Service.
-              </p>
-            </div>
-
-            {/* Section 2 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">2.</span>Services Provided
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                GreenScape Lux offers landscaping services, including but not limited to design, maintenance, and consultation.
-              </p>
-            </div>
-
-            {/* Section 3 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">3.</span>User Accounts
-              </h2>
-              <div className="text-gray-300 leading-relaxed space-y-3">
-                <p><strong className="text-white">Registration:</strong> Users may need to create an account to access certain features.</p>
-                <p><strong className="text-white">Responsibility:</strong> Users are responsible for maintaining the confidentiality of their account information.</p>
-              </div>
-            </div>
-
-            {/* Section 4 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">4.</span>Payments and Refunds
-              </h2>
-              <div className="text-gray-300 leading-relaxed space-y-3">
-                <p><strong className="text-white">Pricing:</strong> All prices are listed on our website and are subject to change.</p>
-                <p><strong className="text-white">Refunds:</strong> Refund policies are outlined in our Refund Policy.</p>
-              </div>
-            </div>
-
-            {/* Section 5 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">5.</span>User Conduct
-              </h2>
-              <div className="text-gray-300 leading-relaxed">
-                <p className="mb-3">Users agree not to:</p>
-                <ul className="list-disc list-inside space-y-2 ml-4">
-                  <li>Violate any laws or regulations.</li>
-                  <li>Infringe upon the rights of others.</li>
-                  <li>Post harmful or offensive content.</li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Section 6 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">6.</span>Intellectual Property
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                All content on this site is the property of GreenScape Lux and is protected by intellectual property laws.
-              </p>
-            </div>
-
-            {/* Section 7 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">7.</span>Disclaimers and Limitation of Liability
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                Services are provided "as is" without warranties of any kind. GreenScape Lux is not liable for any damages arising from the use of our services.
-              </p>
-            </div>
-
-            {/* Section 8 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">8.</span>Termination
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                We reserve the right to terminate or suspend access to our services at our discretion, without prior notice.
-              </p>
-            </div>
-
-            {/* Section 9 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">9.</span>Changes to Terms
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                We may modify these Terms of Service at any time. Continued use of our services constitutes acceptance of the new terms.
-              </p>
-            </div>
-
-            {/* Section 10 */}
-            <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-6">
-              <h2 className="text-2xl font-semibold text-green-400 mb-4">
-                <span className="text-green-400 mr-2">10.</span>Contact Information
-              </h2>
-              <p className="text-gray-300 leading-relaxed">
-                For any questions regarding these Terms, please contact us at{' '}
-                <a href="mailto:contact@greenscapelux.com" className="text-green-400 hover:text-green-300 underline">
-                  contact@greenscapelux.com
-                </a>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </SiteChrome>
-
-  );
-};
-
+// Updated Dec 15, 2026 from legal audit draft. Flagged for NC attorney review.
+const sections=[{h:"Who we are",b:["GreenScape Lux LLC operates a marketplace and coordination platform in Charlotte and surrounding areas. Outdoor services are performed by independent local vendors, not by GreenScape Lux employees. We coordinate quotes, scheduling, payment, proof photos, and communication, and we stand behind that coordination.", "By requesting a quote, creating an account, paying for a job, or using the platform, you agree to these Terms, our Privacy Policy, and our Refund and Cancellation Policy."]},
+{h:"Quotes and scope",b:["Photo quotes are priced from the photos and details you provide, normally within 1 business day. If site conditions, measurements, access, or scope differ materially, we may re-price before work begins. Quotes expire after 14 days unless stated otherwise.", "Only work listed in the approved job scope is included. Add-ons and change orders require your approval in the app or in writing before the extra work is done."]},
+{h:"Payment and price lock",b:["Jobs are prepaid 100 percent before assignment unless a separate written commercial or government agreement says otherwise. Your price is locked when payment is completed for the approved scope.", "Materials are prepaid through the platform or paid by you directly. We do not front material costs. Payments are processed by Stripe; we do not store full card numbers."]},
+{h:"Scheduling, cancellation and refunds",b:["Cancellation, rescheduling, weather, no-show, partial completion, and refund rules are in our Refund and Cancellation Policy at /refund, which is part of these Terms."]},
+{h:"Recurring services",b:["Recurring plans generate visits at the selected frequency. You may pause, skip, or cancel future unpaid visits in the app or by contacting us. Price changes for future visits will be communicated before you are charged. Failed payment may pause service."]},
+{h:"Proof, quality and damage",b:["Vendors must provide before and after photos. Report quality or damage concerns within 7 days of completion with photos so we can coordinate rework, credit, or another remedy where appropriate.", "Plant survival, weather effects, and pre-existing conditions are not guaranteed unless expressly promised in writing for your job."]},
+{h:"Your obligations",b:["Provide accurate scope and photos, safe property access, secured pets, unlocked gates where needed, and disclosure of hazards, irrigation, utilities, HOA restrictions, and permit requirements. Unless agreed in writing, permits and HOA approvals are your responsibility."]},
+{h:"Licensing and insurance",b:["Regulated work is assigned only to vendors who provide required license and insurance documentation for that trade. We do not claim a vendor is licensed or insured until documentation is verified. Government, HOA, and commercial work may be under separate written agreements."]},
+{h:"Communications and SMS consent",b:["By providing your phone number, you consent to calls and text messages from GreenScape Lux about quotes, scheduling, job updates, payment, and service follow-up, including by automated means where permitted. Message and data rates may apply. Reply STOP to opt out of texts and HELP for help. Marketing texts require separate consent where required by law. See /sms-consent."]},
+{h:"Photos",b:["You grant us a license to use job and quote photos to price, assign, document, and support your job. Marketing use requires permission and privacy edits such as removing house numbers, plates, and faces where appropriate."]},
+{h:"Liability and disputes",b:["To the fullest extent permitted by North Carolina law, our liability for a job is limited to the amount paid for that job, except where law does not allow a limit. Nothing limits liability that cannot legally be limited.", "Contact us first so we can try to resolve disputes in good faith. North Carolina law governs these Terms, and venue is Mecklenburg County, North Carolina, unless a separate written agreement controls."]},
+{h:"Changes and contact",b:["We may update these Terms and will post the new effective date. Continued use after an update means you accept the updated Terms for future jobs.", "Questions: info@greenscapelux.com or call/text (980) 746-3836. GreenScape Lux LLC, Charlotte, North Carolina service area."]}];
+const TermsOfService:React.FC=()=>(<SiteChrome><div className="py-12 px-6"><div className="max-w-4xl mx-auto"><div className="text-center mb-12"><h1 className="text-5xl font-bold text-green-400 mb-4">Terms of Service</h1><p className="text-gray-400 text-lg">Effective Date: December 15, 2026</p></div><div className="space-y-8">{sections.map((s,i)=>(<div key={s.h} className="bg-slate-900/50 border border-slate-800 rounded-lg p-6"><h2 className="text-2xl font-semibold text-green-400 mb-4">{i+1}. {s.h}</h2>{s.b.map(p=><p key={p} className="text-gray-300 leading-relaxed mb-3">{p}</p>)}</div>))}</div></div></div></SiteChrome>);
 export default TermsOfService;
