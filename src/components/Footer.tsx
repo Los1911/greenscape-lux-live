@@ -34,6 +34,8 @@ const Footer: React.FC = () => {
               <li><Link to="/" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">Home</Link></li>
               <li><Link to="/about" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">About Us</Link></li>
               <li><Link to="/terms" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">Terms of Service</Link></li>
+              <li><Link to="/refund" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">Refund Policy</Link></li>
+              <li><Link to="/vendor-agreement" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">Vendor Agreement</Link></li>
             </ul>
           </div>
 
@@ -43,6 +45,7 @@ const Footer: React.FC = () => {
             <ul className="space-y-2">
               <li><a href="mailto:support@greenscapelux.com" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">📧 Email Support</a></li>
               <li><Link to="/privacy" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">Privacy Policy</Link></li>
+              <li><Link to="/sms-consent" className="text-gray-300 hover:text-emerald-400 transition-colors text-sm">SMS Consent</Link></li>
             </ul>
           </div>
 
