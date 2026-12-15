@@ -51,6 +51,7 @@ const Footer: React.FC = () => {
             <h3 className="text-white font-semibold text-sm mb-4">Contact</h3>
             <div className="space-y-2 mb-4">
               <p className="text-gray-300 text-sm">✉️ info@greenscapelux.com</p>
+              <p className="text-gray-300 text-sm">📞 <a href="tel:+19807463836" className="hover:text-emerald-400 transition-colors">(980) 746-3836</a></p>
               <p className="text-gray-300 text-sm">🎧 support@greenscapelux.com</p>
             </div>
             
