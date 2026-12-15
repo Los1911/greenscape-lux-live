@@ -134,3 +134,5 @@ SELECT jm.id, jm.job_id, j.status AS job_status, jm.sender_id, jm.sender_role,
 FROM public.job_messages jm JOIN public.jobs j ON j.id = jm.job_id;
 REVOKE ALL ON public.admin_message_audit FROM anon, authenticated;
 GRANT SELECT ON public.admin_message_audit TO authenticated; -- RLS still gates rows to admin/participants
+
+-- rebuild trigger Dec 15
