@@ -23,6 +23,11 @@ import {
   generateTestEmailAlias
 } from '@/lib/authErrorHandler';
 import { useOAuthLayoutFix } from '@/hooks/useOAuthLayoutFix';
+import {
+  capturePendingReferralCode,
+  claimPendingReferralAttribution,
+  readPendingReferralCode,
+} from '@/lib/referralRewards';
 
 const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
 
@@ -60,6 +65,17 @@ const UnifiedPortalAuth: React.FC = () => {
   // Force layout recalculation after OAuth redirect (fixes iOS Safari viewport issues)
   const { layoutReady } = useOAuthLayoutFix();
 
+
+  // Referral links land on signup as a client and preserve attribution
+  // through email confirmation or OAuth via local storage + auth metadata.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const referralCode = capturePendingReferralCode(params.get('ref'));
+    if (params.get('mode') === 'signup' || referralCode) {
+      setActiveTab('signup');
+      setRoleIntent('client');
+    }
+  }, [location.search]);
 
   // Check for error passed from OAuth callback
   useEffect(() => {
@@ -190,7 +206,8 @@ const UnifiedPortalAuth: React.FC = () => {
             role: roleIntent,
             first_name: formData.firstName,
             last_name: formData.lastName,
-            phone: formData.phone
+            phone: formData.phone,
+            referral_code: roleIntent === 'client' ? readPendingReferralCode() : null
           } 
         }
       });
@@ -211,6 +228,7 @@ const UnifiedPortalAuth: React.FC = () => {
             first_name: formData.firstName, last_name: formData.lastName,
             email: formData.email, phone: formData.phone
           });
+          await claimPendingReferralAttribution();
         } else if (roleIntent === 'landscaper') {
           // Import is at top of file — create landscaper record immediately
           // so role resolution finds it on first login
