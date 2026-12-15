@@ -8,6 +8,7 @@ import { ProfilePhotoUpload } from './ProfilePhotoUpload';
 import { StripePaymentSetup } from './StripePaymentSetup';
 import { VENDOR_TRADES } from '@/lib/vendorTrades';
 import { Checkbox } from '@/components/ui/checkbox';
+import { StepGuide } from '@/components/onboarding/StepGuide';
 
 
 interface WizardData {
@@ -269,6 +270,9 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
       <div className="text-center">
         <h2 className="text-2xl font-bold text-emerald-300 mb-2">Professional Setup</h2>
         <p className="text-emerald-200/60">Step {currentStep} of 6 — Business verification details</p>
+        <div className="flex justify-center mt-3">
+          <StepGuide guideId="vendor-setup" currentStep={currentStep} />
+        </div>
       </div>
 
 
