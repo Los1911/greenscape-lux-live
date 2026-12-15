@@ -28,6 +28,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.gsl_accept_vendor_terms(p_signer_name text,p_agreement_version text,p_user_agent text DEFAULT NULL)
 RETURNS TABLE(agreement_version text, signer_name text, accepted_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+#variable_conflict use_column
 DECLARE v_landscaper uuid;
 BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
