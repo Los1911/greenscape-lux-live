@@ -1692,8 +1692,8 @@ function JobCard({ job, onAccept, onComplete, onManualStart, onJobAutoStarted, o
         {/* Job Actions Panel - visible for scheduled (admin-assigned), assigned, active, flagged_review */}
         {['scheduled', 'assigned', 'active', 'flagged_review'].includes(job?.status) && isMyJob && (
 
-          <div className="text-sm text-emerald-300/70"><div className="flex flex-wrap gap-2 mb-2">{tradeLabels(job).map(l => <span key={l} className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs font-medium">{l}</span>)}</div><ul className="list-disc pl-5 space-y-1">{tradeChecklist(job).map(step => <li key={step}>{step}</li>)}</ul></div>
-          <JobActionsPanel jobId={job.id} jobStatus={job.status} startedAt={job.started_at} job={job} />
+          <><div className="text-sm text-emerald-300/70"><div className="flex flex-wrap gap-2 mb-2">{tradeLabels(job).map(l => <span key={l} className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs font-medium">{l}</span>)}</div><ul className="list-disc pl-5 space-y-1">{tradeChecklist(job).map(step => <li key={step}>{step}</li>)}</ul></div>
+          <JobActionsPanel jobId={job.id} jobStatus={job.status} startedAt={job.started_at} job={job} /></>
 
         )}
 
