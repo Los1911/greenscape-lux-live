@@ -105,9 +105,9 @@ export function StructuredJobMessaging({
 
   // Check if messaging is enabled based on job status
   // Now includes 'flagged_review' status for remediation communication
-  const isMessagingEnabled = jobStatus === 'assigned' || jobStatus === 'active' || jobStatus === 'flagged_review';
+  const isMessagingEnabled = ['assigned','scheduled','active','in_progress','flagged_review'].includes(jobStatus);
 
-  const isReadOnly = jobStatus === 'completed';
+  const isReadOnly = !isMessagingEnabled;
   // Note: isRemediation could be used for special UI treatment in flagged_review status
   const _isRemediation = jobStatus === 'flagged_review';
 
@@ -200,6 +200,12 @@ export function StructuredJobMessaging({
     }
   };
 
+  const resolvePhotoUrls = async (rows: StructuredMessage[]) => Promise.all(rows.map(async (m) => {
+    if (!m.photo_url || m.photo_url.startsWith('http')) return m;
+    const { data } = await supabase.storage.from('message-photos').createSignedUrl(m.photo_url, 3600);
+    return { ...m, photo_url: data?.signedUrl || null };
+  }));
+
   const fetchMessages = async () => {
     setLoading(true);
     try {
@@ -210,9 +216,10 @@ export function StructuredJobMessaging({
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setMessages(data || []);
+      setMessages(await resolvePhotoUrls(data || []));
     } catch (error) {
       console.error('Error fetching messages:', error);
+      setWarning('Messages could not load. Check your connection and reopen this thread.');
     } finally {
       setLoading(false);
     }
@@ -258,6 +265,10 @@ export function StructuredJobMessaging({
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+        setWarning('Photo must be an image under 10 MB.');
+        return;
+      }
       setPhotoFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -289,15 +300,10 @@ export function StructuredJobMessaging({
         const fileName = `${jobId}/${Date.now()}.${fileExt}`;
         
         const { error: uploadError } = await supabase.storage
-          .from('job-photos')
-          .upload(fileName, photoFile);
-
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage
-            .from('job-photos')
-            .getPublicUrl(fileName);
-          photoUrl = urlData.publicUrl;
-        }
+          .from('message-photos')
+          .upload(fileName, photoFile, { contentType: photoFile.type });
+        if (uploadError) throw new Error('Photo upload failed. Message not sent, please retry.');
+        photoUrl = fileName; // private bucket path, rendered via signed URL
       }
 
       // Final sanitization before sending
@@ -327,6 +333,7 @@ export function StructuredJobMessaging({
       await fetchMessages();
     } catch (error) {
       console.error('Error sending message:', error);
+      setWarning(error instanceof Error ? error.message : 'Message could not send. Please retry.');
     } finally {
       setSending(false);
     }
