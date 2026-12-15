@@ -48,6 +48,7 @@ import {
   WorkAreaPreferences as WorkAreaPrefsType
 } from '@/lib/workAreaPreferences';
 import { isLandscaperAvailable, UNAVAILABLE_ERROR_MESSAGE } from '@/lib/landscaperAvailability';
+import { vendorCanDoJob, tradeLabels, tradeChecklist, addonsForJob, isPriceLocked, priceLockReason } from '@/lib/vendorTrades';
 import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
 
 function normalizeJobData(rawJob: Record<string, unknown>) {
@@ -148,7 +149,7 @@ export default function JobsPanel() {
     try {
       const { data } = await supabase
         .from('landscapers')
-        .select('id, user_id, business_name, insurance_verified, approved, available')
+        .select('*') // tolerates pre-migration schema; specialties/insurance fields used when present
         .eq('user_id', userId)
         .maybeSingle();
       return data;
@@ -342,6 +343,9 @@ export default function JobsPanel() {
       return;
     }
 
+    // Specialty + insurance/license gate (vendor trades)
+    const gate = vendorCanDoJob(landscaperProfile || {}, job);
+    if (!gate.canAccept) { toast({ title: 'Not eligible for this job', description: gate.reason || 'Trade or insurance gate', variant: 'destructive' }); return; }
     // Frontend check for insurance requirement
     const { canAccept, reason } = canLandscaperAcceptJob(job, landscaperProfile || {});
     if (!canAccept) {
@@ -403,7 +407,8 @@ export default function JobsPanel() {
 
       // If bid amount provided, update price only
       // REMOVED: updatePayload.amount = bidAmount (42703 — 'amount' column does not exist in jobs table)
-      if (bidAmount) {
+      // PRICE LOCK: a bid never overwrites a priced/paid job.
+      if (bidAmount && !isPriceLocked(job)) {
         updatePayload.price = bidAmount;
       }
 
@@ -765,7 +770,9 @@ export default function JobsPanel() {
   );
   
   const workAreaHiddenCount = workAreaHiddenJobs.length;
-  const availableJobs = workAreaVisibleJobs;
+  // Specialty filter: only jobs this vendor signed up for (unknown-service jobs stay visible, accept gate still applies)
+  const availableJobs = workAreaVisibleJobs.filter(job => vendorCanDoJob(landscaperProfile || {}, job).canAccept || !tradeLabels(job).length);
+  const specialtyHiddenCount = workAreaVisibleJobs.length - availableJobs.length;
   
   // Separate jobs into accessible and insurance-locked
   const accessibleAvailableJobs = availableJobs.filter(job => !jobRequiresInsurance(job) || hasInsurance);
@@ -824,6 +831,12 @@ export default function JobsPanel() {
         </div>
       )}
 
+      {specialtyHiddenCount > 0 && (
+        <div className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-xl">
+          <EyeOff className="w-5 h-5 text-blue-400 flex-shrink-0" />
+          <div className="text-sm text-blue-300">{specialtyHiddenCount} job{specialtyHiddenCount !== 1 ? 's' : ''} hidden outside your signed-up trades or insurance/license gates.</div>
+        </div>
+      )}
       {hasLockedJobs && (
         <InsuranceRequiredBanner 
           onUploadClick={() => {
@@ -1242,6 +1255,8 @@ function AvailableJobCard({ job, onAccept, onDecline, isLoading, requiresInsuran
             {requiresInsurance && (
               <InsuranceRequiredBadge variant="badge" />
             )}
+            {tradeLabels(job).map(l => <span key={l} className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs font-medium">{l}</span>)}
+            {isPriceLocked(job) && <span className="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-medium">{priceLockReason(job)}</span>}
           </div>
           <h4 className="text-lg font-semibold text-emerald-300">{job?.service_type || job?.service_name || 'Service'}</h4>
           <div className="flex items-center gap-2 text-sm text-emerald-300/70">
@@ -1271,8 +1286,9 @@ function AvailableJobCard({ job, onAccept, onDecline, isLoading, requiresInsuran
         </div>
       </div>
 
-      {/* Bid Suggestion - only show for accessible jobs */}
-      {!isLocked && (
+      <ul className="text-sm text-emerald-300/70 list-disc pl-5 space-y-1">{tradeChecklist(job).map(step => <li key={step}>{step}</li>)}</ul>
+      {/* Bid Suggestion - only show for accessible, unlocked-price jobs */}
+      {!isLocked && !isPriceLocked(job) && (
         <BidSuggestionCard 
           jobId={job.id} 
           quoteRequestId={job.quote_request_id || job.id} 
@@ -1676,7 +1692,8 @@ function JobCard({ job, onAccept, onComplete, onManualStart, onJobAutoStarted, o
         {/* Job Actions Panel - visible for scheduled (admin-assigned), assigned, active, flagged_review */}
         {['scheduled', 'assigned', 'active', 'flagged_review'].includes(job?.status) && isMyJob && (
 
-          <JobActionsPanel jobId={job.id} jobStatus={job.status} startedAt={job.started_at} />
+          <><div className="text-sm text-emerald-300/70"><div className="flex flex-wrap gap-2 mb-2">{tradeLabels(job).map(l => <span key={l} className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs font-medium">{l}</span>)}</div><ul className="list-disc pl-5 space-y-1">{tradeChecklist(job).map(step => <li key={step}>{step}</li>)}</ul></div>
+          <JobActionsPanel jobId={job.id} jobStatus={job.status} startedAt={job.started_at} job={job} /></>
 
         )}
 
@@ -1809,7 +1826,8 @@ const getColorClasses = (color: string, isActive: boolean) => {
 
 
 // Job Actions Panel - UI shell for job workflow features with integrated messaging, photos, and add-ons
-function JobActionsPanel({ jobId, jobStatus, startedAt }: { jobId: string; jobStatus: string; startedAt?: string }) {
+function JobActionsPanel({ jobId, jobStatus, startedAt, job }: { jobId: string; jobStatus: string; startedAt?: string; job?: any }) {
+  const ADDON_TYPES = addonsForJob(job || {});
 
   const supabase = useSupabaseClient();
   const { toast } = useToast();

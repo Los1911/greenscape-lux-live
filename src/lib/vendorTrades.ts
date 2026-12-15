@@ -29,3 +29,41 @@ export function insuranceCurrent(v:VendorGateInput,now=new Date()){if(!(v.insura
 export function approvalBlockers(v:VendorGateInput):string[]{const b:string[]=[];const trades=normalizeSpecialties(v.specialties).map(id=>byId.get(id)!);if(!v.business_name)b.push('Business name missing');if(!trades.length)b.push('No trade/service selected');if(!v.service_zip_codes&&!v.service_radius)b.push('Service area missing');if(!v.stripe_connect_id)b.push('Stripe payout setup missing');if(trades.some(x=>x.insuranceRequired)&&!insuranceCurrent(v))b.push('Verified, unexpired insurance required for selected trades');if(trades.some(x=>x.licenseRequired)&&!v.certifications)b.push('License/certification required for selected trades');return b}
 export function vendorCanDoJob(v:VendorGateInput,job:{service_type?:string|null;service_name?:string|null;selected_services?:string[]|null}){if(!v.approved)return{canAccept:false,reason:'Vendor not approved'};const trades=jobTrades(job);if(!trades.length)return{canAccept:true};const mine=new Set(normalizeSpecialties(v.specialties));const missing=trades.filter(x=>!mine.has(x.id));if(missing.length)return{canAccept:false,reason:`Not signed up for: ${missing.map(x=>x.label).join(', ')}`};if(trades.some(x=>x.insuranceRequired)&&!insuranceCurrent(v))return{canAccept:false,reason:'Verified, unexpired insurance required for this job'};if(trades.some(x=>x.licenseRequired)&&!v.certifications)return{canAccept:false,reason:'License/certification required for this job'};return{canAccept:true}}
 export function specialtyMatchScore(specialties:string[]|null|undefined,serviceType:string){const tr=tradeForService(serviceType);const mine=normalizeSpecialties(specialties);if(tr&&mine.includes(tr.id))return 25;return mine.length?0:5}
+
+/** Trade-specific dashboard labels, checklists, add-ons, and price lock (Dec 15, 2026). */
+export const TRADE_CHECKLISTS:Record<string,string[]> = {
+ landscaping:['Before photos of front, sides, back','Mow, edge, trim, blow hard surfaces','After photos from same angles'],
+ mulch_pine_straw:['Before photos of beds','Bed prep, install to quoted depth/coverage','After photos, material count noted'],
+ hedge_shrub:['Before photos of each hedge/shrub','Shape/reduce as quoted, clear clippings','After photos from same angles'],
+ leaf_cleanup:['Before photos of leaf coverage','Remove leaves and organic debris as quoted','After photos, curb/edge clear'],
+ sod:['Before photos and prep area','Install sod, seams tight, first watering noted','After photos, care instructions left'],
+ aeration_overseed:['Before photos','Core aerate and overseed as quoted','After photos, watering note left'],
+ irrigation:['Before photos and zone check','Repair/install as quoted, test every zone touched','After photos, controller settings noted'],
+ tree_partner:['Before photos, drop zone clear','Tree/stump work as quoted, debris plan followed','After photos, site left safe'],
+ pressure_washing:['Before photos of every surface','Protect plants/outlets, wash/soft-wash as quoted, no roof work unless separately insured','After photos from same angles, runoff clear'],
+ trash_out_junk:['Before photos of every load area','Haul only quoted items, no hazardous materials, no entry without legal authorization','After photos and dump receipt uploaded'],
+ gutters:['Before photos if safely reachable','Clear gutters, flush downspouts, ladder safety','After photos, debris bagged/removed as quoted'],
+ holiday_lighting:['Before photos of install area','Install/takedown as quoted, ladder and electrical safety, test every run','After photos lit at dusk if possible'],
+ commercial_hoa:['Before photos per property/area','Work to written scope and service levels','After photos per property/area, exceptions noted'],
+ property_flip:['Before photos room by room / area by area','Cleanup to real-estate-ready scope, lawful disposal','After photos room by room, dump receipt if hauled'],
+};
+export function tradeLabels(job:{service_type?:string|null;service_name?:string|null;selected_services?:string[]|null}):string[]{return jobTrades(job).map(x=>x.label)}
+export function tradeChecklist(job:{service_type?:string|null;service_name?:string|null;selected_services?:string[]|null}):string[]{const out:string[]=[];for(const tr of jobTrades(job))for(const s of TRADE_CHECKLISTS[tr.id]||[])if(!out.includes(s))out.push(s);return out.length?out:['Before photos','Complete quoted scope','After photos from same angles']}
+export interface TradeAddon{value:string;label:string;priceRange:string;trade:string}
+const A=(trade:string,value:string,label:string,priceRange:string):TradeAddon=>({trade,value,label,priceRange});
+export const TRADE_ADDONS:TradeAddon[]=[
+ A('landscaping','extra_trimming','Extra Trimming/Edging','$15-$50'),A('landscaping','weed_treatment','Weed Treatment','$30-$80'),A('landscaping','fertilizer_application','Fertilizer Application','$40-$100'),A('landscaping','pest_treatment','Pest Treatment','$45-$125'),
+ A('mulch_pine_straw','mulch_spreading','Extra Mulch/Pine Straw','$50-$150'),A('hedge_shrub','hedge_shaping','Extra Hedge Shaping','$40-$120'),A('leaf_cleanup','leaf_cleanup','Extra Leaf Cleanup','$35-$100'),A('leaf_cleanup','debris_removal','Organic Debris Removal','$25-$75'),
+ A('sod','sod_patch','Sod Patch Repair','$75-$200'),A('aeration_overseed','extra_seed','Extra Seed/Overseed Area','$50-$150'),A('irrigation','irrigation_check','Irrigation System Check','$25-$60'),A('irrigation','extra_zone_repair','Extra Zone Repair','$75-$250'),
+ A('tree_partner','stump_grinding','Stump Grinding','$100-$300'),A('tree_partner','debris_removal','Tree Debris Haul-Off','$75-$250'),
+ A('pressure_washing','driveway_wash','Driveway Wash','$75-$200'),A('pressure_washing','sidewalk_wash','Sidewalk/Walkway Wash','$50-$150'),A('pressure_washing','siding_soft_wash','Siding Soft Wash','$150-$400'),A('pressure_washing','fence_deck_rinse','Fence/Deck Rinse','$75-$250'),
+ A('trash_out_junk','extra_load','Extra Load','$150-$350'),A('trash_out_junk','appliance_removal','Appliance Removal','$75-$200'),A('trash_out_junk','furniture_removal','Furniture Removal','$75-$250'),A('trash_out_junk','dump_run','Extra Dump Run','$100-$250'),
+ A('gutters','downspout_flush','Downspout Flush/Unclog','$40-$120'),A('gutters','gutter_guard_check','Gutter Guard Check','$40-$100'),
+ A('holiday_lighting','extra_strand','Extra Light Strand/Run','$50-$150'),A('holiday_lighting','takedown_storage','Takedown and Storage','$100-$300'),
+ A('commercial_hoa','extra_property','Extra Property/Area','Varies'),A('property_flip','deep_clean_area','Extra Deep-Clean Area','$100-$300'),A('property_flip','extra_load','Extra Trash-Out Load','$150-$350'),
+];
+export function addonsForJob(job:{service_type?:string|null;service_name?:string|null;selected_services?:string[]|null},specialties?:string[]|null):TradeAddon[]{const ids=new Set(jobTrades(job).map(x=>x.id));if(!ids.size)for(const id of normalizeSpecialties(specialties))ids.add(id);const out=TRADE_ADDONS.filter(a=>ids.has(a.trade));const seen=new Set<string>();const dedup=out.filter(a=>seen.has(a.value)?false:(seen.add(a.value),true));return [...dedup,{value:'other',label:'Other Service',priceRange:'Varies',trade:'other'}]}
+export interface PriceLockJob{admin_price?:number|null;priced_at?:string|null;payment_status?:string|null;paid_at?:string|null;price?:number|null}
+export function isPriceLocked(job:PriceLockJob):boolean{return job.payment_status==='paid'||!!job.paid_at||(typeof job.admin_price==='number'&&job.admin_price>0)||!!job.priced_at}
+export function priceLockReason(job:PriceLockJob):string|null{if(job.payment_status==='paid'||job.paid_at)return 'Price locked: client has paid';if((typeof job.admin_price==='number'&&job.admin_price>0)||job.priced_at)return 'Price locked: quote already priced';return null}
+export function vendorDashboardTitle(specialties?:string[]|null):string{const ids=normalizeSpecialties(specialties);if(ids.length===1)return `${byId.get(ids[0])!.label} Dashboard`;if(ids.length>1)return 'Vendor Dashboard';return 'Vendor Dashboard'}

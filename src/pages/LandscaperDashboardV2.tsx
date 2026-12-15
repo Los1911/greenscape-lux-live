@@ -11,6 +11,7 @@ import OverviewPanel from './landscaper-dashboard/OverviewPanel';
 import JobsPanel from './landscaper-dashboard/JobsPanel';
 import EarningsPanel from './landscaper-dashboard/EarningsPanel';
 import ProfilePanel from './landscaper-dashboard/ProfilePanel';
+import { vendorDashboardTitle, normalizeSpecialties, VENDOR_TRADES } from '@/lib/vendorTrades';
 
 
 const log = (msg: string, data?: any) => {
@@ -29,6 +30,8 @@ type LandscaperProfile = {
   insurance_file?: string | null;
   license_file?: string | null;
   stripe_connect_id?: string | null;
+  specialties?: string[] | null;
+  business_name?: string | null;
 };
 
 // Event for notifying components to refresh Stripe status
@@ -344,6 +347,7 @@ function DashboardHeader({ profile, profileLoading, isAvailable, onToggleAvailab
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-emerald-300 truncate">
             {displayName} {displayLastName}
           </h1>
+          <p className="text-xs sm:text-sm text-emerald-300/80">{vendorDashboardTitle(profile?.specialties)}{normalizeSpecialties(profile?.specialties).length ? ' · ' + normalizeSpecialties(profile?.specialties).map(id => VENDOR_TRADES.find(t => t.id === id)?.label).filter(Boolean).join(', ') : ''}</p>
           {displayEmail && (
             <p className="text-xs sm:text-sm text-emerald-300/70 truncate max-w-[200px] sm:max-w-none">
               {displayEmail}
