@@ -3,6 +3,7 @@ import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { ConnectAccountStatus } from '@/components/landscaper/ConnectAccountStatus';
 import { ProfileCompletionWizard } from '@/components/landscaper/ProfileCompletionWizard';
+import { VendorTermsAcceptance } from '@/components/landscaper/VendorTermsAcceptance';
 import { WorkAreaPreferences } from '@/components/landscaper/WorkAreaPreferences';
 import { TemplateManager } from '@/components/messaging/TemplateManager';
 import { useMessageTemplates } from '@/hooks/useMessageTemplates';
@@ -164,6 +165,8 @@ export default function ProfilePanel() {
         <p className="text-emerald-200">{profile?.first_name ?? ''} {profile?.last_name ?? ''}</p>
         {profile?.phone && <p className="text-emerald-300/60 text-sm mt-1">{profile.phone}</p>}
       </Panel>
+
+      <VendorTermsAcceptance />
 
       {/* Stripe Connect Status */}
       {landscaperId && <ConnectAccountStatus landscaperId={landscaperId} />}
