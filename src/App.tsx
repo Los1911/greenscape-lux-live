@@ -81,6 +81,8 @@ import ClientProfile from './pages/ClientProfile';
 import BillingHistory from './pages/BillingHistory';
 import SubscriptionDashboard from './pages/SubscriptionDashboard';
 import Chat from './pages/Chat';
+import { MessagingNotificationProvider } from './components/messaging/MessagingNotificationProvider';
+import { AdminMessageViewer } from './components/admin/AdminMessageViewer';
 
 // =============================================================================
 // PAYMENTS
@@ -124,6 +126,7 @@ const App: React.FC = () => {
     <ErrorBoundary>
       <Router>
         <AnalyticsProvider>
+        <MessagingNotificationProvider>
           <VersionChecker />
           <ScrollToTop />
 
@@ -146,6 +149,7 @@ const App: React.FC = () => {
 
             {/* QUOTES */}
             <Route path="/get-quote" element={<GetQuoteEnhanced />} />
+            <Route path="/admin/messages" element={<SimpleProtectedRoute requiredRole="admin"><AdminMessageViewer /></SimpleProtectedRoute>} />
             <Route path="/thank-you" element={<ThankYou />} />
             <Route
               path="/client-quote"
@@ -335,6 +339,7 @@ const App: React.FC = () => {
             {/* FALLBACK */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+        </MessagingNotificationProvider>
         </AnalyticsProvider>
       </Router>
     </ErrorBoundary>
