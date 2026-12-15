@@ -13,6 +13,14 @@ export const INSURANCE_REQUIRED_SERVICES = [
   'Land Clearing',
   'Property Flip Cleanups (Real Estate Ready)',
   'HOA or Multi-Property Contracts',
+  'Pressure Washing',
+  'Trash-Out & Junk Haul-Off',
+  'Gutter Cleaning',
+  'Holiday Lighting',
+  'Sod Installation',
+  'Irrigation System Installation',
+  'Irrigation Repair',
+  'Airbnb / Rental Property Lawn Services',
 ] as const;
 
 // Category name for these services

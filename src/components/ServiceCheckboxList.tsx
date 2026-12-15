@@ -23,13 +23,20 @@ const EVALUATION_REQUIRED_SERVICES = [
   'Retaining Walls',
   'Irrigation System Installation',
   'Property Flip Cleanups (Real Estate Ready)',
-  'HOA or Multi-Property Contracts'
+  'HOA or Multi-Property Contracts',
+  'Trash-Out & Junk Haul-Off',
+  'Holiday Lighting',
+  'Sod Installation',
+  'Irrigation Repair'
 ];
 
 // Service descriptions/helper text
 const SERVICE_DESCRIPTIONS: Record<string, string> = {
   'Lawn Maintenance': 'Includes mowing, trimming, edging, borders, blowing, and general lawn upkeep',
-  'Yard Waste Disposal': 'Offsite disposal of organic debris generated during service'
+  'Yard Waste Disposal': 'Offsite disposal of organic debris generated during service',
+  'Trash-Out & Junk Haul-Off': 'Furniture and junk haul-off with lawful disposal. No hazardous materials',
+  'Mulch Installation': 'Mulch priced per yard, materials prepaid or client supplied',
+  'Pine Straw Installation': 'Pine straw priced per bale, materials prepaid or client supplied'
 };
 
 // Reorganized service categories per requirements
@@ -39,6 +46,8 @@ const serviceCategories = {
     'Lawn Maintenance',
     'Hedge and Shrub Trimming',
     'Mulch Installation',
+    'Pine Straw Installation',
+    'Aeration & Overseeding',
     'Rock Installation',
     'Sod Installation',
     'Flower Bed Installation and Design',
@@ -47,7 +56,8 @@ const serviceCategories = {
     'Hardscaping and Custom Features',
     'Drainage Solutions',
     'Retaining Walls',
-    'Irrigation System Installation'
+    'Irrigation System Installation',
+    'Irrigation Repair'
   ],
   'Tree & Property Care': [
     'Tree Removal',
@@ -66,7 +76,9 @@ const serviceCategories = {
     'Salting / De-icing',
     'Winter Yard Prep',
     'Pressure Washing',
+    'Trash-Out & Junk Haul-Off',
     'Gutter Cleaning',
+    'Holiday Lighting',
     'Pest Control (via partners)',
     'Yard Waste Disposal'
   ]

@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ProfilePhotoUpload } from './ProfilePhotoUpload';
 import { StripePaymentSetup } from './StripePaymentSetup';
+import { VENDOR_TRADES } from '@/lib/vendorTrades';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 interface WizardData {
@@ -23,6 +25,7 @@ interface WizardData {
   profilePhotoUrl: string;
   stripeAccountId: string;
   stripeConnected: boolean;
+  specialties: string[];
 }
 
 
@@ -51,6 +54,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
     profilePhotoUrl: '',
     stripeAccountId: '',
     stripeConnected: false,
+    specialties: [],
   });
 
 
@@ -60,7 +64,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setFormData(parsed.data);
+        setFormData({ specialties: [], ...parsed.data });
         setCurrentStep(parsed.step);
       } catch (e) {
         console.error('Failed to load saved progress');
@@ -120,7 +124,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
       case 2:
         return true; // Photo is optional
       case 3:
-        return !!formData.serviceZipCodes && !!formData.serviceRadius;
+        return !!formData.serviceZipCodes && !!formData.serviceRadius && formData.specialties.length > 0;
       case 4:
         return !!formData.licenseNumber;
       case 5:
@@ -206,9 +210,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
       // Store license info in certifications field instead if needed
       // USE UPSERT with onConflict: 'user_id' so this works even if
       // the landscaper record was not created during signup
-      const { error: updateError } = await supabase
-        .from('landscapers')
-        .upsert({
+      const payload: Record<string, any> = {
           user_id: userId,
           // NOT NULL fields — required if this creates a new row
           first_name: firstName,
@@ -228,12 +230,14 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
           policy_number: formData.policyNumber,
           insurance_expiration: formData.expirationDate,
           profile_photo_url: profilePhotoUrl || null,
+          specialties: formData.specialties,
           updated_at: new Date().toISOString(),
-        }, {
-          onConflict: 'user_id'
-        });
-
-
+      };
+      let { error: updateError } = await supabase.from('landscapers').upsert(payload, { onConflict: 'user_id' });
+      if (updateError && /specialties/i.test(updateError.message || '')) {
+        const { specialties, ...rest } = payload;
+        ({ error: updateError } = await supabase.from('landscapers').upsert(rest, { onConflict: 'user_id' }));
+      }
       if (updateError) throw updateError;
 
       localStorage.removeItem(STORAGE_KEY);
@@ -331,6 +335,17 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
 
         {currentStep === 3 && (
           <>
+            <div>
+              <Label className="text-emerald-300">Trades / Services You Offer *</Label>
+              <p className="text-xs text-emerald-200/50 mb-2">Pick every trade you can do. Jobs only route to vendors signed up for that trade. Insurance and license gates apply per trade.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {VENDOR_TRADES.map(trade => { const checked = formData.specialties.includes(trade.id); return (
+                  <label key={trade.id} className="flex items-start gap-2 rounded-lg border border-emerald-500/20 p-2 cursor-pointer">
+                    <Checkbox checked={checked} onCheckedChange={(c) => updateField('specialties', c ? [...formData.specialties, trade.id] : formData.specialties.filter(id => id !== trade.id))} />
+                    <span className="text-sm text-emerald-100">{trade.label}{trade.insuranceRequired ? ' (insurance required)' : ''}{trade.licenseRequired ? ' (license required)' : ''}</span>
+                  </label>); })}
+              </div>
+            </div>
             <div>
               <Label className="text-emerald-300">Service Zip Codes *</Label>
               <Input

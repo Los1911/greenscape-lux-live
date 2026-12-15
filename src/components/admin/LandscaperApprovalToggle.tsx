@@ -15,6 +15,8 @@ interface LandscaperApprovalToggleProps {
     insurance_file: string | null;
     license_file: string | null;
     documents_uploaded: boolean;
+    blockers?: string[];
+    specialties?: string[];
   };
   onApprovalChange: (landscaperId: string, approved: boolean) => void;
 }
@@ -25,11 +27,12 @@ export function LandscaperApprovalToggle({
 }: LandscaperApprovalToggleProps) {
   const [isLoading, setIsLoading] = useState(false);
   
-  const hasRequiredDocuments = landscaper.insurance_file && landscaper.license_file;
+  const blockers = landscaper.blockers ?? ((landscaper.insurance_file && landscaper.license_file) ? [] : ['Missing documents']);
+  const hasRequiredDocuments = blockers.length === 0;
   const canApprove = hasRequiredDocuments && !landscaper.approved;
 
   const handleApprovalToggle = async () => {
-    if (!hasRequiredDocuments) return;
+    if (!landscaper.approved && !hasRequiredDocuments) return;
     
     setIsLoading(true);
     try {
@@ -75,6 +78,7 @@ export function LandscaperApprovalToggle({
             {landscaper.first_name} {landscaper.last_name}
           </h3>
           <p className="text-sm text-gray-600 truncate">{landscaper.email}</p>
+        {!!landscaper.specialties?.length && <p className="text-xs text-gray-500 truncate">{landscaper.specialties.join(', ')}</p>}
         </div>
 
         {/* ── Right: Status badge ────────────────────────── */}
@@ -119,7 +123,7 @@ export function LandscaperApprovalToggle({
           {!hasRequiredDocuments && (
             <div className="flex items-center text-amber-600 text-sm h-10">
               <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
-              Missing docs
+              {blockers.join('; ')}
             </div>
           )}
           
@@ -127,7 +131,7 @@ export function LandscaperApprovalToggle({
             <Switch
               checked={landscaper.approved}
               onCheckedChange={handleApprovalToggle}
-              disabled={!hasRequiredDocuments || isLoading}
+              disabled={(!landscaper.approved && !hasRequiredDocuments) || isLoading}
             />
           </div>
         </div>

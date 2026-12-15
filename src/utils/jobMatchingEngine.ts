@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { checkScheduleConflicts } from './intelligentScheduling';
+import { normalizeSpecialties, specialtyMatchScore, vendorCanDoJob } from '@/lib/vendorTrades';
 
 export interface LandscaperMatch {
   id: string;
@@ -44,10 +45,11 @@ export async function findBestMatches(
   estimatedDuration: number = 2
 ): Promise<LandscaperMatch[]> {
   try {
-    const { data: landscapers, error } = await supabase
-      .from('landscapers')
-      .select('id, user_id, business_name, service_radius, hourly_rate, rating, approved')
-      .eq('approved', true);
+    let { data: landscapers, error } = await supabase.from('landscapers')
+      .select('id, user_id, business_name, service_radius, hourly_rate, rating, approved, specialties, insurance_verified, insurance_expiration, certifications').eq('approved', true);
+    if (error && /specialties|insurance_expiration/i.test(error.message || '')) {
+      ({ data: landscapers, error } = await supabase.from('landscapers').select('id, user_id, business_name, service_radius, hourly_rate, rating, approved').eq('approved', true) as any);
+    }
 
 
 
@@ -57,6 +59,7 @@ export async function findBestMatches(
     const matches: LandscaperMatch[] = [];
 
     for (const landscaper of landscapers) {
+      if (normalizeSpecialties((landscaper as any).specialties).length > 0 && !vendorCanDoJob(landscaper as any, { service_type: criteria.service_type }).canAccept) continue;
       const reasons: string[] = [];
       let score = 0;
       let hasConflict = false;
@@ -80,13 +83,10 @@ export async function findBestMatches(
         reasons.push(`${distance.toFixed(1)} miles away`);
       }
 
-      const specialties = landscaper.specialties || [];
-      if (specialties.includes(criteria.service_type)) {
-        score += 25;
-        reasons.push(`${criteria.service_type} specialist`);
-      } else if (specialties.length > 0) {
-        score += 10;
-      }
+      const specialties = normalizeSpecialties((landscaper as any).specialties);
+      const specScore = specialtyMatchScore(specialties, criteria.service_type);
+      score += specScore;
+      if (specScore >= 25) reasons.push(`${criteria.service_type} specialist`);
 
       const { data: reviews } = await supabase
         .from('reviews')
