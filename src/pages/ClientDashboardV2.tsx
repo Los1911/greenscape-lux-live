@@ -7,6 +7,7 @@ import JobRequestsPanel from './client-dashboard/JobRequestsPanel';
 import PaymentHistoryPanel from './client-dashboard/PaymentHistoryPanel';
 import ProfilePanel from './client-dashboard/ProfilePanel';
 import RecurringServicesPanel from '@/components/client/RecurringServicesPanel';
+import { ReviewReferralPrompt } from '@/components/client/ReviewReferralPrompt';
 import { RewardsPanel } from '@/components/client/RewardsPanel';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
@@ -183,6 +184,7 @@ const ClientDashboardContent: React.FC = () => {
       </div>
 
       <div className="w-full max-w-screen-xl mx-auto">
+        <ReviewReferralPrompt />
         <Routes>
           <Route index element={<JobRequestsPanel />} />
           <Route path="jobs" element={<JobRequestsPanel />} />
