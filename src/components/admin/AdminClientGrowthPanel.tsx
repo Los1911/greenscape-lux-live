@@ -30,6 +30,12 @@ type Job = {
   hidden_from_dashboard: boolean | null;
   is_archived: boolean | null;
   is_test_data: boolean | null;
+  payment_status: string | null;
+  client_user_id: string | null;
+  user_id: string | null;
+  client_email: string | null;
+  price: number | null;
+  admin_price: number | null;
 };
 
 const terminalStatuses = new Set(['completed', 'cancelled', 'rejected', 'archived']);
@@ -50,18 +56,20 @@ export function AdminClientGrowthPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
+  const [sourceCounts, setSourceCounts] = useState<Array<[string, number]>>([]);
 
   const loadPipeline = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [quoteResult, jobResult] = await Promise.all([
+    const [quoteResult, jobResult, prospectResult] = await Promise.all([
       supabase.from('quote_requests')
         .select('id, display_id, name, services, status, created_at, updated_at, preferred_date')
         .in('status', ['pending', 'contacted'])
         .order('created_at', { ascending: true }),
       supabase.from('jobs')
-        .select('id, display_id, customer_name, service_name, service_type, status, created_at, updated_at, preferred_date, scheduled_date, quote_request_id, is_stale, hidden_from_dashboard, is_archived, is_test_data')
+        .select('id, display_id, customer_name, service_name, service_type, status, created_at, updated_at, preferred_date, scheduled_date, quote_request_id, is_stale, hidden_from_dashboard, is_archived, is_test_data, payment_status, client_user_id, user_id, client_email, price, admin_price')
         .order('created_at', { ascending: true }),
+      supabase.from('client_prospects').select('lead_source, stage'),
     ]);
 
     if (quoteResult.error || jobResult.error) {
@@ -71,6 +79,9 @@ export function AdminClientGrowthPanel() {
     }
 
     setQuotes((quoteResult.data || []) as QuoteRequest[]);
+    const counts = new Map<string, number>();
+    ((prospectResult.data || []) as any[]).forEach((r) => counts.set(r.lead_source || 'other', (counts.get(r.lead_source || 'other') || 0) + 1));
+    setSourceCounts([...counts.entries()].sort((a,b)=>b[1]-a[1]));
     setJobs(((jobResult.data || []) as Job[]).filter((job) => job.is_test_data !== true));
     setLastRefreshed(new Date());
     setLoading(false);
@@ -87,6 +98,10 @@ export function AdminClientGrowthPanel() {
     return Boolean(date && new Date(date) < today());
   }).length;
   const hiddenCount = openJobs.filter((job) => job.is_stale || job.hidden_from_dashboard || job.is_archived).length;
+  const paidJobs = jobs.filter((j) => j.payment_status === 'paid');
+  const verifiedPayingClients = new Set(paidJobs.map((j) => j.client_user_id || j.user_id || (j.client_email || '').toLowerCase()).filter(Boolean)).size;
+  const pricedJobs = jobs.filter((j) => Number(j.admin_price || j.price || 0) > 0);
+  const quoteToPaid = pricedJobs.length ? Math.round((paidJobs.length / pricedJobs.length) * 100) : 0;
 
   const rowClass = 'rounded-xl border border-white/10 bg-gray-950/70 p-4';
   const text = 'text-sm text-gray-300';
@@ -107,9 +122,9 @@ export function AdminClientGrowthPanel() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/30 p-4 sm:col-span-2">
-          <p className="text-sm text-emerald-200">March 31, 2027 target</p>
-          <p className="mt-1 text-3xl font-bold text-white">100 <span className="text-base font-medium text-gray-400">client wins</span></p>
-          <p className="mt-2 text-xs text-gray-400">Progress counts prospects marked Won below; unverified account and test rows do not inflate the total.</p>
+          <p className="text-sm text-emerald-200">March 20, 2027 target</p>
+          <p className="mt-1 text-3xl font-bold text-white">{verifiedPayingClients} / 100 <span className="text-base font-medium text-gray-400">verified paying clients</span></p>
+          <p className="mt-2 text-xs text-gray-400">Distinct clients with a paid, non-test job. Pace: 2 Dec 21 · 5 Dec 28 · 15 Jan 15 · 40 Feb 1 · 70 Mar 1 · 100 Mar 20.</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4">
           <p className="text-sm text-gray-400">Open inquiries</p>
@@ -123,6 +138,11 @@ export function AdminClientGrowthPanel() {
         </div>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className={rowClass}><p className="text-sm text-gray-400">Priced jobs</p><p className="mt-1 text-3xl font-bold text-white">{pricedJobs.length}</p><p className="text-xs text-gray-500">Quote-to-paid proxy: {quoteToPaid}%</p></div>
+        <div className={rowClass}><p className="text-sm text-gray-400">Paid jobs</p><p className="mt-1 text-3xl font-bold text-white">{paidJobs.length}</p><p className="text-xs text-gray-500">Test jobs excluded</p></div>
+        <div className={rowClass}><p className="text-sm text-gray-400">Lead sources tracked</p><p className="mt-2 text-sm text-gray-300">{sourceCounts.length ? sourceCounts.map(([s,n]) => `${s}: ${n}`).join(' · ') : 'No prospect sources recorded yet'}</p><p className="text-xs text-gray-500">Record source on every prospect</p></div>
+      </div>
       <AdminProspectTracker />
 
       {error && <div role="alert" className="rounded-lg border border-red-500/30 bg-red-950/30 p-3 text-sm text-red-200">{error}</div>}

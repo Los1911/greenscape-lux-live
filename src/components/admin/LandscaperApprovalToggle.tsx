@@ -16,7 +16,7 @@ interface LandscaperApprovalToggleProps {
     license_file: string | null;
     documents_uploaded: boolean;
     blockers?: string[];
-    specialties?: string[];
+    specialties?: string[]; vendor_terms_accepted?: boolean; vendor_terms_accepted_at?: string;
   };
   onApprovalChange: (landscaperId: string, approved: boolean) => void;
 }
@@ -78,7 +78,7 @@ export function LandscaperApprovalToggle({
             {landscaper.first_name} {landscaper.last_name}
           </h3>
           <p className="text-sm text-gray-600 truncate">{landscaper.email}</p>
-        {!!landscaper.specialties?.length && <p className="text-xs text-gray-500 truncate">{landscaper.specialties.join(', ')}</p>}
+        {!!landscaper.specialties?.length && <p className="text-xs text-gray-500 truncate">{landscaper.specialties.join(', ')}</p>}<p className={landscaper.vendor_terms_accepted?'text-xs text-green-600':'text-xs text-red-600'}>Vendor agreement: {landscaper.vendor_terms_accepted ? `Accepted ${landscaper.vendor_terms_accepted_at ? new Date(landscaper.vendor_terms_accepted_at).toLocaleDateString() : ''}` : 'Not accepted'}</p>
         </div>
 
         {/* ── Right: Status badge ────────────────────────── */}
@@ -107,13 +107,13 @@ export function LandscaperApprovalToggle({
           <div className="flex items-center h-10">
             <FileText className="h-4 w-4 mr-1 shrink-0" />
             <span className={landscaper.insurance_file ? 'text-green-600' : 'text-red-600'}>
-              Insurance: {landscaper.insurance_file ? 'Verified' : 'Missing'}
+              Insurance: {landscaper.insurance_file ? 'On file' : 'Missing'}
             </span>
           </div>
           <div className="flex items-center h-10">
             <FileText className="h-4 w-4 mr-1 shrink-0" />
             <span className={landscaper.license_file ? 'text-green-600' : 'text-red-600'}>
-              License: {landscaper.license_file ? 'Verified' : 'Missing'}
+              License: {landscaper.license_file ? 'On file' : 'Missing'}
             </span>
           </div>
         </div>

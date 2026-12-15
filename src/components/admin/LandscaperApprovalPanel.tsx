@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { LandscaperApprovalToggle } from '@/components/admin/LandscaperApprovalToggle';
 import { AlertTriangle, CheckCircle, XCircle, FileText, Shield, RefreshCw, MapPin, Ban, Target } from 'lucide-react';
 import { approvalBlockers } from '@/lib/vendorTrades';
+import { VENDOR_AGREEMENT_VERSION } from '@/lib/vendorTerms';
 
 interface WorkArea {
   id: string;
@@ -38,6 +39,8 @@ interface Landscaper {
   created_at: string;
   blockers: string[];
   specialties?: string[];
+  vendor_terms_accepted?: boolean;
+  vendor_terms_accepted_at?: string;
   work_areas?: WorkArea[];
   excluded_areas?: ExcludedArea[];
 }
@@ -85,7 +88,7 @@ export function LandscaperApprovalPanel() {
       const userIds = landscaperData.map(l => l.user_id).filter(Boolean);
       
       // Fetch profile data, work areas, and excluded areas in parallel
-      const [profileResult, workAreasResult, excludedAreasResult] = await Promise.all([
+      const [profileResult, workAreasResult, excludedAreasResult, termsResult] = await Promise.all([
         supabase
           .from('profiles')
           .select('user_id, first_name, last_name, email, phone')
@@ -97,7 +100,8 @@ export function LandscaperApprovalPanel() {
         supabase
           .from('landscaper_excluded_areas')
           .select('id, landscaper_id, zip_code, reason')
-          .in('landscaper_id', landscaperIds)
+          .in('landscaper_id', landscaperIds),
+        supabase.from('vendor_terms_acceptances').select('user_id, agreement_version, signer_name, accepted_at').eq('agreement_version', VENDOR_AGREEMENT_VERSION).in('user_id', userIds)
       ]);
 
       if (profileResult.error) {
@@ -122,6 +126,7 @@ export function LandscaperApprovalPanel() {
         workAreasMap.set(wa.landscaper_id, existing);
       });
       
+      const termsMap = new Map<string, any>((termsResult.data || []).map((t:any)=>[t.user_id,t]));
       const excludedAreasMap = new Map<string, ExcludedArea[]>();
       (excludedAreasResult.data || []).forEach(ea => {
         const existing = excludedAreasMap.get(ea.landscaper_id) || [];
@@ -149,7 +154,9 @@ export function LandscaperApprovalPanel() {
           insurance_file: l.insurance_verified ? 'verified' : '',
           license_file: (l as any).certifications || '',
           specialties: (l as any).specialties || [],
-          blockers: approvalBlockers(l as any),
+          vendor_terms_accepted: termsMap.has(l.user_id),
+          vendor_terms_accepted_at: termsMap.get(l.user_id)?.accepted_at || '',
+          blockers: approvalBlockers({...(l as any), vendor_terms_accepted: termsMap.has(l.user_id)}),
           approval_date: l.updated_at || '',
           created_at: l.created_at || '',
           work_areas: workAreasMap.get(l.id) || [],
@@ -261,6 +268,7 @@ export function LandscaperApprovalPanel() {
         </span>
       </div>
 
+      <Card className="bg-black/40 border-emerald-500/25"><CardContent className="p-4 text-sm text-gray-300"><strong className="text-white">Operator screening checklist:</strong> business + trades + areas/capacity, Stripe payouts, verified insurance/license for gated trades, vendor agreement accepted, first 2 jobs reviewed. Ready now: {landscapers.filter(l=>l.blockers.length===0).length} · Blocked: {landscapers.filter(l=>l.blockers.length>0).length} · Approved: {landscapers.filter(l=>l.approved).length}</CardContent></Card>
       {/* Landscaper cards — stacked vertically */}
       <div className="grid gap-3 sm:gap-4">
         {landscapers.map((landscaper) => (
@@ -277,6 +285,8 @@ export function LandscaperApprovalPanel() {
               documents_uploaded: landscaper.documents_uploaded,
               blockers: landscaper.blockers,
               specialties: landscaper.specialties,
+              vendor_terms_accepted: landscaper.vendor_terms_accepted,
+              vendor_terms_accepted_at: landscaper.vendor_terms_accepted_at,
             }}
             onApprovalChange={handleApprovalChange}
           />

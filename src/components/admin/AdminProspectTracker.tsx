@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { CalendarClock, Check, ChevronDown, Plus, RefreshCw, Users } from 'lucide-react';
 
 type Stage = 'new' | 'contacted' | 'qualified' | 'quoted' | 'won' | 'lost';
-type LeadSource = 'website' | 'referral' | 'hoa' | 'property_manager' | 'neighborhood' | 'partner' | 'outbound' | 'other';
+type LeadSource = 'website' | 'google' | 'nextdoor' | 'yelp' | 'instagram' | 'facebook' | 'referral' | 'hoa' | 'property_manager' | 'neighborhood' | 'partner' | 'greenpal' | 'thumbtack' | 'outbound' | 'other';
 
 type Prospect = {
   id: string;
@@ -32,6 +32,13 @@ const stageLabels: Record<Stage, string> = {
 };
 const sources: Array<{ value: LeadSource; label: string }> = [
   { value: 'website', label: 'Website' },
+  { value: 'google', label: 'Google' },
+  { value: 'nextdoor', label: 'Nextdoor' },
+  { value: 'yelp', label: 'Yelp' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'greenpal', label: 'GreenPal' },
+  { value: 'thumbtack', label: 'Thumbtack' },
   { value: 'referral', label: 'Referral' },
   { value: 'hoa', label: 'HOA' },
   { value: 'property_manager', label: 'Property manager' },
