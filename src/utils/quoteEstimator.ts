@@ -11,9 +11,11 @@
 const SERVICE_BASE_PRICES: Record<string, number> = {
   'Lawn Maintenance': 65,
   'Hedge and Shrub Trimming': 65,
-  'Mulch Installation': 85,
+  'Mulch Installation': 180, // floor $90/yd
+  'Pine Straw Installation': 100, // floor $10/bale
+  'Aeration & Overseeding': 175,
   'Rock Installation': 120,
-  'Sod Installation': 180,
+  'Sod Installation': 350,
   'Flower Bed Installation and Design': 150,
   'Weed Control': 50,
   'Full Landscape Renovation': 800,
@@ -35,6 +37,9 @@ const SERVICE_BASE_PRICES: Record<string, number> = {
   'Salting / De-icing': 55,
   'Winter Yard Prep': 120,
   'Pressure Washing': 175,
+  'Trash-Out & Junk Haul-Off': 150,
+  'Holiday Lighting': 250,
+  'Irrigation Repair': 250,
   'Gutter Cleaning': 125,
   'Pest Control (via partners)': 100,
   'Yard Waste Disposal': 75,

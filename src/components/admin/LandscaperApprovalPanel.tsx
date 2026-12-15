@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { LandscaperApprovalToggle } from '@/components/admin/LandscaperApprovalToggle';
 import { AlertTriangle, CheckCircle, XCircle, FileText, Shield, RefreshCw, MapPin, Ban, Target } from 'lucide-react';
+import { approvalBlockers } from '@/lib/vendorTrades';
 
 interface WorkArea {
   id: string;
@@ -35,6 +36,8 @@ interface Landscaper {
   license_file: string;
   approval_date: string;
   created_at: string;
+  blockers: string[];
+  specialties?: string[];
   work_areas?: WorkArea[];
   excluded_areas?: ExcludedArea[];
 }
@@ -59,10 +62,11 @@ export function LandscaperApprovalPanel() {
       
       // First, get landscaper records with their actual columns
       // NOTE: license_number column does not exist in the database - do not include it
-      const { data: landscaperData, error: landscaperError } = await supabase
-        .from('landscapers')
-        .select('id, user_id, business_name, approved, insurance_verified, stripe_connect_id, created_at, updated_at')
-        .order('created_at', { ascending: false });
+      let { data: landscaperData, error: landscaperError } = await supabase.from('landscapers')
+        .select('id, user_id, business_name, approved, insurance_verified, insurance_expiration, certifications, specialties, service_zip_codes, service_radius, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false });
+      if (landscaperError && /specialties|insurance_expiration/i.test(landscaperError.message || '')) {
+        ({ data: landscaperData, error: landscaperError } = await supabase.from('landscapers').select('id, user_id, business_name, approved, insurance_verified, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false }) as any);
+      }
 
       console.log('[LandscaperApprovalPanel] Fetched landscapers:', landscaperData?.length || 0);
 
@@ -143,7 +147,9 @@ export function LandscaperApprovalPanel() {
           approved: l.approved || false,
           documents_uploaded: !!(l.insurance_verified),
           insurance_file: l.insurance_verified ? 'verified' : '',
-          license_file: '',
+          license_file: (l as any).certifications || '',
+          specialties: (l as any).specialties || [],
+          blockers: approvalBlockers(l as any),
           approval_date: l.updated_at || '',
           created_at: l.created_at || '',
           work_areas: workAreasMap.get(l.id) || [],
@@ -269,6 +275,8 @@ export function LandscaperApprovalPanel() {
               insurance_file: landscaper.insurance_file,
               license_file: landscaper.license_file,
               documents_uploaded: landscaper.documents_uploaded,
+              blockers: landscaper.blockers,
+              specialties: landscaper.specialties,
             }}
             onApprovalChange={handleApprovalChange}
           />
