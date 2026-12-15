@@ -44,6 +44,7 @@ import {
 } from '@/lib/quoteSubmissionErrorHandler';
 import { QuoteFormProgress, QUOTE_FORM_STEPS } from '@/components/quote/QuoteFormProgress';
 import { uploadQuotePhotos } from '@/lib/quotePhotoUpload';
+import { StepGuide } from '@/components/onboarding/StepGuide';
 
 const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
 
@@ -838,8 +839,11 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
               Get Your Landscaping Estimate
             </CardTitle>
             <p className="text-white/50 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-              Tell us about your property and we'll prepare a detailed estimate within 24-48 hours.
+              Tell us about your property and a local pro will price it within 1 business day.
             </p>
+            <div className="flex justify-center">
+              <StepGuide guideId="client-quote" currentStep={currentFormStep} />
+            </div>
           </CardHeader>
           <CardContent className="px-6 sm:px-8 pb-8">
 
