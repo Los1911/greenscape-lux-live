@@ -126,7 +126,7 @@ export default function ContactPaymentForm({ amount, jobId, onSuccess }: Contact
         <div className="mt-4 text-center text-sm text-muted-foreground">
           <p className="flex items-center justify-center gap-2">
             <Phone className="w-4 h-4" />
-            Or call us at: (555) 123-4567
+            Or call us at: (980) 746-3836
           </p>
         </div>
       </CardContent>
