@@ -20,7 +20,7 @@ interface MessageButtonProps {
 export function MessageButton({ 
   jobId, 
   jobTitle, 
-  jobStatus = 'assigned',
+  jobStatus = 'pending',
   variant = 'outline', 
   size = 'sm',
   className = '',
@@ -104,8 +104,8 @@ export function MessageButton({
   };
 
   // Check if messaging is available
-  const canMessage = jobStatus === 'assigned' || jobStatus === 'active' || jobStatus === 'completed' || jobStatus === 'flagged_review';
-  const isActive = jobStatus === 'assigned' || jobStatus === 'active' || jobStatus === 'flagged_review';
+  const canMessage = ['assigned','scheduled','active','in_progress','completed','completed_pending_review','flagged_review'].includes(jobStatus);
+  const isActive = ['assigned','scheduled','active','in_progress','flagged_review'].includes(jobStatus);
 
 
   return (

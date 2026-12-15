@@ -107,6 +107,7 @@ export function JobCard({ job, onJobUpdate, onJobClick }: JobCardProps) {
                 <MessageButton 
                   jobId={job.id.toString()} 
                   jobTitle={job.service_name}
+                  jobStatus={job.status}
                   variant="outline"
                   size="sm"
                 />
