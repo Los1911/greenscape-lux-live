@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AnalyticsProvider } from './components/Analytics';
@@ -85,6 +85,7 @@ import BillingHistory from './pages/BillingHistory';
 import SubscriptionDashboard from './pages/SubscriptionDashboard';
 import Chat from './pages/Chat';
 import { MessagingNotificationProvider } from './components/messaging/MessagingNotificationProvider';
+import { ReferralAttributionClaimer } from './components/referrals/ReferralAttributionClaimer';
 import { AdminMessageViewer } from './components/admin/AdminMessageViewer';
 
 // =============================================================================
@@ -116,6 +117,16 @@ import { SetupWizard } from './components/setup/SetupWizard';
 import { ProductionStatus } from './components/setup/ProductionStatus';
 import { ClientOnboardingRedirect } from './components/onboarding/ClientOnboardingRedirect';
 
+const SignupRedirect: React.FC = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const ref = params.get('ref');
+  const target = ref
+    ? `/portal-login?mode=signup&ref=${encodeURIComponent(ref)}`
+    : '/portal-login?mode=signup';
+  return <Navigate to={target} replace />;
+};
+
 // =============================================================================
 // APP
 // =============================================================================
@@ -132,6 +143,7 @@ const App: React.FC = () => {
         <MessagingNotificationProvider>
           <VersionChecker />
           <ScrollToTop />
+          <ReferralAttributionClaimer />
 
           <Routes>
             {/* MARKETING */}
@@ -150,7 +162,7 @@ const App: React.FC = () => {
             {/* LOGIN */}
             <Route path="/portal-login" element={<PortalLogin />} />
             <Route path="/login" element={<Navigate to="/portal-login" replace />} />
-            <Route path="/signup" element={<Navigate to="/portal-login" replace />} />
+            <Route path="/signup" element={<SignupRedirect />} />
             <Route path="/admin-login" element={<AdminLogin />} />
 
             {/* QUOTES */}
