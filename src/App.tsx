@@ -26,6 +26,9 @@ import GreenScapeLuxLanding from './pages/GreenScapeLuxLanding';
 import Professionals from './pages/Professionals';
 import TermsOfService from './pages/TermsOfService';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import RefundPolicy from './pages/RefundPolicy';
+import VendorAgreement from './pages/VendorAgreement';
+import SmsConsent from './pages/SmsConsent';
 
 // =============================================================================
 // QUOTES
@@ -137,6 +140,9 @@ const App: React.FC = () => {
             <Route path="/professionals" element={<Professionals />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/refund" element={<RefundPolicy />} />
+            <Route path="/vendor-agreement" element={<VendorAgreement />} />
+            <Route path="/sms-consent" element={<SmsConsent />} />
 
             {/* ROLE REDIRECT */}
             <Route path="/get-started" element={<RoleRouter />} />
