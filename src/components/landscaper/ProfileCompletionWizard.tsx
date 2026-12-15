@@ -8,6 +8,7 @@ import { ProfilePhotoUpload } from './ProfilePhotoUpload';
 import { StripePaymentSetup } from './StripePaymentSetup';
 import { VENDOR_TRADES } from '@/lib/vendorTrades';
 import { Checkbox } from '@/components/ui/checkbox';
+import { VendorTermsAcceptance } from './VendorTermsAcceptance';
 
 
 interface WizardData {
@@ -39,6 +40,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
   const [error, setError] = useState('');
   const [stripeLoading, setStripeLoading] = useState(false);
   const [stripeMessage, setStripeMessage] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [formData, setFormData] = useState<WizardData>({
     businessName: '',
     businessDescription: '',
@@ -131,6 +133,8 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
         return !!formData.insuranceProvider && !!formData.policyNumber;
       case 6:
         return formData.stripeConnected; // Stripe must be connected
+      case 7:
+        return termsAccepted;
       default:
         return false;
     }
@@ -154,7 +158,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
     }
     setError('');
     saveProgress();
-    if (currentStep < 6) {
+    if (currentStep < 7) {
       setCurrentStep(currentStep + 1);
     }
   };
@@ -169,7 +173,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
   };
 
   const handleSubmit = async () => {
-    if (!validateStep(5)) {
+    if (!validateStep(7)) {
       setError('Please fill in all required fields');
       return;
     }
@@ -258,6 +262,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
     { num: 4, title: 'Certifications' },
     { num: 5, title: 'Insurance Info' },
     { num: 6, title: 'Payout Setup' },
+    { num: 7, title: 'Agreement' },
   ];
 
 
@@ -268,7 +273,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
 
       <div className="text-center">
         <h2 className="text-2xl font-bold text-emerald-300 mb-2">Professional Setup</h2>
-        <p className="text-emerald-200/60">Step {currentStep} of 6 — Business verification details</p>
+        <p className="text-emerald-200/60">Step {currentStep} of 7 — Business verification details</p>
       </div>
 
 
@@ -423,6 +428,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
           </>
         )}
 
+        {currentStep === 7 && <VendorTermsAcceptance onAccepted={setTermsAccepted} />}
         {currentStep === 6 && (
           <StripePaymentSetup 
             userId={userId} 
@@ -450,7 +456,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
             Back
           </Button>
         )}
-        {currentStep < 6 ? (
+        {currentStep < 7 ? (
           <Button
             onClick={handleNext}
             className="flex-1 bg-emerald-500/20 border border-emerald-500/50 text-emerald-200 hover:bg-emerald-500/30 hover:shadow-[0_0_20px_rgba(52,211,153,0.3)]"
@@ -460,7 +466,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
         ) : (
           <Button
             onClick={handleSubmit}
-            disabled={saving || !formData.stripeConnected}
+            disabled={saving || !formData.stripeConnected || !termsAccepted}
             className="flex-1 bg-emerald-500 text-black hover:bg-emerald-400 hover:shadow-[0_0_25px_rgba(52,211,153,0.5)] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? 'Saving...' : 'Finish Setup'}
