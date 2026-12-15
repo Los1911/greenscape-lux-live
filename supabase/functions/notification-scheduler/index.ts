@@ -27,7 +27,7 @@ serve(async (req) => {
         await fetch(`${supabaseUrl}/functions/v1/unified-email`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${serverConfig.supabaseServiceRoleKey}` },
-          body: JSON.stringify({ to: job.profiles?.email, template_type: 'appointment_reminder', template_data: { user: { name: job.profiles?.name || 'Valued Customer' }, job: { title: job.title, date: new Date(job.scheduled_date).toLocaleDateString(), address: job.address }, landscaper: { name: job.landscaper?.name }, company: { name: 'GreenScape Lux', phone: '(555) 123-4567' } } })
+          body: JSON.stringify({ to: job.profiles?.email, template_type: 'appointment_reminder', template_data: { user: { name: job.profiles?.name || 'Valued Customer' }, job: { title: job.title, date: new Date(job.scheduled_date).toLocaleDateString(), address: job.address }, landscaper: { name: job.landscaper?.name }, company: { name: 'GreenScape Lux', phone: '(980) 746-3836' } } })
         })
         sentCount++
       } catch { errorCount++ }

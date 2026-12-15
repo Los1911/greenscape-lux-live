@@ -106,7 +106,7 @@ export function LiveChatModal({ isOpen, onClose }: LiveChatModalProps) {
             <div className="flex gap-4 text-xs">
               <div className="flex items-center gap-1 text-green-300">
                 <Phone className="w-3 h-3" />
-                (555) 123-4567
+                (980) 746-3836
               </div>
               <div className="flex items-center gap-1 text-green-300">
                 <Mail className="w-3 h-3" />

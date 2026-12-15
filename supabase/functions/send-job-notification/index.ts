@@ -19,10 +19,10 @@ serve(async (req) => {
 
     const notifications = []
     if ((recipient_type === 'client' || recipient_type === 'both') && job.client?.email) {
-      notifications.push({ to: job.client.email, template_type: `job_${notification_type}`, template_data: { user: { name: job.client.full_name }, job: { title: job.title, status: job.status, date: job.scheduled_date, address: job.address }, landscaper: job.landscaper ? { name: job.landscaper.full_name } : null, company: { name: 'GreenScape Lux', phone: '(555) 123-4567' } } })
+      notifications.push({ to: job.client.email, template_type: `job_${notification_type}`, template_data: { user: { name: job.client.full_name }, job: { title: job.title, status: job.status, date: job.scheduled_date, address: job.address }, landscaper: job.landscaper ? { name: job.landscaper.full_name } : null, company: { name: 'GreenScape Lux', phone: '(980) 746-3836' } } })
     }
     if ((recipient_type === 'landscaper' || recipient_type === 'both') && job.landscaper?.email) {
-      notifications.push({ to: job.landscaper.email, template_type: `landscaper_job_${notification_type}`, template_data: { user: { name: job.landscaper.full_name }, job: { title: job.title, status: job.status, date: job.scheduled_date, address: job.address, client_name: job.client?.full_name }, client: job.client ? { name: job.client.full_name } : null, company: { name: 'GreenScape Lux', phone: '(555) 123-4567' } } })
+      notifications.push({ to: job.landscaper.email, template_type: `landscaper_job_${notification_type}`, template_data: { user: { name: job.landscaper.full_name }, job: { title: job.title, status: job.status, date: job.scheduled_date, address: job.address, client_name: job.client?.full_name }, client: job.client ? { name: job.client.full_name } : null, company: { name: 'GreenScape Lux', phone: '(980) 746-3836' } } })
     }
 
     const results = []

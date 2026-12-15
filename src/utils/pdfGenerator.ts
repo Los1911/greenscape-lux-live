@@ -35,7 +35,7 @@ export class PDFGenerator {
     this.companyInfo = {
       name: 'GreenScape Lux',
       address: '123 Garden Ave, Green City, GC 12345',
-      phone: '(555) 123-4567',
+      phone: '(980) 746-3836',
       email: 'billing@greenscapelux.com',
       website: 'www.greenscapelux.com'
     };
