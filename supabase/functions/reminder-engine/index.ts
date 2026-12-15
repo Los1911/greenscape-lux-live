@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // ═══════════════════════════════════════════════════════════════════════
 // REMINDER ENGINE (additive) — customer milestone reminders, hourly cron.
 //
-//   Phase 1: Quote follow-up  — 24h after a quote is priced, still pending
+//   Phase 1: Quote follow-up  — 24h and 72h after pricing, expires at 14 days
 //   Phase 2: Service reminder — 24h before the scheduled service
 //   Phase 3: Day-of reminder  — morning of the service (8 AM–noon Eastern)
 //
@@ -33,7 +33,7 @@ const supabase = createClient(supabaseUrl, serviceKey);
 const SITE_URL = 'https://greenscapelux.com';
 const HOUR_MS = 3600000;
 const QUOTE_FOLLOWUP_AFTER_MS = 24 * HOUR_MS;   // send 24h after priced_at
-const QUOTE_FOLLOWUP_MAX_AGE_MS = 7 * 86400000; // never blast quotes priced >7 days ago (first-deploy safety)
+const QUOTE_FOLLOWUP_MAX_AGE_MS = 14 * 86400000; // quotes expire at 14 days
 const DAY_OF_WINDOW_START_ET = 8;               // "Good morning" sends only 8 AM–11:59 AM ET
 const DAY_OF_WINDOW_END_ET = 12;                // (customer-local approximated as US Eastern)
 const BATCH_LIMIT = 100;
@@ -214,7 +214,7 @@ async function fireSMS(to, message, eventType, jobId, uid) {
 
 function isJobDead(job) {
   return job.is_archived === true || job.is_stale === true || job.hidden_from_dashboard === true
-    || !!job.cancelled_at || !!job.completed_at;
+    || !!job.cancelled_at || !!job.completed_at || !!job.quote_expired_at || job.is_test_data === true;
 }
 
 const JOB_COLUMNS = 'id, display_id, status, service_name, service_type, selected_services, price, admin_price, '
@@ -222,20 +222,20 @@ const JOB_COLUMNS = 'id, display_id, status, service_name, service_type, selecte
   + 'scheduled_date, preferred_date, service_address, property_address, property_city, property_state, property_zip, '
   + 'landscaper_id, assigned_to, priced_at, accepted_at, rejected_at, cancelled_at, completed_at, '
   + 'is_archived, is_stale, hidden_from_dashboard, '
-  + 'quote_reminder_sent_at, service_reminder_24h_sent_at, service_reminder_dayof_sent_at';
+  + 'quote_reminder_sent_at, quote_reminder_72h_sent_at, quote_expired_at, is_test_data, service_reminder_24h_sent_at, service_reminder_dayof_sent_at';
 
 // ═══ PHASE 1: Quote follow-up (24h after pricing, still pending) ═══════
-async function runQuoteFollowups() {
+async function runQuoteFollowups(hours = 24, column = 'quote_reminder_sent_at', eventType = 'quote_reminder') {
   const summary = { scanned: 0, sent: 0, skipped_no_contact: 0, retry_released: 0, errors: [] };
   const now = Date.now();
-  const cutoffNewest = new Date(now - QUOTE_FOLLOWUP_AFTER_MS).toISOString();
+  const cutoffNewest = new Date(now - hours * HOUR_MS).toISOString();
   const cutoffOldest = new Date(now - QUOTE_FOLLOWUP_MAX_AGE_MS).toISOString();
 
   const { data: jobs, error } = await supabase
     .from('jobs')
     .select(JOB_COLUMNS)
     .in('status', ['priced', 'quoted'])
-    .is('quote_reminder_sent_at', null)
+    .is(column, null)
     .not('priced_at', 'is', null)
     .lte('priced_at', cutoffNewest)
     .gte('priced_at', cutoffOldest)
@@ -252,7 +252,7 @@ async function runQuoteFollowups() {
       if (isJobDead(job)) continue; // expired / archived / stale quotes never get reminders
 
       // Atomic claim — concurrent runs / retries can never double-process.
-      const claimed = await claimReminder(job.id, 'quote_reminder_sent_at');
+      const claimed = await claimReminder(job.id, column);
       if (!claimed) continue;
 
       const { email, phone, name, uid } = await resolveCustomer(job);
@@ -266,8 +266,8 @@ async function runQuoteFollowups() {
         await insertNotification(
           uid, 'Your Quote is Still Waiting',
           'Your personalized landscaping quote for ' + serviceName + (priceDisplay ? ' (' + priceDisplay + ')' : '') + ' is ready and waiting for your review. View it to approve, ask questions, or decline at any time.',
-          'quote_reminder', { job_id: job.id, price: priceDisplay }, '/client-dashboard/jobs?job_id=' + job.id,
-          uid + ':quote_reminder:' + job.id
+          eventType, { job_id: job.id, price: priceDisplay }, '/client-dashboard/jobs?job_id=' + job.id,
+          uid + ':' + eventType + ':' + job.id
         );
       }
 
@@ -278,14 +278,14 @@ async function runQuoteFollowups() {
       const smsBody = 'GreenScape Lux 🌿 Reminder: your personalized landscaping quote is ready and still waiting for your review.'
         + '\n\n' + serviceName + (priceDisplay ? ': ' + priceDisplay : '')
         + '\n\nView your quote to approve, ask questions, or decline:\n' + link;
-      const smsRes = await fireSMS(phone, smsBody, 'quote_reminder', job.id, uid);
+      const smsRes = await fireSMS(phone, smsBody, eventType, job.id, uid);
 
       // Retry safety: release the claim ONLY if every attempted channel failed.
       // Succeeded channels stay permanently deduped (sms idempotency / notif dedup_key).
       const attempted = (emailRes.attempted ? 1 : 0) + (smsRes.attempted ? 1 : 0);
       const delivered = (emailRes.sent ? 1 : 0) + (smsRes.sent ? 1 : 0);
       if (attempted > 0 && delivered === 0) {
-        await releaseClaim(job.id, 'quote_reminder_sent_at');
+        await releaseClaim(job.id, column);
         summary.retry_released++;
         continue;
       }
@@ -421,7 +421,7 @@ Deno.serve(async (req) => {
   const result = { success: true, ran_at: new Date().toISOString(), quote_followups: null, service_24h: null, service_dayof: null };
 
   // Each phase is isolated — one failing phase never blocks the others.
-  try { result.quote_followups = await runQuoteFollowups(); }
+  try { result.quote_followups = await runQuoteFollowups(24, 'quote_reminder_sent_at', 'quote_reminder'); result.quote_followups_72h = await runQuoteFollowups(72, 'quote_reminder_72h_sent_at', 'quote_reminder_72h'); }
   catch (e) { result.quote_followups = { error: e.message || 'failed' }; console.error('[reminder-engine] phase1 crash:', e); }
 
   let candidates = [];

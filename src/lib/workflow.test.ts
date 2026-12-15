@@ -1,0 +1,5 @@
+import {describe,it,expect} from 'vitest';import {quoteStage,buildWorkflowExceptions,recurringPaymentDue} from './workflow';
+const now=new Date('2026-12-15T12:00:00Z');
+describe('workflow',()=>{it('quote stages',()=>{expect(quoteStage({id:'1',created_at:'2026-12-13T12:00:00Z'},now)).toBe('price_overdue');expect(quoteStage({id:'1',priced_at:'2026-12-12T12:00:00Z'},now)).toBe('reminder_72h_due');expect(quoteStage({id:'1',priced_at:'2026-11-30T12:00:00Z'},now)).toBe('expire_due')});
+it('exceptions',()=>{const e=buildWorkflowExceptions([{id:'a',status:'assigned',payment_status:'paid',scheduled_date:'2026-12-14T12:00:00Z'},{id:'b',status:'completed_pending_review',completed_at:'2026-12-13T12:00:00Z'},{id:'c',status:'completed',payment_status:'paid',payout_status:'ready',payout_amount:50}],now);expect(e.map(x=>x.kind)).toEqual(expect.arrayContaining(['paid_no_contact','overdue','review_overdue','missing_photos','payout_ready']))});
+it('recurring timing',()=>{expect(recurringPaymentDue('2026-12-18',now)).toBe(true);expect(recurringPaymentDue('2026-12-20',now)).toBe(false)})});
