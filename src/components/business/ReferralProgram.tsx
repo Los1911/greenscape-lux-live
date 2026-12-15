@@ -19,7 +19,6 @@ interface Referral {
 export const ReferralProgram: React.FC = () => {
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [referralCode, setReferralCode] = useState('');
-  const [email, setEmail] = useState('');
   const [stats, setStats] = useState({
     totalReferrals: 0,
     completedReferrals: 0,
@@ -58,31 +57,14 @@ export const ReferralProgram: React.FC = () => {
     }
   };
 
-  const sendReferral = async () => {
-    const { data: user } = await supabase.auth.getUser();
-    if (!user.user || !email) return;
-
-    const { error } = await supabase
-      .from('referrals')
-      .insert([{
-        referrer_id: user.user.id,
-        referred_email: email,
-        referral_code: referralCode
-      }]);
-
-    if (!error) {
-      // Send referral email (would integrate with email service)
-      alert(`Referral sent to ${email}!`);
-      setEmail('');
-      generateReferralCode();
-      loadReferrals();
-    }
-  };
-
-  const copyReferralLink = () => {
+  const copyReferralLink = async () => {
     const link = `${window.location.origin}/signup?ref=${referralCode}`;
-    navigator.clipboard.writeText(link);
-    alert('Referral link copied to clipboard!');
+    try {
+      await navigator.clipboard.writeText(link);
+      alert('Referral link copied');
+    } catch {
+      alert('Referral link could not be copied. Please try again.');
+    }
   };
 
   return (
@@ -129,7 +111,7 @@ export const ReferralProgram: React.FC = () => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Share2 className="h-5 w-5" />
-            <span>Refer Friends & Earn $50</span>
+            <span>Refer Friends</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -137,8 +119,7 @@ export const ReferralProgram: React.FC = () => {
             <h3 className="font-semibold text-green-800">How it works:</h3>
             <ol className="list-decimal list-inside text-sm text-green-700 mt-2 space-y-1">
               <li>Share your referral code with friends</li>
-              <li>They sign up and complete their first job</li>
-              <li>You both earn $50 credit!</li>
+              <li>Referral rewards are being finalized.</li>
             </ol>
           </div>
 
@@ -154,16 +135,18 @@ export const ReferralProgram: React.FC = () => {
             </div>
 
             <div>
-              <Label>Send Direct Referral</Label>
+              <Label>Email Invite</Label>
               <div className="flex space-x-2">
                 <Input
                   type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="friend@example.com"
+                  disabled
                 />
-                <Button onClick={sendReferral}>Send Invite</Button>
+                <Button disabled>Send Invite</Button>
               </div>
+              <p className="text-sm text-gray-600 mt-2">
+                Email invitations aren't available yet. Copy your referral link to share it.
+              </p>
             </div>
           </div>
         </CardContent>
