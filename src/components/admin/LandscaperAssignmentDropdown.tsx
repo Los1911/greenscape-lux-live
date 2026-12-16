@@ -309,7 +309,7 @@ export function LandscaperAssignmentDropdown({
   };
 
   const handleAssign = async (landscaper: ApprovedLandscaper) => {
-    if (landscaper.blockers.length > 0 && !testPaymentOverride) { setError(`Not dispatch-ready: ${landscaper.blockers.join(', ')}`); return; }
+    if ((landscaper.blockers?.length ?? 0) > 0) { setError(`Not dispatch-ready: ${landscaper.blockers.join(', ')}`); return; }
     setSaving(true);
     setError(null);
     setSuccessMsg(null);
@@ -471,6 +471,8 @@ export function LandscaperAssignmentDropdown({
                 landscapers.map(l => {
                   const name = [l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Unknown';
                   const isSelected = l.user_id === currentLandscaperId || l.id === currentLandscaperId;
+                  const isBlocked = (l.blockers?.length ?? 0) > 0;
+                  const isDisabled = saving || isBlocked;
                   const areaText = l.service_areas.length > 0
                     ? l.service_areas.slice(0, 2).join(' · ') + (l.service_areas.length > 2 ? ` +${l.service_areas.length - 2}` : '')
                     : null;
@@ -479,14 +481,19 @@ export function LandscaperAssignmentDropdown({
                     <button
                       key={l.id}
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); handleAssign(l); }}
-                      disabled={saving || ((l.blockers?.length ?? 0) > 0 && !isSelected && !testPaymentOverride)}
+                      onClick={(e) => { e.stopPropagation(); if (isDisabled) return; handleAssign(l); }}
+                      disabled={isDisabled}
+                      aria-disabled={isDisabled}
+                      title={isBlocked ? `Not dispatch-ready: ${l.blockers.join(', ')}` : undefined}
                       className={`
                         w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors
-                        ${isSelected
-                          ? 'bg-emerald-500/15 border-l-2 border-l-emerald-500'
-                          : 'hover:bg-emerald-500/5 border-l-2 border-l-transparent'
+                        ${isBlocked
+                          ? 'opacity-60 cursor-not-allowed pointer-events-none border-l-2 border-l-transparent'
+                          : isSelected
+                            ? 'bg-emerald-500/15 border-l-2 border-l-emerald-500 cursor-pointer'
+                            : 'hover:bg-emerald-500/5 border-l-2 border-l-transparent cursor-pointer'
                         }
+                        disabled:cursor-not-allowed
                       `}
                     >
                       {/* Avatar circle */}
