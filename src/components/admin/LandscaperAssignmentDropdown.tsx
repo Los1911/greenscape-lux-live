@@ -480,7 +480,7 @@ export function LandscaperAssignmentDropdown({
                       key={l.id}
                       type="button"
                       onClick={(e) => { e.stopPropagation(); handleAssign(l); }}
-                      disabled={saving || (l.blockers.length > 0 && !isSelected && !testPaymentOverride)}
+                      disabled={saving || ((l.blockers?.length ?? 0) > 0 && !isSelected && !testPaymentOverride)}
                       className={`
                         w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors
                         ${isSelected
@@ -541,7 +541,7 @@ export function LandscaperAssignmentDropdown({
         ref={triggerRef}
         type="button"
         onClick={(e) => { e.stopPropagation(); handleToggle(); }}
-        disabled={saving || (l.blockers.length > 0 && !isSelected && !testPaymentOverride)}
+        disabled={saving}
         className={`
           flex items-center gap-2 rounded-lg border transition-colors w-full text-left
           ${compact
