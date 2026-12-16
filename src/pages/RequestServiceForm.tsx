@@ -148,6 +148,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [step, setStep] = useState(1);
+  const [smsConsent, setSmsConsent] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches);
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)');
@@ -517,6 +518,9 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
         preferred_date: formData.date || null,
         services: allServices,
         comments: formData.comments || null,
+        sms_consent: smsConsent,
+        sms_consent_at: smsConsent ? new Date().toISOString() : null,
+        sms_consent_version: '2026-12-16-v1',
         internal_estimate: internalEstimate,
         // Include user_id for client mode to link the request
         user_id: mode === 'client' && user ? user.id : null
@@ -939,6 +943,10 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                         placeholder="(123) 456-7890"
                       />
                       {errors.phone && <FormError error={errors.phone} />}
+                      <label htmlFor="sms-consent-1" className="flex items-start gap-2 mt-3 cursor-pointer">
+                        <input id="sms-consent-1" type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-500" />
+                        <span className="text-white/60 text-xs leading-relaxed">I agree to receive calls and text messages from GreenScape Lux about my quote, scheduling, and job updates at the number above. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our <a href="/sms-consent" target="_blank" rel="noreferrer" className="underline text-emerald-400">SMS Consent</a> and <a href="/privacy" target="_blank" rel="noreferrer" className="underline text-emerald-400">Privacy Policy</a>.</span>
+                      </label>
                     </div>
 
                     <div>
@@ -1092,6 +1100,10 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                               placeholder="(123) 456-7890"
                             />
                             {errors.phone && <FormError error={errors.phone} />}
+                      <label htmlFor="sms-consent-2" className="flex items-start gap-2 mt-3 cursor-pointer">
+                        <input id="sms-consent-2" type="checkbox" checked={smsConsent} onChange={(e) => setSmsConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-500" />
+                        <span className="text-white/60 text-xs leading-relaxed">I agree to receive calls and text messages from GreenScape Lux about my quote, scheduling, and job updates at the number above. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. Consent is not a condition of purchase. See our <a href="/sms-consent" target="_blank" rel="noreferrer" className="underline text-emerald-400">SMS Consent</a> and <a href="/privacy" target="_blank" rel="noreferrer" className="underline text-emerald-400">Privacy Policy</a>.</span>
+                      </label>
                           </div>
                         </div>
                       </div>
