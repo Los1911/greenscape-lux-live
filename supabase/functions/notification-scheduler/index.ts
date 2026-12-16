@@ -15,11 +15,12 @@ serve(async (req) => {
     const tomorrowStart = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate())
     const tomorrowEnd = new Date(tomorrowStart); tomorrowEnd.setDate(tomorrowEnd.getDate() + 1)
 
-    const { data: jobs, error } = await supabase.from('jobs').select(`id, title, scheduled_date, address, client_id, profiles!jobs_client_id_fkey (name, email), landscaper:profiles!jobs_landscaper_id_fkey (name)`).gte('scheduled_date', tomorrowStart.toISOString()).lt('scheduled_date', tomorrowEnd.toISOString()).eq('status', 'scheduled')
+    const { data: jobs, error } = await supabase.from('jobs').select(`id, title, scheduled_date, address, client_id, is_test_data, customer_name, profiles!jobs_client_id_fkey (name, email), landscaper:profiles!jobs_landscaper_id_fkey (name)`).gte('scheduled_date', tomorrowStart.toISOString()).lt('scheduled_date', tomorrowEnd.toISOString()).eq('status', 'scheduled')
     if (error) throw error
 
     let sentCount = 0, errorCount = 0
     for (const job of jobs || []) {
+      if (job.is_test_data === true || /^TEST\b/i.test(job.customer_name || '')) continue
       try {
         const { data: prefs } = await supabase.from('email_preferences').select('enabled').eq('user_id', job.client_id).eq('type', 'appointment_reminder').single()
         if (prefs && !prefs.enabled) continue

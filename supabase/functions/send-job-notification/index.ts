@@ -16,6 +16,7 @@ serve(async (req) => {
 
     const { data: job, error } = await supabase.from('jobs').select('*, client:profiles!jobs_client_id_fkey(id, full_name, email), landscaper:profiles!jobs_landscaper_id_fkey(id, full_name, email)').eq('id', job_id).single()
     if (error || !job) return new Response(JSON.stringify({ error: 'Job not found' }), { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (job.is_test_data === true || /^TEST\b/i.test(job.customer_name || '')) return new Response(JSON.stringify({ success: true, suppressed: 'test_job', notifications_sent: 0 }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     const notifications = []
     if ((recipient_type === 'client' || recipient_type === 'both') && job.client?.email) {

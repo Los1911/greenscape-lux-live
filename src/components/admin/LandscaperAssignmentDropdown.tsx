@@ -120,7 +120,7 @@ export function invalidateLandscaperCache() {
    without requiring a status change.
 ─────────────────────────────────────────────────────────── */
 
-const ASSIGNABLE_STATUSES = new Set(['scheduled', 'priced', 'available']);
+const ASSIGNABLE_STATUSES = new Set(['scheduled', 'priced', 'available', 'blocked', 'assigned']);
 
 /* ─── Statuses where the landscaper is locked (no reassignment) ── */
 const LOCKED_STATUSES = new Set([
@@ -135,7 +135,7 @@ const LOCKED_STATUSES = new Set([
    advances to 'assigned' so it moves into the Active Jobs bucket
    in the Operations Control Center.
 ──────────────────────────────────────────────────────────────────── */
-const TRANSITION_TO_ASSIGNED = new Set(['scheduled', 'priced', 'available']);
+const TRANSITION_TO_ASSIGNED = new Set(['scheduled', 'priced', 'available', 'blocked', 'assigned']);
 
 
 /* ─── Portal-positioned dropdown menu coordinates ─────────── */

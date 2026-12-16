@@ -278,7 +278,11 @@ export function isPayoutEligible(job: {
   payout_status?: string | null;
   payout_amount?: number | null;
   is_test_data?: boolean | null;
+  payout_frozen?: boolean | null;
 }): { eligible: boolean; reason: string } {
+  if (job.payout_frozen === true) {
+    return { eligible: false, reason: 'Payout frozen: open job exception or cancellation decision.' };
+  }
   if (job.is_test_data === true) {
     return { eligible: false, reason: 'Test job: no payout is released for test data.' };
   }

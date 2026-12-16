@@ -1,6 +1,6 @@
 import { isPayoutEligible } from './jobLifecycleContract';
 export const WORKFLOW_SLA = { priceHours:24, quoteReminderHours:[24,72], quoteExpireDays:14, reviewHours:24, recurringGenerateDaysBefore:3 } as const;
-export interface WorkflowJob { id:string; status?:string|null; payment_status?:string|null; client_paid?:boolean|null; payout_status?:string|null; payout_amount?:number|null; is_test_data?:boolean|null; created_at?:string|null; priced_at?:string|null; quote_expires_at?:string|null; quote_expired_at?:string|null; scheduled_date?:string|null; assigned_to?:string|null; landscaper_id?:string|null; client_contacted_at?:string|null; arrival_window_start?:string|null; completed_at?:string|null; review_due_at?:string|null; before_photo_url?:string|null; after_photo_url?:string|null; customer_name?:string|null; client_email?:string|null; recurring_series_id?:string|null }
+export interface WorkflowJob { id:string; status?:string|null; payment_status?:string|null; client_paid?:boolean|null; payout_status?:string|null; payout_amount?:number|null; is_test_data?:boolean|null; created_at?:string|null; priced_at?:string|null; quote_expires_at?:string|null; quote_expired_at?:string|null; scheduled_date?:string|null; assigned_to?:string|null; landscaper_id?:string|null; client_contacted_at?:string|null; arrival_window_start?:string|null; completed_at?:string|null; review_due_at?:string|null; before_photo_url?:string|null; after_photo_url?:string|null; customer_name?:string|null; client_email?:string|null; recurring_series_id?:string|null; payout_frozen?:boolean|null }
 const ms=(d?:string|null)=>d?new Date(d).getTime():NaN;
 export function quoteStage(job:WorkflowJob,now=new Date()){
  if(job.quote_expired_at) return 'expired' as const;
@@ -11,7 +11,7 @@ export function quoteStage(job:WorkflowJob,now=new Date()){
  if(ageH>=24) return 'reminder_24h_due' as const;
  return 'priced' as const;
 }
-export type ExceptionKind='quote_price_overdue'|'quote_reminder'|'quote_expire'|'unpaid'|'paid_no_contact'|'paid_no_schedule'|'unassigned'|'overdue'|'pending_review'|'review_overdue'|'missing_photos'|'payout_ready';
+export type ExceptionKind='quote_price_overdue'|'quote_reminder'|'quote_expire'|'unpaid'|'paid_no_contact'|'paid_no_schedule'|'unassigned'|'overdue'|'pending_review'|'review_overdue'|'missing_photos'|'payout_ready'|'job_blocked';
 export interface WorkflowException{kind:ExceptionKind;jobId:string;label:string;detail:string;test:boolean}
 export function buildWorkflowExceptions(jobs:WorkflowJob[],now=new Date(),photoCounts:Record<string,{before:number;after:number}>={}):WorkflowException[]{
  const out:WorkflowException[]=[]; const add=(kind:ExceptionKind,j:WorkflowJob,detail:string)=>out.push({kind,jobId:j.id,label:j.customer_name||j.client_email||j.id.slice(0,8),detail,test:j.is_test_data===true});
@@ -31,6 +31,7 @@ export function buildWorkflowExceptions(jobs:WorkflowJob[],now=new Date(),photoC
    add(now.getTime()>due?'review_overdue':'pending_review',j,now.getTime()>due?'Admin review over 24 hour SLA':'Awaiting admin review');
    const p=photoCounts[j.id]; const before=(p?.before||0)+(j.before_photo_url?1:0),after=(p?.after||0)+(j.after_photo_url?1:0);
    if(!j.is_test_data&&(!before||!after))add('missing_photos',j,`Proof incomplete: before ${before}, after ${after}`);}
+  if(s==='blocked')add('job_blocked',j,'Operator exception open; admin decision needed, payout frozen');
   if(isPayoutEligible(j).eligible)add('payout_ready',j,'Approved completed job; payout ready for admin release');
  }
  return out;
