@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import { User, ChevronDown, Check, CheckCircle, Loader2, MapPin, AlertCircle, X } from 'lucide-react';
+import { dispatchBlockers, CURRENT_VENDOR_AGREEMENT_VERSION } from '@/lib/dispatchReadiness';
 
 
 /* ─── Types ─────────────────────────────────────────────────── */
@@ -13,7 +14,8 @@ interface ApprovedLandscaper {
   last_name: string | null;
   email: string | null;
   business_name: string | null;
-  service_areas: string[];  // derived from landscapers_service_areas
+  service_areas: string[];
+  blockers: string[];
 }
 
 interface LandscaperAssignmentDropdownProps {
@@ -39,9 +41,9 @@ let _landscaperCache: ApprovedLandscaper[] | null = null;
 let _cacheTimestamp = 0;
 const CACHE_TTL_MS = 60_000; // 1 minute
 
-async function fetchApprovedLandscapers(forceRefresh = false): Promise<ApprovedLandscaper[]> {
+async function fetchApprovedLandscapers(forceRefresh = false, jobId?: string): Promise<ApprovedLandscaper[]> {
   const now = Date.now();
-  if (!forceRefresh && _landscaperCache && now - _cacheTimestamp < CACHE_TTL_MS) {
+  if (!forceRefresh && !jobId && _landscaperCache && now - _cacheTimestamp < CACHE_TTL_MS) {
     console.log('[LandscaperDropdown] Using cached landscapers:', _landscaperCache.length);
     return _landscaperCache;
   }
@@ -51,7 +53,7 @@ async function fetchApprovedLandscapers(forceRefresh = false): Promise<ApprovedL
   // 1. Fetch approved landscapers
   const { data: landscapers, error: lErr } = await supabase
     .from('landscapers')
-    .select('id, user_id, first_name, last_name, email, business_name')
+    .select('id, user_id, first_name, last_name, email, business_name, approved, stripe_payouts_enabled, connect_payouts_enabled, insurance_file, insurance_verified, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, trades, specialties, service_zip_codes, weekly_capacity, available')
     .eq('approved', true)
     .order('first_name', { ascending: true });
 
@@ -59,7 +61,7 @@ async function fetchApprovedLandscapers(forceRefresh = false): Promise<ApprovedL
   if (!landscapers || landscapers.length === 0) {
     _landscaperCache = [];
     _cacheTimestamp = now;
-    console.log('[LandscaperDropdown] No approved landscapers found');
+    console.log('[LandscaperDropdown] No approved landscapers found. Operators must finish agreement, Stripe, insurance, areas and capacity before dispatch.');
     return [];
   }
 
@@ -70,6 +72,21 @@ async function fetchApprovedLandscapers(forceRefresh = false): Promise<ApprovedL
     .select('landscaper_id, city, state, zip_code')
     .in('landscaper_id', landscaperIds)
     .eq('is_active', true);
+
+  const { data: acceptances } = await supabase
+    .from('vendor_terms_acceptances')
+    .select('user_id, landscaper_id')
+    .eq('agreement_version', CURRENT_VENDOR_AGREEMENT_VERSION);
+  const acceptedUsers = new Set((acceptances || []).map((a: any) => a.user_id));
+  const acceptedLandscapers = new Set((acceptances || []).map((a: any) => a.landscaper_id));
+  let jobFit: any = {};
+  if (jobId) {
+    const { data: jobRow } = await supabase.from('jobs').select('property_zip, service_name, service_type').eq('id', jobId).maybeSingle();
+    jobFit = { job_zip: (jobRow as any)?.property_zip || null, job_service: (jobRow as any)?.service_name || (jobRow as any)?.service_type || null };
+  }
+  const { data: openRows } = await supabase.from('jobs').select('landscaper_id').in('landscaper_id', landscaperIds).in('status', ['assigned','scheduled','active','in_progress','blocked']);
+  const openCounts = new Map<string, number>();
+  (openRows || []).forEach((r: any) => openCounts.set(r.landscaper_id, (openCounts.get(r.landscaper_id) || 0) + 1));
 
   // 3. Build area map
   const areaMap = new Map<string, string[]>();
@@ -96,6 +113,7 @@ async function fetchApprovedLandscapers(forceRefresh = false): Promise<ApprovedL
     email: l.email,
     business_name: l.business_name,
     service_areas: areaMap.get(l.id) || [],
+    blockers: dispatchBlockers({ ...(l as any), service_areas: areaMap.get(l.id) || [], agreement_accepted: acceptedUsers.has(l.user_id) || acceptedLandscapers.has(l.id), ...jobFit, open_jobs: openCounts.get(l.id) || 0 }),
   }));
 
   _landscaperCache = result;
@@ -186,7 +204,7 @@ export function LandscaperAssignmentDropdown({
     try {
       // Force refresh to ensure we always get fresh data
       // This fixes the issue where the dropdown is empty after job rejection
-      const data = await fetchApprovedLandscapers(true);
+      const data = await fetchApprovedLandscapers(true, jobId);
       console.log('[LandscaperDropdown] Loaded landscapers for dropdown:', data.length);
       setLandscapers(data);
     } catch (err: any) {
@@ -291,6 +309,7 @@ export function LandscaperAssignmentDropdown({
   };
 
   const handleAssign = async (landscaper: ApprovedLandscaper) => {
+    if (landscaper.blockers.length > 0 && !testPaymentOverride) { setError(`Not dispatch-ready: ${landscaper.blockers.join(', ')}`); return; }
     setSaving(true);
     setError(null);
     setSuccessMsg(null);
@@ -424,7 +443,7 @@ export function LandscaperAssignmentDropdown({
           >
             {/* Header */}
             <div className="px-3 py-2 border-b border-gray-700/50 flex items-center justify-between">
-              <span className="text-xs text-gray-400 font-medium">Approved Landscapers</span>
+              <span className="text-xs text-gray-400 font-medium">Dispatch-ready landscapers</span>
               {currentLandscaperId && (
                 <button
                   type="button"
@@ -446,7 +465,7 @@ export function LandscaperAssignmentDropdown({
                 </div>
               ) : landscapers.length === 0 ? (
                 <div className="text-center py-6 text-gray-500 text-xs">
-                  No approved landscapers found
+                  No approved landscapers found. Operators must finish agreement, Stripe, insurance, areas and capacity before dispatch.
                 </div>
               ) : (
                 landscapers.map(l => {
@@ -461,7 +480,7 @@ export function LandscaperAssignmentDropdown({
                       key={l.id}
                       type="button"
                       onClick={(e) => { e.stopPropagation(); handleAssign(l); }}
-                      disabled={saving}
+                      disabled={saving || (l.blockers.length > 0 && !isSelected && !testPaymentOverride)}
                       className={`
                         w-full text-left px-3 py-2.5 flex items-start gap-2.5 transition-colors
                         ${isSelected
@@ -493,6 +512,9 @@ export function LandscaperAssignmentDropdown({
                             {l.business_name}
                           </span>
                         )}
+                        {l.blockers.length > 0 && (
+                          <span className="text-[10px] text-amber-300 block mt-0.5">Not dispatch-ready: {l.blockers.join(', ')}</span>
+                        )}
                         {areaText && (
                           <span className="text-[10px] text-cyan-400/60 flex items-center gap-1 mt-0.5">
                             <MapPin className="w-2.5 h-2.5 flex-shrink-0" />
@@ -519,7 +541,7 @@ export function LandscaperAssignmentDropdown({
         ref={triggerRef}
         type="button"
         onClick={(e) => { e.stopPropagation(); handleToggle(); }}
-        disabled={saving}
+        disabled={saving || (l.blockers.length > 0 && !isSelected && !testPaymentOverride)}
         className={`
           flex items-center gap-2 rounded-lg border transition-colors w-full text-left
           ${compact
