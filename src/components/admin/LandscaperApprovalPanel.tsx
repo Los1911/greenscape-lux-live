@@ -8,6 +8,7 @@ import { LandscaperApprovalToggle } from '@/components/admin/LandscaperApprovalT
 import { AlertTriangle, CheckCircle, XCircle, FileText, Shield, RefreshCw, MapPin, Ban, Target } from 'lucide-react';
 import { approvalBlockers } from '@/lib/vendorTrades';
 import { VENDOR_AGREEMENT_VERSION } from '@/lib/vendorTerms';
+import { dispatchBlockers } from '@/lib/dispatchReadiness';
 
 interface WorkArea {
   id: string;
@@ -38,6 +39,7 @@ interface Landscaper {
   approval_date: string;
   created_at: string;
   blockers: string[];
+  dispatch_blockers: string[];
   specialties?: string[];
   vendor_terms_accepted?: boolean;
   vendor_terms_accepted_at?: string;
@@ -66,8 +68,9 @@ export function LandscaperApprovalPanel() {
       // First, get landscaper records with their actual columns
       // NOTE: license_number column does not exist in the database - do not include it
       let { data: landscaperData, error: landscaperError } = await supabase.from('landscapers')
-        .select('id, user_id, business_name, approved, insurance_verified, insurance_expiration, certifications, specialties, service_zip_codes, service_radius, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false });
-      if (landscaperError && /specialties|insurance_expiration/i.test(landscaperError.message || '')) {
+        .select('id, user_id, business_name, approved, insurance_verified, insurance_file, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, certifications, specialties, trades, service_zip_codes, weekly_capacity, available, stripe_payouts_enabled, connect_payouts_enabled, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false });
+      if (landscaperError) {
+        // Fallback on ANY schema error so the list never blanks on a missing column
         ({ data: landscaperData, error: landscaperError } = await supabase.from('landscapers').select('id, user_id, business_name, approved, insurance_verified, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false }) as any);
       }
 
@@ -157,6 +160,7 @@ export function LandscaperApprovalPanel() {
           vendor_terms_accepted: termsMap.has(l.user_id),
           vendor_terms_accepted_at: termsMap.get(l.user_id)?.accepted_at || '',
           blockers: approvalBlockers({...(l as any), vendor_terms_accepted: termsMap.has(l.user_id)}),
+          dispatch_blockers: dispatchBlockers({...(l as any), agreement_accepted: termsMap.has(l.user_id), service_areas: (workAreasMap.get(l.id)||[]).map((w:any)=>w.zip_code)}),
           approval_date: l.updated_at || '',
           created_at: l.created_at || '',
           work_areas: workAreasMap.get(l.id) || [],
@@ -268,12 +272,12 @@ export function LandscaperApprovalPanel() {
         </span>
       </div>
 
-      <Card className="bg-black/40 border-emerald-500/25"><CardContent className="p-4 text-sm text-gray-300"><strong className="text-white">Operator screening checklist:</strong> business + trades + areas/capacity, Stripe payouts, verified insurance/license for gated trades, vendor agreement accepted, first 2 jobs reviewed. Ready now: {landscapers.filter(l=>l.blockers.length===0).length} · Blocked: {landscapers.filter(l=>l.blockers.length>0).length} · Approved: {landscapers.filter(l=>l.approved).length}</CardContent></Card>
+      <Card className="bg-black/40 border-emerald-500/25"><CardContent className="p-4 text-sm text-gray-300"><strong className="text-white">Operator screening checklist:</strong> business + trades + areas/capacity, Stripe payouts, verified insurance/license for gated trades, vendor agreement accepted, first 2 jobs reviewed. Dispatch-ready: {landscapers.filter(l=>l.dispatch_blockers.length===0).length} · Not dispatch-ready: {landscapers.filter(l=>l.dispatch_blockers.length>0).length} · Approved: {landscapers.filter(l=>l.approved).length}</CardContent></Card>
       {/* Landscaper cards — stacked vertically */}
       <div className="grid gap-3 sm:gap-4">
         {landscapers.map((landscaper) => (
+          <div key={landscaper.id} className="space-y-1">
           <LandscaperApprovalToggle
-            key={landscaper.id}
             landscaper={{
               id: landscaper.id,
               first_name: landscaper.first_name,
@@ -290,6 +294,10 @@ export function LandscaperApprovalPanel() {
             }}
             onApprovalChange={handleApprovalChange}
           />
+          <p className={landscaper.dispatch_blockers.length===0 ? 'text-xs text-emerald-300 px-1' : 'text-xs text-amber-300 px-1'}>
+            {landscaper.dispatch_blockers.length===0 ? 'Dispatch-ready' : `Not dispatch-ready: ${landscaper.dispatch_blockers.join(', ')}`}
+          </p>
+          </div>
         ))}
 
         {landscapers.length === 0 && (
