@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {supabase} from '@/lib/supabase';import {buildWorkflowExceptions,WorkflowJob} from '@/lib/workflow';
 import {Card,CardContent} from '@/components/ui/card';import {Badge} from '@/components/ui/badge';import {Button} from '@/components/ui/button';
-const COLS='id,status,payment_status,client_paid,payout_status,payout_amount,is_test_data,created_at,priced_at,scheduled_date,assigned_to,landscaper_id,completed_at,before_photo_url,after_photo_url,customer_name,client_email,recurring_series_id';
+const COLS='id,status,payment_status,client_paid,payout_status,payout_amount,is_test_data,created_at,priced_at,scheduled_date,assigned_to,landscaper_id,completed_at,before_photo_url,after_photo_url,customer_name,client_email,recurring_series_id,payout_frozen';
 const NEW=',quote_expires_at,quote_expired_at,client_contacted_at,arrival_window_start,review_due_at';
 export function WorkflowExceptionsPanel(){const[jobs,setJobs]=useState<WorkflowJob[]>([]);const[photos,setPhotos]=useState<Record<string,{before:number;after:number}>>({});const[err,setErr]=useState('');const[loading,setLoading]=useState(true);
 const load=async()=>{setLoading(true);let r=await supabase.from('jobs').select(COLS+NEW).neq('status','cancelled').order('created_at',{ascending:false}).limit(500);
