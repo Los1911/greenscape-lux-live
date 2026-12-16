@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { RefreshCw, AlertTriangle, Clock3, CalendarClock, ClipboardList } from 'lucide-react';
 import { AdminProspectTracker } from '@/components/admin/AdminProspectTracker';
+import { verifiedPayingClientCount } from '@/lib/dispatchReadiness';
 
 type QuoteRequest = {
   id: string;
@@ -36,6 +37,7 @@ type Job = {
   client_email: string | null;
   price: number | null;
   admin_price: number | null;
+  refund_id: string | null;
 };
 
 const terminalStatuses = new Set(['completed', 'cancelled', 'rejected', 'archived']);
@@ -67,7 +69,7 @@ export function AdminClientGrowthPanel() {
         .in('status', ['pending', 'contacted'])
         .order('created_at', { ascending: true }),
       supabase.from('jobs')
-        .select('id, display_id, customer_name, service_name, service_type, status, created_at, updated_at, preferred_date, scheduled_date, quote_request_id, is_stale, hidden_from_dashboard, is_archived, is_test_data, payment_status, client_user_id, user_id, client_email, price, admin_price')
+        .select('id, display_id, customer_name, service_name, service_type, status, created_at, updated_at, preferred_date, scheduled_date, quote_request_id, is_stale, hidden_from_dashboard, is_archived, is_test_data, payment_status, client_user_id, user_id, client_email, price, admin_price, refund_id')
         .order('created_at', { ascending: true }),
       supabase.from('client_prospects').select('lead_source, stage'),
     ]);
@@ -93,13 +95,25 @@ export function AdminClientGrowthPanel() {
     () => jobs.filter((job) => !terminalStatuses.has((job.status || '').toLowerCase())),
     [jobs]
   );
-  const overdueCount = openJobs.filter((job) => {
-    const date = job.scheduled_date || job.preferred_date;
-    return Boolean(date && new Date(date) < today());
-  }).length;
-  const hiddenCount = openJobs.filter((job) => job.is_stale || job.hidden_from_dashboard || job.is_archived).length;
   const paidJobs = jobs.filter((j) => j.payment_status === 'paid');
-  const verifiedPayingClients = new Set(paidJobs.map((j) => j.client_user_id || j.user_id || (j.client_email || '').toLowerCase()).filter(Boolean)).size;
+  const overdueCount = openJobs.filter((job) => Boolean(job.scheduled_date && new Date(job.scheduled_date) < today())).length;
+  const needsSchedulingCount = openJobs.filter((job) => !job.scheduled_date && job.preferred_date && new Date(job.preferred_date) < today()).length;
+  const paidIdentities = new Set(paidJobs.map((j) => j.client_user_id || j.user_id || (j.client_email || '').toLowerCase()).filter(Boolean)).size;
+  const clientRecords = (() => {
+    const map = new Map<string, {key:string; name:string; email:string; jobs:number; paid:number; completedPaid:number; last:string}>();
+    for (const j of jobs) {
+      const key = (j.client_email || '').toLowerCase() || j.client_user_id || j.user_id || (j.customer_name || '').toLowerCase();
+      if (!key) continue;
+      const r = map.get(key) || {key, name: j.customer_name || 'Client', email: j.client_email || '', jobs:0, paid:0, completedPaid:0, last:''};
+      r.jobs++; if (j.payment_status==='paid') r.paid++;
+      if (j.payment_status==='paid' && ['completed','approved'].includes((j.status||'').toLowerCase()) && !j.refund_id) r.completedPaid++;
+      if ((j.created_at||'') > r.last) r.last = j.created_at;
+      map.set(key, r);
+    }
+    return [...map.values()].sort((a,b)=>b.completedPaid-a.completedPaid || b.paid-a.paid || b.jobs-a.jobs).slice(0,20);
+  })();
+  const hiddenCount = openJobs.filter((job) => job.is_stale || job.hidden_from_dashboard || job.is_archived).length;
+  const verifiedPayingClients = verifiedPayingClientCount(jobs);
   const pricedJobs = jobs.filter((j) => Number(j.admin_price || j.price || 0) > 0);
   const quoteToPaid = pricedJobs.length ? Math.round((paidJobs.length / pricedJobs.length) * 100) : 0;
 
@@ -124,7 +138,7 @@ export function AdminClientGrowthPanel() {
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/30 p-4 sm:col-span-2">
           <p className="text-sm text-emerald-200">March 20, 2027 target</p>
           <p className="mt-1 text-3xl font-bold text-white">{verifiedPayingClients} / 100 <span className="text-base font-medium text-gray-400">verified paying clients</span></p>
-          <p className="mt-2 text-xs text-gray-400">Distinct clients with a paid, non-test job. Pace: 2 Dec 21 · 5 Dec 28 · 15 Jan 15 · 40 Feb 1 · 70 Mar 1 · 100 Mar 20.</p>
+          <p className="mt-2 text-xs text-gray-400">Distinct non-test clients with a paid and completed or approved job, not cancelled or refunded. Paid identities needing reconciliation: {paidIdentities} paid, {verifiedPayingClients} verified completed. Unverified paid jobs do not count toward 100. Pace: 2 Dec 21 · 5 Dec 28 · 15 Jan 15 · 40 Feb 1 · 70 Mar 1 · 100 Mar 20.</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4">
           <p className="text-sm text-gray-400">Open inquiries</p>
@@ -134,7 +148,7 @@ export function AdminClientGrowthPanel() {
         <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4">
           <p className="text-sm text-gray-400">Open jobs needing attention</p>
           <p className="mt-1 text-3xl font-bold text-white">{openJobs.length}</p>
-          <p className="text-xs text-gray-500">{overdueCount} past target date · {hiddenCount} stale or hidden</p>
+          <p className="text-xs text-gray-500">{overdueCount} past confirmed service date · {needsSchedulingCount} needs scheduling (preferred date passed, no confirmed date) · {hiddenCount} stale or hidden</p>
         </div>
       </div>
 
@@ -142,6 +156,16 @@ export function AdminClientGrowthPanel() {
         <div className={rowClass}><p className="text-sm text-gray-400">Priced jobs</p><p className="mt-1 text-3xl font-bold text-white">{pricedJobs.length}</p><p className="text-xs text-gray-500">Quote-to-paid proxy: {quoteToPaid}%</p></div>
         <div className={rowClass}><p className="text-sm text-gray-400">Paid jobs</p><p className="mt-1 text-3xl font-bold text-white">{paidJobs.length}</p><p className="text-xs text-gray-500">Test jobs excluded</p></div>
         <div className={rowClass}><p className="text-sm text-gray-400">Lead sources tracked</p><p className="mt-2 text-sm text-gray-300">{sourceCounts.length ? sourceCounts.map(([s,n]) => `${s}: ${n}`).join(' · ') : 'No prospect sources recorded yet'}</p><p className="text-xs text-gray-500">Record source on every prospect</p></div>
+      </div>
+      <div className={rowClass}>
+        <h3 className="font-semibold text-white">Unified client records</h3>
+        <p className="text-xs text-gray-500">One record per client identity across job history. Verified only after paid completion.</p>
+        <div className="mt-2 space-y-1">
+          {clientRecords.map((r) => (
+            <p key={r.key} className="text-sm text-gray-300">{r.name}{r.email ? ` · ${r.email}` : ''} · {r.jobs} jobs · {r.paid} paid · {r.completedPaid > 0 ? 'verified paying client' : 'not verified yet'}</p>
+          ))}
+          {clientRecords.length===0 && <p className="text-sm text-gray-500">No client job history yet.</p>}
+        </div>
       </div>
       <AdminProspectTracker />
 
