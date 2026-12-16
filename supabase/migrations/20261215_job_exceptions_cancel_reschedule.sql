@@ -124,7 +124,7 @@ BEGIN
  ELSIF p_action = 'approve_reschedule' THEN
    IF p_new_date IS NULL THEN RAISE EXCEPTION 'New date required'; END IF;
    UPDATE public.jobs SET status='scheduled', scheduled_date=p_new_date,
-     arrival_window_start=p_new_date, payout_frozen=false, payout_freeze_reason=NULL, payout_frozen_at=NULL
+     payout_frozen=false, payout_freeze_reason=NULL, payout_frozen_at=NULL
    WHERE id=v_ex.job_id;
    v_status := 'approved_reschedule';
  ELSIF p_action IN ('cancel_refund','cancel_credit') THEN
