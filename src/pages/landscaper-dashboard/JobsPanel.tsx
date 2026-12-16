@@ -1872,9 +1872,11 @@ function JobActionsPanel({ jobId, jobStatus, startedAt, job }: { jobId: string; 
 
   // Unable to Complete state
   const [unableToCompleteForm, setUnableToCompleteForm] = useState({
+    request_type: 'blocked',
     reason: '',
     explanation: '',
     reschedule_date: '',
+    reschedule_date_2: '',
   });
   const [blockedPhotoFile, setBlockedPhotoFile] = useState<File | null>(null);
   const [blockedPhotoPreview, setBlockedPhotoPreview] = useState<string | null>(null);
@@ -2355,9 +2357,11 @@ function JobActionsPanel({ jobId, jobStatus, startedAt, job }: { jobId: string; 
 
   const resetUnableToCompleteForm = () => {
     setUnableToCompleteForm({
+      request_type: 'blocked',
       reason: '',
       explanation: '',
       reschedule_date: '',
+      reschedule_date_2: '',
     });
     clearBlockedPhoto();
   };
@@ -2441,24 +2445,19 @@ function JobActionsPanel({ jobId, jobStatus, startedAt, job }: { jobId: string; 
         }
       }
 
-      // Update job status to blocked (valid enum value)
-      const { error: updateError } = await supabase
-        .from('jobs')
-        .update({
-          status: 'blocked',
-        })
-        .eq('id', jobId);
-
-      if (updateError) {
-        console.error('[JobActionsPanel] Job status update error:', updateError);
-        throw new Error('Failed to update job status: ' + (updateError.message || 'Unknown error'));
-      }
-
-      // job_blocked_reviews feature disabled — table not present
-
-
-      // job_blocked_reviews feature disabled — table not present
-
+      // Persist exception via RPC: reason/photo/windows saved, job blocked,
+      // payout frozen, admin alerted, neutral client options message sent.
+      const proposedWindows = [unableToCompleteForm.reschedule_date, unableToCompleteForm.reschedule_date_2]
+        .filter(Boolean).map((d) => ({ date: d }));
+      const { error: rpcError } = await supabase.rpc('gsl_request_job_exception', {
+        p_job_id: jobId,
+        p_request_type: unableToCompleteForm.request_type,
+        p_reason_code: unableToCompleteForm.reason,
+        p_explanation: unableToCompleteForm.explanation.trim(),
+        p_photo_url: photoUrl,
+        p_proposed_windows: proposedWindows,
+      });
+      if (rpcError) throw new Error(rpcError.message || 'Exception request failed');
 
       toast({
         title: "Job paused for review",
@@ -2850,6 +2849,17 @@ function JobActionsPanel({ jobId, jobStatus, startedAt, job }: { jobId: string; 
           </div>
         </div>
 
+        <div>
+          <label className="block text-xs text-gray-400 mb-1">Request type *</label>
+          <select value={unableToCompleteForm.request_type}
+            onChange={(e) => setUnableToCompleteForm(prev => ({ ...prev, request_type: e.target.value }))}
+            className="w-full px-3 py-2 rounded-lg bg-black/40 border border-red-500/30 text-sm text-white">
+            <option value="blocked">Blocked / unable to complete</option>
+            <option value="reschedule">Request reschedule</option>
+            <option value="cancel">Request cancel (admin decides)</option>
+          </select>
+          <p className="text-xs text-gray-500 mt-1">Admin decides first. Do not cancel directly with the client.</p>
+        </div>
         {/* Reason dropdown */}
         <div>
           <label className="block text-xs text-gray-400 mb-1">Reason *</label>
@@ -2940,7 +2950,11 @@ function JobActionsPanel({ jobId, jobStatus, startedAt, job }: { jobId: string; 
             min={new Date().toISOString().split('T')[0]}
             className="w-full px-3 py-2 rounded-lg bg-black/40 border border-red-500/30 text-sm text-white focus:outline-none focus:border-red-500/60"
           />
-          <p className="text-xs text-gray-500 mt-1">This is a non-binding request. Admin will confirm.</p>
+          <input type="date" value={unableToCompleteForm.reschedule_date_2}
+            onChange={(e) => setUnableToCompleteForm(prev => ({ ...prev, reschedule_date_2: e.target.value }))}
+            min={new Date().toISOString().split('T')[0]}
+            className="w-full mt-2 px-3 py-2 rounded-lg bg-black/40 border border-red-500/30 text-sm text-white" />
+          <p className="text-xs text-gray-500 mt-1">Propose up to two windows. Non-binding, admin will confirm.</p>
         </div>
 
         {/* Info box */}
