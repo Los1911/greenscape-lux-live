@@ -214,7 +214,8 @@ async function fireSMS(to, message, eventType, jobId, uid) {
 
 function isJobDead(job) {
   return job.is_archived === true || job.is_stale === true || job.hidden_from_dashboard === true
-    || !!job.cancelled_at || !!job.completed_at || !!job.quote_expired_at || job.is_test_data === true;
+    || !!job.cancelled_at || !!job.completed_at || !!job.quote_expired_at || job.is_test_data === true
+    || /^TEST\b/i.test(job.customer_name || '');
 }
 
 const JOB_COLUMNS = 'id, display_id, status, service_name, service_type, selected_services, price, admin_price, '
