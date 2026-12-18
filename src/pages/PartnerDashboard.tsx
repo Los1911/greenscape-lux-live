@@ -1,4 +1,5 @@
 import React from 'react';
+import PartnerAIAssistantPanel from '@/components/partner/PartnerAIAssistantPanel';
 import SiteChrome from '@/components/SiteChrome';
 
 const stages = [
@@ -26,6 +27,7 @@ export default function PartnerDashboard(){
    <h2 className="text-2xl font-bold text-white mb-5">How partner jobs move</h2>
    <div className="space-y-4">{stages.map(([t,d],i)=>(<div key={t} className="flex gap-4"><div className="h-9 w-9 shrink-0 rounded-full bg-green-500 text-slate-950 font-bold flex items-center justify-center">{i+1}</div><div><p className="text-white font-semibold">{t}</p><p className="text-slate-400 text-sm">{d}</p></div></div>))}</div>
   </div>
+  <PartnerAIAssistantPanel/>
   <div className="text-center bg-slate-900/60 border border-slate-800 rounded-2xl p-8">
    <h2 className="text-2xl font-bold text-white mb-3">Ready to start with one property?</h2>
    <p className="text-slate-300 mb-5">Send the first property and timeline. We review scope and reply with next steps before approval.</p>
@@ -34,3 +36,4 @@ export default function PartnerDashboard(){
   </div>
  </div></div></SiteChrome>);
 }
+
