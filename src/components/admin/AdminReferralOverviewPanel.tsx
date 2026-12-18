@@ -67,7 +67,7 @@ export function AdminReferralOverviewPanel() {
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-gray-400">
             Program-wide GreenScape Rewards V1 tracking: 500 points worth $5 after $100 in
-            completed, paid net service charges, plus $3 off the new client’s second completed
+            completed, paid net service charges, plus 300 points worth $3 in service credit toward the new client’s second completed
             service.
           </p>
         </div>
