@@ -5,8 +5,8 @@ import { Gift, Users, BadgeDollarSign } from 'lucide-react';
 const cards = [
   {
     icon: Gift,
-    title: 'New here?',
-    body: 'Get $3 off your second completed service after your first qualifying service is completed and paid.',
+    title: 'Start with 300 points',
+    body: 'New clients earn 300 points, worth $3 in GreenScape service credit toward your second completed service after your first qualifying service is completed and paid.',
   },
   {
     icon: Users,
