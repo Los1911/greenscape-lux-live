@@ -78,8 +78,9 @@ export function RewardsPanel() {
             Earn {REFERRAL_TERMS.referrerPoints} points, worth{' '}
             {formatCents(REFERRAL_TERMS.referrerCreditCents)} in service credit, after a referred
             client reaches {formatCents(REFERRAL_TERMS.qualifyingSpendCents)} in completed, paid
-            net service charges. They unlock {formatCents(REFERRAL_TERMS.newClientSecondServiceCents)}{' '}
-            off their second completed service after the first is paid.
+            net service charges. They unlock {REFERRAL_TERMS.newClientPoints} points, worth{' '}
+            {formatCents(REFERRAL_TERMS.newClientSecondServiceCents)} in service credit toward
+            their second completed service after the first is paid.
           </p>
         </div>
         <button
@@ -190,7 +191,7 @@ export function RewardsPanel() {
                 {summary.offers.map((offer) => (
                   <div key={offer.id} className="rounded-lg border border-emerald-500/20 bg-emerald-950/20 p-3">
                     <p className="text-sm font-medium text-emerald-100">
-                      {formatCents(offer.amount_cents)} off your second completed service
+                      {offer.amount_cents} points, worth {formatCents(offer.amount_cents)} in service credit toward your second completed service
                     </p>
                     <p className="mt-1 text-xs text-gray-400">
                       Status: {statusLabel(offer.status)}

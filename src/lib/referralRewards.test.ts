@@ -14,6 +14,7 @@ describe('referralRewards V1 terms', () => {
       referrerPoints: 500,
       referrerCreditCents: 500,
       qualifyingSpendCents: 10000,
+      newClientPoints: 300,
       newClientSecondServiceCents: 300,
       redemptionCapPercent: 10,
       creditExpiryMonths: 12,
