@@ -6,7 +6,7 @@ const cards = [
   {
     icon: Gift,
     title: 'Start with 300 points',
-    body: 'New clients earn 300 points, worth $3 in GreenScape service credit toward your second completed service after your first qualifying service is completed and paid.',
+    body: 'Create your free client account and we save 300 points to your Rewards tab, no referral code needed. They are worth $3 in GreenScape service credit toward your second completed service after your first qualifying service is completed and paid.',
   },
   {
     icon: Users,
