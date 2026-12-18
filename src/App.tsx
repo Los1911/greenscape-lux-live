@@ -30,6 +30,8 @@ import RefundPolicy from './pages/RefundPolicy';
 import VendorAgreement from './pages/VendorAgreement';
 import SmsConsent from './pages/SmsConsent';
 import GreenscapeWeekly from './pages/GreenscapeWeekly';
+import Partners from './pages/Partners';
+import PartnerDashboard from './pages/PartnerDashboard';
 
 // =============================================================================
 // QUOTES
@@ -158,6 +160,9 @@ const App: React.FC = () => {
             <Route path="/sms-consent" element={<SmsConsent />} />
             <Route path="/greenscape-weekly" element={<GreenscapeWeekly />} />
             <Route path="/landscaper-weekly" element={<Navigate to="/greenscape-weekly" replace />} />
+            <Route path="/partners" element={<Partners />} />
+            <Route path="/realtors-property-managers" element={<Navigate to="/partners" replace />} />
+            <Route path="/partner-dashboard" element={<PartnerDashboard />} />
 
             {/* ROLE REDIRECT */}
             <Route path="/get-started" element={<RoleRouter />} />
