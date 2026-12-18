@@ -6,6 +6,7 @@ import { waitForSupabaseSession } from '@/lib/supabaseHydration'
 import { useAuth } from '@/contexts/AuthContext'
 
 import { AdminMobileAccordion } from '@/components/admin/layout/AdminMobileAccordion'
+import { AdminReviewQueue } from '@/components/admin/AdminReviewQueue'
 
 import {
   Activity,
@@ -311,6 +312,7 @@ export default function AdminOperations() {
         </div>
       </section>
 
+      <AdminReviewQueue />
     </div>
   )
 }
