@@ -5,13 +5,13 @@ import { Card, CardContent } from '@/components/ui/card';
 const steps = [
   { number: 1, title: 'Request a Quote', dTitle: 'Tell Us What You Need', text: 'Tell us about your property and the services you need.', dText: 'Share your property details and the services you are looking for.' },
   { number: 2, title: 'Professional Review', dTitle: 'Review Your Estimate', text: 'We review your property and prepare a tailored estimate.', dText: 'We review your request and send a clear, tailored estimate.' },
-  { number: 3, title: 'Service & Payment', dTitle: 'Get It Done', text: 'Approve your estimate, get matched with a vetted professional, and pay securely.', dText: 'Approve the estimate and a vetted local professional handles the work.' },
+  { number: 3, title: 'Service & Payment', dTitle: 'Get It Done', text: 'Approve your estimate, prepay securely, and a local operator handles the work with proof photos.', dText: 'Approve the estimate, prepay securely, and a local operator handles the work with proof photos.' },
 ];
 const why = [
-  { title: 'Vetted Local Professionals', text: 'Trusted local landscapers, matched to your property and needs.' },
+  { title: 'Local Operators', text: 'Charlotte area operators matched to your property, scope, and service area.' },
   { title: 'Clear, Upfront Pricing', text: 'Know what you are paying for before work begins.' },
-  { title: 'Reliable Scheduling', text: 'Clear communication and dependable service windows.' },
-  { title: 'Quality Guarantee', text: 'Work reviewed for quality, with support if something is not right.' },
+  { title: 'Clear Scheduling Updates', text: 'We coordinate scheduling and keep you updated before work begins.' },
+  { title: 'Proof Photos and Support', text: 'Before and after photos on completed work, with support if something is not right.' },
 ];
 const services = ['Lawn Mowing & Maintenance','Mulch Installation','Hedge & Shrub Trimming','Leaf Removal & Yard Cleanup','Aeration & Overseeding','Seasonal Services'];
 
@@ -19,7 +19,7 @@ const LuxuryServices: React.FC = () => {
   const navigate = useNavigate();
   const cta = (
     <button onClick={() => navigate('/get-quote')} className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold px-8 py-3 rounded-full text-lg">
-      Request My Estimate
+      Send Photos for My Quote
     </button>
   );
   return (
@@ -71,6 +71,7 @@ const LuxuryServices: React.FC = () => {
           {cta}
         </div>
       </div>
+    <footer className="text-center pt-4 pb-8"><a href="mailto:support@greenscapelux.com?subject=Report%20an%20issue" className="text-sm text-gray-400 hover:text-emerald-400 underline underline-offset-4">Report an issue</a></footer>
     </section>
   );
 };
