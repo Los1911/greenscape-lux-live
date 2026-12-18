@@ -29,6 +29,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import RefundPolicy from './pages/RefundPolicy';
 import VendorAgreement from './pages/VendorAgreement';
 import SmsConsent from './pages/SmsConsent';
+import LandscaperWeekly from './pages/LandscaperWeekly';
 
 // =============================================================================
 // QUOTES
@@ -155,6 +156,7 @@ const App: React.FC = () => {
             <Route path="/refund" element={<RefundPolicy />} />
             <Route path="/vendor-agreement" element={<VendorAgreement />} />
             <Route path="/sms-consent" element={<SmsConsent />} />
+            <Route path="/landscaper-weekly" element={<LandscaperWeekly />} />
 
             {/* ROLE REDIRECT */}
             <Route path="/get-started" element={<RoleRouter />} />
