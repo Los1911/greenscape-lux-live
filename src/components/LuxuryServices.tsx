@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
+import { LandingReviews } from '@/components/LandingReviews';
 
 const steps = [
   { number: 1, title: 'Request a Quote', dTitle: 'Tell Us What You Need', text: 'Tell us about your property and the services you need.', dText: 'Share your property details and the services you are looking for.' },
@@ -61,6 +62,7 @@ const LuxuryServices: React.FC = () => {
             {services.map(s => <li key={s} className="text-gray-200 bg-gray-900/60 ring-1 ring-emerald-500/20 rounded-xl px-4 py-3"><span className="text-emerald-400 mr-2">•</span>{s}</li>)}
           </ul>
         </div>
+        <LandingReviews />
         <div className="text-center space-y-3">
           <h2 className="text-2xl md:text-4xl font-bold text-white"><span className="md:hidden">Now Serving Charlotte, NC</span><span className="hidden md:inline">Now serving Charlotte and surrounding areas</span></h2>
           <p className="text-gray-300 md:hidden">Expanding soon to additional markets.</p>
