@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Gift, Users, BadgeDollarSign } from 'lucide-react';
+import { Gift, Users, Sparkles } from 'lucide-react';
 
 const cards = [
   {
     icon: Gift,
     title: 'Start with 300 points',
-    body: 'Worth $3 toward your second service. No referral code needed.',
+    body: 'Use them toward your second service. No referral code needed.',
   },
   {
     icon: Users,
@@ -14,9 +14,9 @@ const cards = [
     body: 'Share your code. Your neighbor starts with 300 points too.',
   },
   {
-    icon: BadgeDollarSign,
+    icon: Sparkles,
     title: 'Earn 500 points',
-    body: 'Worth $5 after your neighbor completes $100 in paid services.',
+    body: 'Earn them after your neighbor becomes a paying client.',
   },
 ];
 
