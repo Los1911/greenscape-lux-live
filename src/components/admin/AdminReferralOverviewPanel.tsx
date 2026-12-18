@@ -45,6 +45,8 @@ export function AdminReferralOverviewPanel() {
   const cards = overview
     ? [
         ['Total referrals', String(overview.total_referrals)],
+        ['First-timer 300pt offers', String(overview.first_timer_offers ?? 0)],
+        ['First-timer eligible', String(overview.first_timer_eligible ?? 0)],
         ['Pending threshold', String(overview.pending_referrals)],
         ['Qualified', String(overview.qualified_referrals)],
         ['Rewarded', String(overview.rewarded_referrals)],
