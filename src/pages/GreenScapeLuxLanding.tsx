@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import AnimatedBackground from '@/components/AnimatedBackground';
 import Hero from '@/components/Hero';
 import LuxuryServices from '@/components/LuxuryServices';
+import RewardsExplainer from '@/components/RewardsExplainer';
 // import { PortfolioGallery } from '@/components/portfolio/PortfolioGallery';
 import Footer from '@/components/Footer';
 import { 
@@ -83,6 +84,7 @@ const GreenScapeLuxLanding: React.FC = () => {
         <section className="mb-4">
           <LuxuryServices />
         </section>
+        <RewardsExplainer />
         {/* <section className="mb-4">
           <PortfolioGallery />
         </section> */}
