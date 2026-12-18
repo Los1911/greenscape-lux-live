@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   capturePendingReferralCode,
+  claimFirstTimerOffer,
   claimPendingReferralAttribution,
   readPendingReferralCode,
 } from '@/lib/referralRewards';
@@ -11,11 +12,14 @@ import {
  * Captures ?ref= as soon as it appears and claims it once a client session
  * exists. This covers email/password signup, email confirmation followed by
  * login, and OAuth returning to the app with the code still in local storage.
+ * Also saves the 300 point first-timer offer for every new client session,
+ * referred or not, before their first qualifying service.
  */
 export function ReferralAttributionClaimer() {
   const location = useLocation();
   const { user, role, roleResolved } = useAuth();
   const attemptedForRef = useRef<string | null>(null);
+  const attemptedFirstTimerForRef = useRef<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -24,6 +28,15 @@ export function ReferralAttributionClaimer() {
 
   useEffect(() => {
     if (!user || !roleResolved || role !== 'client') return;
+    if (attemptedFirstTimerForRef.current !== user.id) {
+      attemptedFirstTimerForRef.current = user.id;
+      void claimFirstTimerOffer().then((result) => {
+        if (!result) {
+          // Migration may not be deployed yet; allow a later navigation retry.
+          attemptedFirstTimerForRef.current = null;
+        }
+      });
+    }
     const code =
       readPendingReferralCode() ||
       (typeof user.user_metadata?.referral_code === 'string'
