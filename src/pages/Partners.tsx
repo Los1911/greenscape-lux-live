@@ -35,6 +35,7 @@ export default function Partners() {
       <p className="text-green-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Charlotte partners</p>
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
       <p className="text-slate-300 text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care across Charlotte and surrounding areas.</p>
+      <p className="mt-4"><a className="text-green-400 underline font-semibold" href="/partner-dashboard">Preview the partner dashboard</a></p>
       <p className="text-slate-400 mt-3">Send the property, service, and timeline. We review scope first, then reply with next steps and clear pricing before approval. No work starts from this form alone.</p>
     </div>
     <div className="grid md:grid-cols-3 gap-4 mb-8 text-center">
