@@ -6,17 +6,17 @@ const cards = [
   {
     icon: Gift,
     title: 'Start with 300 points',
-    body: 'Create your free client account and we save 300 points to your Rewards tab, no referral code needed. They are worth $3 in GreenScape service credit toward your second completed service after your first qualifying service is completed and paid.',
+    body: 'Worth $3 toward your second service. No referral code needed.',
   },
   {
     icon: Users,
     title: 'Know a neighbor?',
-    body: 'Share your referral code from your Rewards tab. Your friend gets the new client offer, and we track their progress for you.',
+    body: 'Share your code. Your neighbor starts with 300 points too.',
   },
   {
     icon: BadgeDollarSign,
     title: 'Earn 500 points',
-    body: 'When your referred client reaches $100 in completed, paid net service charges, you earn 500 points, worth $5 in GreenScape service credit.',
+    body: 'Worth $5 after your neighbor completes $100 in paid services.',
   },
 ];
 
@@ -28,7 +28,7 @@ const RewardsExplainer: React.FC = () => (
         First time with GreenScape Lux?
       </h2>
       <p className="mb-10 max-w-3xl text-lg leading-relaxed text-gray-300">
-        Start with a clear quote, prepay, and get before and after proof. Then Rewards helps your second service cost less, and helps you earn credit when neighbors you refer become clients.
+        New clients start with 300 points. Refer a neighbor and earn 500 points.
       </p>
       <div className="grid gap-6 md:grid-cols-3">
         {cards.map(({ icon: Icon, title, body }) => (
@@ -48,7 +48,7 @@ const RewardsExplainer: React.FC = () => (
         </Link>
       </div>
       <p className="mt-8 text-sm leading-relaxed text-gray-400">
-        Rewards are service credit only. One reward per genuinely new client. Tax, tips, materials, pass through costs, canceled, refunded, test, and fraudulent work do not count. Credit redemption is capped at 10 percent of a service charge, cannot be stacked, and expires 12 months after issue. Full rules are in our Terms.
+        Points are service credit. Details are in our Terms.
       </p>
       <p className="mt-6 text-xl font-semibold text-white">Who in Charlotte should get their yard handled next?</p>
     </div>
