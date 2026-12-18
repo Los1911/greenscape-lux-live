@@ -66,6 +66,8 @@ export type ClientRewardsSummary = {
 
 export type AdminReferralOverview = {
   total_referrals: number;
+  first_timer_offers: number;
+  first_timer_eligible: number;
   pending_referrals: number;
   qualified_referrals: number;
   rewarded_referrals: number;
@@ -173,6 +175,21 @@ export async function claimPendingReferralAttribution(
     clearPendingReferralCode();
   }
   return result;
+}
+
+/**
+ * Saves the one-time 300 point new client offer for a genuinely new
+ * client, with or without a referral code. Idempotent server-side;
+ * existing clients with a completed paid service are blocked there.
+ */
+export async function claimFirstTimerOffer(): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase.rpc('gsl_claim_first_timer_offer');
+  if (error) {
+    // Do not block login/signup if the migration has not been deployed yet.
+    console.warn('[rewards] First-timer claim deferred:', error.message);
+    return null;
+  }
+  return (data || {}) as Record<string, unknown>;
 }
 
 export async function loadClientRewards(): Promise<ClientRewardsSummary> {
