@@ -34,6 +34,7 @@ import type { LucideIcon } from 'lucide-react';
 
 /* ─── Admin module imports ────────────────────────────────── */
 
+import AdminAIAssistantPanel from '@/components/admin/AdminAIAssistantPanel';
 import AdminRevenueSnapshot from '@/components/admin/AdminRevenueSnapshot';
 import AdminRevenueTrend from '@/components/admin/AdminRevenueTrend';
 import { LifecycleOperationsPanel } from '@/components/admin/LifecycleOperationsPanel';
@@ -88,6 +89,7 @@ const NAV_GROUPS: NavGroup[] = [
     icon: LayoutDashboard,
     items: [
       { id: 'lifecycle-ops', label: 'Operations', icon: Activity },
+      { id: 'ai-assistant', label: 'AI Assistant', icon: Zap },
       { id: 'client-growth', label: 'Client Growth', icon: Target },
       { id: 'referrals', label: 'Referral Overview', icon: Gift },
       { id: 'performance', label: 'Analytics', icon: BarChart3 },
@@ -379,6 +381,7 @@ export function AdminLayout() {
             <AdminRevenueTrend />
 
 
+            {activeSection === 'ai-assistant' && <AdminAIAssistantPanel />}
             {activeSection === 'client-growth' && <AdminClientGrowthPanel />}
             {activeSection === 'referrals' && <AdminReferralOverviewPanel />}
             {activeSection === 'lifecycle-ops' && <><JobExceptionsPanel /><WorkflowExceptionsPanel /></>}
@@ -418,3 +421,4 @@ export function AdminLayout() {
 }
 
 export default AdminLayout;
+
