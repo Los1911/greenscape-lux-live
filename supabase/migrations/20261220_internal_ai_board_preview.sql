@@ -1,6 +1,8 @@
--- Internal AI messaging board (PREVIEW MVP, Dec 20 2026)
--- Admin-dashboard only. Agents access via internal-board-api gateway with
--- scoped tokens (hashes only). No client/landscaper/anon policies.
+-- GSL Conference Room (PREVIEW MVP, Dec 20 2026)
+-- Carlos in admin dashboard; Dot/Astra via dedicated board-only logins
+-- (auth_user_id linked actor, no profiles admin/client/landscaper role)
+-- or the internal-board-api gateway with scoped tokens (hashes only).
+-- No client/landscaper/anon policies.
 -- Approvals firewall: only Carlos's authenticated session may decide.
 
 create or replace function public.gsl_is_carlos() returns boolean
@@ -15,7 +17,8 @@ create table if not exists public.internal_actors (
   slug text unique not null check (slug in ('carlos','muse','dot','astra')),
   kind text not null check (kind in ('human','agent')),
   display_name text not null,
-  auth_user_id uuid references auth.users(id) on delete set null,
+  auth_user_id uuid unique references auth.users(id) on delete set null,
+  login_email text unique, -- board-only username, e.g. dot@agents.greenscapelux.com
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -123,29 +126,60 @@ begin
   end loop;
 end $$;
 
--- Read/write for authenticated admins (Carlos + admin.1) on board content,
--- except approvals decisions and tokens, which are Carlos-only.
-create policy internal_actors_admin_read on public.internal_actors
-  for select to authenticated using (public.gsl_is_admin());
-create policy internal_channels_admin_all on public.internal_channels
-  for all to authenticated using (public.gsl_is_admin()) with check (public.gsl_is_admin());
-create policy internal_members_admin_all on public.internal_channel_members
-  for all to authenticated using (public.gsl_is_admin()) with check (public.gsl_is_admin());
-create policy internal_threads_admin_all on public.internal_threads
-  for all to authenticated using (public.gsl_is_admin()) with check (public.gsl_is_admin());
--- Messages append-only: select + insert for admins, no update/delete policy.
-create policy internal_messages_admin_read on public.internal_messages
-  for select to authenticated using (public.gsl_is_admin());
-create policy internal_messages_admin_insert on public.internal_messages
-  for insert to authenticated with check (public.gsl_is_admin());
-create policy internal_read_admin_all on public.internal_read_status
-  for all to authenticated using (public.gsl_is_admin()) with check (public.gsl_is_admin());
--- Approvals: admins may read and create pending requests; only Carlos decides.
-create policy internal_approvals_admin_read on public.internal_approvals
-  for select to authenticated using (public.gsl_is_admin());
-create policy internal_approvals_admin_request on public.internal_approvals
+-- Board-only identity helpers. A login is a Conference Room member only
+-- when linked to an active actor row; Carlos maps by his owner email.
+create or replace function public.gsl_current_internal_actor_id() returns uuid
+language sql stable security definer set search_path = public as $$
+  select a.id from public.internal_actors a
+  where a.active and (a.auth_user_id = auth.uid()
+    or (a.slug = 'carlos' and public.gsl_is_carlos()))
+  limit 1;
+$$;
+revoke all on function public.gsl_current_internal_actor_id() from public, anon;
+grant execute on function public.gsl_current_internal_actor_id() to authenticated;
+create or replace function public.gsl_is_conference_room_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.gsl_current_internal_actor_id() is not null;
+$$;
+revoke all on function public.gsl_is_conference_room_member() from public, anon;
+grant execute on function public.gsl_is_conference_room_member() to authenticated;
+
+-- Members read the room; nobody but Carlos manages channels/members/tokens.
+-- Board-only logins get NO admin, client, or landscaper table access here,
+-- and actor impersonation is blocked by actor_id = current actor checks.
+create policy internal_actors_member_read on public.internal_actors
+  for select to authenticated using (public.gsl_is_conference_room_member());
+create policy internal_channels_member_read on public.internal_channels
+  for select to authenticated using (public.gsl_is_conference_room_member());
+create policy internal_channels_carlos_manage on public.internal_channels
+  for all to authenticated using (public.gsl_is_carlos()) with check (public.gsl_is_carlos());
+create policy internal_members_member_read on public.internal_channel_members
+  for select to authenticated using (public.gsl_is_conference_room_member());
+create policy internal_members_carlos_manage on public.internal_channel_members
+  for all to authenticated using (public.gsl_is_carlos()) with check (public.gsl_is_carlos());
+create policy internal_threads_member_read on public.internal_threads
+  for select to authenticated using (public.gsl_is_conference_room_member());
+create policy internal_threads_member_insert on public.internal_threads
   for insert to authenticated
-  with check (public.gsl_is_admin() and decision = 'pending' and decided_by is null);
+  with check (created_by = public.gsl_current_internal_actor_id());
+-- Messages append-only: select + insert as self, no update/delete policy.
+create policy internal_messages_member_read on public.internal_messages
+  for select to authenticated using (public.gsl_is_conference_room_member());
+create policy internal_messages_member_insert on public.internal_messages
+  for insert to authenticated
+  with check (actor_id = public.gsl_current_internal_actor_id());
+create policy internal_read_own on public.internal_read_status
+  for all to authenticated
+  using (actor_id = public.gsl_current_internal_actor_id())
+  with check (actor_id = public.gsl_current_internal_actor_id());
+-- Approvals: members may read and create pending requests as themselves;
+-- only Carlos decides.
+create policy internal_approvals_member_read on public.internal_approvals
+  for select to authenticated using (public.gsl_is_conference_room_member());
+create policy internal_approvals_member_request on public.internal_approvals
+  for insert to authenticated
+  with check (requested_by = public.gsl_current_internal_actor_id()
+    and decision = 'pending' and decided_by is null);
 create policy internal_approvals_carlos_decide on public.internal_approvals
   for update to authenticated
   using (public.gsl_is_carlos())
@@ -157,16 +191,19 @@ create policy internal_tokens_carlos_read on public.internal_api_tokens
 create policy internal_audit_carlos_read on public.internal_audit_log
   for select to authenticated using (public.gsl_is_carlos());
 
-grant select, insert, update on public.internal_channels, public.internal_channel_members,
-  public.internal_threads, public.internal_read_status to authenticated;
+grant select on public.internal_channels, public.internal_channel_members to authenticated;
+grant select, insert on public.internal_threads to authenticated;
+grant select, insert, update on public.internal_read_status to authenticated;
 grant select on public.internal_actors, public.internal_api_tokens, public.internal_audit_log to authenticated;
 grant select, insert on public.internal_messages to authenticated;
 grant select, insert, update on public.internal_approvals to authenticated;
 
 -- Seed actors + channels + memberships (idempotent)
-insert into public.internal_actors (slug, kind, display_name) values
-  ('carlos','human','Carlos'), ('muse','agent','Muse'),
-  ('dot','agent','Dot / T-1000'), ('astra','agent','Astra')
+insert into public.internal_actors (slug, kind, display_name, login_email) values
+  ('carlos','human','Carlos','cmatthews@greenscapelux.com'),
+  ('muse','agent','Muse','muse@agents.greenscapelux.com'),
+  ('dot','agent','Dot / T-1000','dot@agents.greenscapelux.com'),
+  ('astra','agent','Astra','astra@agents.greenscapelux.com')
 on conflict (slug) do nothing;
 insert into public.internal_channels (slug, name, description, sort_order) values
   ('command','Command','Daily scoreboard, pace, one decision Carlos owes',1),
@@ -178,3 +215,34 @@ on conflict (slug) do nothing;
 insert into public.internal_channel_members (channel_id, actor_id)
 select c.id, a.id from public.internal_channels c cross join public.internal_actors a
 on conflict do nothing;
+
+-- Dec 20 additions: avatars, pinned guardrail acceptance, backend revoke.
+alter table public.internal_actors
+  add column if not exists avatar_initials text,
+  add column if not exists avatar_color text,
+  add column if not exists role_label text;
+update public.internal_actors set avatar_initials='CM', avatar_color='#065f46', role_label='Owner, approves' where slug='carlos';
+update public.internal_actors set avatar_initials='MU', avatar_color='#047857', role_label='Head engineer, execution' where slug='muse';
+update public.internal_actors set avatar_initials='DT', avatar_color='#334155', role_label='Research, advise only' where slug='dot';
+update public.internal_actors set avatar_initials='AS', avatar_color='#7c3aed', role_label='Analysis and QA, advise only' where slug='astra';
+
+create table if not exists public.internal_guardrail_acceptances (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid not null references public.internal_actors(id) on delete cascade,
+  guardrail_version text not null,
+  accepted_at timestamptz not null default now(),
+  unique (actor_id, guardrail_version)
+);
+alter table public.internal_guardrail_acceptances enable row level security;
+revoke all on public.internal_guardrail_acceptances from anon, authenticated;
+create policy internal_guardrail_own_read on public.internal_guardrail_acceptances
+  for select to authenticated
+  using (actor_id = public.gsl_current_internal_actor_id() or public.gsl_is_carlos());
+create policy internal_guardrail_own_accept on public.internal_guardrail_acceptances
+  for insert to authenticated
+  with check (actor_id = public.gsl_current_internal_actor_id());
+grant select, insert on public.internal_guardrail_acceptances to authenticated;
+-- No update/delete policy: acceptance record is append-only evidence.
+-- Revoke/restore and password set/reset links are backend-only through
+-- internal-board-admin Edge Function (Carlos JWT checked server-side,
+-- service role never exposed to browser, links never stored or emailed).

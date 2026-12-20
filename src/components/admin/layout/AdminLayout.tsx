@@ -89,7 +89,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Command',
     icon: MessagesSquare,
     items: [
-      { id: 'internal-board', label: 'Internal Board', icon: MessagesSquare },
+      { id: 'conference-room', label: 'GSL Conference Room', icon: MessagesSquare },
     ],
   },
   {
@@ -416,7 +416,7 @@ export function AdminLayout() {
             {activeSection === 'environment' && <EnvironmentVariablesDashboard />}
             {activeSection === 'health' && <SystemHealthMonitor />}
             {activeSection === 'test-users' && <TestUserManager />}
-            {activeSection === 'internal-board' && <InternalBoardPanel />}
+            {activeSection === 'conference-room' && <InternalBoardPanel />}
           </div>
         </main>
 

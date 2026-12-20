@@ -9,7 +9,8 @@ import {
 
 interface SimpleProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'client' | 'landscaper' | 'admin';
+  requiredRole?: 'client' | 'landscaper' | 'admin' | 'conference_room';
+  allowedRoles?: Array<'client' | 'landscaper' | 'admin' | 'conference_room'>;
 }
 
 /**
@@ -24,10 +25,12 @@ interface SimpleProtectedRouteProps {
  * NOTE: Client onboarding is handled by OnboardingGuard which wraps ClientDashboardV2.
  * This component does NOT check onboarding status - the Guard is the sole authority.
  */
-export default function SimpleProtectedRoute({ 
-  children, 
-  requiredRole 
+export default function SimpleProtectedRoute({
+  children,
+  requiredRole,
+  allowedRoles,
 }: SimpleProtectedRouteProps) {
+  const roles = allowedRoles ?? (requiredRole ? [requiredRole] : undefined);
   const { user, role, loading, session, roleResolved } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -74,13 +77,14 @@ export default function SimpleProtectedRoute({
       user &&
       role &&
       requiredRole &&
-      role !== requiredRole &&
+      roles && !roles.includes(role as never) &&
       !hasRedirected.current &&
       !passwordResetRequired
     ) {
       hasRedirected.current = true;
       console.log(`[SimpleProtectedRoute] Role mismatch: ${role} vs ${requiredRole} — redirecting`);
-      dashboardRouter.navigateToRoleDashboard(navigate, { replace: true });
+      if (role === 'conference_room') navigate('/conference-room', { replace: true });
+      else dashboardRouter.navigateToRoleDashboard(navigate, { replace: true });
     }
   }, [loading, roleResolved, user, role, requiredRole, navigate, passwordResetRequired]);
 
@@ -98,7 +102,7 @@ export default function SimpleProtectedRoute({
 
   // No user - redirect to login
   if (!user) {
-    const loginUrl = requiredRole === 'admin' ? '/admin-login' : '/portal-login';
+    const loginUrl = roles?.includes('conference_room') ? '/conference-room-login' : requiredRole === 'admin' ? '/admin-login' : '/portal-login';
     return <Navigate to={loginUrl} replace />;
   }
 
@@ -135,16 +139,17 @@ export default function SimpleProtectedRoute({
     }
 
     // If cached role matches required role, allow through
-    if (cachedRole && requiredRole && cachedRole === requiredRole) {
+    if (cachedRole && roles && roles.includes(cachedRole as never)) {
       console.log(`[SimpleProtectedRoute] Timeout fallback — cached role "${cachedRole}" matches required "${requiredRole}", allowing`);
       return <>{children}</>;
     }
 
     // If cached role exists but doesn't match, redirect to the correct dashboard
-    if (cachedRole && requiredRole && cachedRole !== requiredRole) {
+    if (cachedRole && roles && !roles.includes(cachedRole as never)) {
       console.log(`[SimpleProtectedRoute] Timeout fallback — cached role "${cachedRole}" mismatches required "${requiredRole}", redirecting`);
       const routeMap: Record<string, string> = {
         admin: '/admin-dashboard',
+        conference_room: '/conference-room',
         landscaper: '/landscaper-dashboard',
         client: '/client-dashboard',
       };
@@ -157,7 +162,7 @@ export default function SimpleProtectedRoute({
   }
 
   // Role mismatch - show redirect message (the useEffect above will navigate)
-  if (requiredRole && role && role !== requiredRole) {
+  if (roles && role && !roles.includes(role as never)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-[#020b06] to-black">
         <div className="text-center">

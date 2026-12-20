@@ -20,6 +20,15 @@ const log = (area: string, msg: string, data?: any) => {
 };
 
 // Admin email allowlist - users with these emails get admin access
+export const CONFERENCE_ROOM_EMAILS = [
+  'dot@agents.greenscapelux.com',
+  'astra@agents.greenscapelux.com',
+  'muse@agents.greenscapelux.com',
+];
+export const isConferenceRoomOnlyUser = (user: User) =>
+  user.user_metadata?.gsl_access === 'conference_room_only' ||
+  (!!user.email && CONFERENCE_ROOM_EMAILS.includes(user.email.toLowerCase()));
+
 const ADMIN_EMAILS = [
   'admin.1@greenscapelux.com',
   'cmatthews@greenscapelux.com',
@@ -83,6 +92,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       log('ROLE', '=== AUTHORITATIVE ROLE RESOLUTION ===');
       log('ROLE', `User ID: ${user.id}, Email: ${user.email}`);
+
+      // STEP 0: Board-only agent logins never become client/landscaper/admin.
+      if (isConferenceRoomOnlyUser(user)) return 'conference_room';
 
       // STEP 1: Admin allowlist wins over every other role
       if (user.email && ADMIN_EMAILS.includes(user.email)) {
@@ -239,6 +251,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // allowlist.
           // ============================================================
           const userMetaRole = sess.user.user_metadata?.role as string || 'client';
+          // Board-only logins must not auto-create profile/client records.
+          if (isConferenceRoomOnlyUser(sess.user)) {
+            const role = 'conference_room';
+            if (mountedRef.current) {
+              setUserRole(role); setRoleResolved(true);
+              try { sessionStorage.setItem('user_role', role); } catch {}
+              setLoading(false);
+            }
+            return;
+          }
           try {
             const ensureResult = await ensureUserRecords({ 
               role: (userMetaRole === 'landscaper' || userMetaRole === 'admin')
