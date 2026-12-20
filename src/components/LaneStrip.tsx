@@ -13,8 +13,8 @@ const lanes = [
   {
     id: 'partner',
     question: 'Realtor or property manager?',
-    copy: 'Need a property ready before photos, tenants, or closing? Request a partner quote by ZIP.',
-    cta: 'Partner quotes',
+    copy: 'Need a property ready before photos, tenants, or closing? Create a partner account, sign in, or request a quote by ZIP.',
+    cta: 'Partner account, sign in, and quotes',
     to: '/partners',
   },
   {
