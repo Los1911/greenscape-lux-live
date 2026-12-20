@@ -14,7 +14,7 @@ const Footer: React.FC = () => {
 
   
   return (
-    <footer className="bg-black py-12 px-6 border-t border-emerald-500/10">
+    <footer className="relative z-10 bg-black py-12 px-6 border-t border-emerald-500/10">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 mb-8">
 

@@ -46,11 +46,15 @@ assert.match(read('src/components/Hero.tsx'),/tracking-\[0\.22em\][^>]*>\s*Green
 assert.doesNotMatch(read('src/components/Hero.tsx'),/<Logo/);
 assert.match(read('src/pages/Partners.tsx'),/from-teal-950\/60 via-emerald-950\/40/); // Carlos: card fill is good, keep it
 // Pulsating glow reference (pre-PR56 main 993c3f8) must not drift again
-assert.match(read('src/components/AnimatedBackground.tsx'),/length: 20/);
-assert.match(read('src/components/AnimatedBackground.tsx'),/bg-emerald-500\/10 animate-pulse/);
+assert.doesNotMatch(read('src/components/AnimatedBackground.tsx'),/Math\.random/);
+assert.match(read('src/components/AnimatedBackground.tsx'),/bg-emerald-500\/10 motion-safe:animate-pulse/);
+assert.match(read('src/components/AnimatedBackground.tsx'),/aria-hidden="true"/);
 assert.match(read('src/components/SiteChrome.tsx'),/bg-black/);
-assert.match(read('src/components/SiteChrome.tsx'),/rounded-\[100%\] blur-3xl animate-pulse/);
-assert.match(read('src/components/SiteChrome.tsx'),/bg-emerald-500\/15 rounded-\[100%\] blur-3xl animate-pulse/);
+assert.match(read('src/components/SiteChrome.tsx'),/<AnimatedBackground \/>/);
+assert.match(read('src/components/Header.tsx'),/aria-current=\{partnersActive/);
+assert.match(read('src/components/Header.tsx'),/aria-current=\{landscapersActive/);
+assert.doesNotMatch(read('src/pages/Partners.tsx'),/<Logo/);
+assert.doesNotMatch(read('src/pages/Professionals.tsx'),/<Logo/);
 assert.match(read('src/components/Logo.tsx'),/drop-shadow-\[0_0_20px_rgba\(34,197,94,0\.5\)\]/);
 assert.match(read('src/index.css'),/\.glow-text/);
 assert.doesNotMatch(read('src/components/Hero.tsx'),/hero-luxury-glow/);

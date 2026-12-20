@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import AuthMenu from '@/components/AuthMenu';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -11,6 +11,12 @@ const focusRing =
 
 const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   const [user, setUser] = useState<any>(null);
+  const { pathname } = useLocation();
+  const partnersActive = pathname === '/partners' || pathname === '/realtors-property-managers';
+  const landscapersActive = pathname === '/professionals';
+  const navClass = (active: boolean) => active
+    ? 'border border-emerald-400/60 bg-emerald-500/10 font-semibold text-emerald-300'
+    : 'border border-transparent font-semibold text-slate-200 hover:text-emerald-300';
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -51,15 +57,17 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
               <Link
                 to="/partners"
                 aria-label="Realtors and Property Managers"
+                aria-current={partnersActive ? 'page' : undefined}
                 onClick={() => trackAnalyticsEvent('partner_cta_click', { source: 'header' })}
-                className={`inline-flex min-h-[44px] items-center rounded-full border border-emerald-400/60 bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 hover:text-emerald-200 sm:px-4 sm:text-base ${focusRing}`}
+                className={`inline-flex min-h-[44px] items-center rounded-full px-3 text-sm transition-colors hover:bg-emerald-500/20 sm:px-4 sm:text-base ${navClass(partnersActive)} ${focusRing}`}
               >
                 Realtors &amp; PMs
               </Link>
               <Link
                 to="/professionals"
+                aria-current={landscapersActive ? 'page' : undefined}
                 onClick={() => trackAnalyticsEvent('lane_click', { lane: 'landscaper', source: 'header' })}
-                className={`${user ? 'hidden sm:inline-flex' : 'inline-flex'} min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-slate-200 transition-colors hover:text-emerald-300 sm:px-4 sm:text-base ${focusRing}`}
+                className={`inline-flex min-h-[44px] items-center rounded-full px-3 text-sm transition-colors hover:bg-emerald-500/20 sm:px-4 sm:text-base ${navClass(landscapersActive)} ${focusRing}`}
               >
                 Landscapers
               </Link>
