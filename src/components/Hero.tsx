@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import Logo from './Logo';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 
 const focusRing =
@@ -12,9 +11,9 @@ const Hero: React.FC = () => {
   return (
     <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden px-4 pb-10 pt-10 text-center">
       <div aria-hidden="true" className="hero-luxury-glow pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-[420px] w-[min(900px,140vw)] rounded-full blur-3xl" />
-      <div className="mb-5 scale-125 md:scale-150" aria-hidden="true">
-        <Logo size="small" />
-      </div>
+      <p className="mb-3 text-sm font-semibold uppercase tracking-[0.22em] text-emerald-300">
+        GreenScape Lux
+      </p>
       <h1 className="mb-4 text-4xl font-extrabold text-white md:text-6xl md:text-emerald-400">
         Does your Charlotte yard need help?
       </h1>
