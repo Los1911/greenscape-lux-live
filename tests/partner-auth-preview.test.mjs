@@ -44,4 +44,6 @@ assert.doesNotMatch(read('src/components/Header.tsx'),/hidden truncate text-xl/)
 assert.match(read('src/components/Logo.tsx'),/aspect-square shrink-0 object-contain/);
 assert.match(read('src/components/Hero.tsx'),/tracking-\[0\.22em\][^>]*>\s*GreenScape Lux/);
 assert.doesNotMatch(read('src/components/Hero.tsx'),/<Logo/);
+assert.match(read('src/pages/Partners.tsx'),/from-teal-950\/80 via-emerald-950\/55/);
+assert.doesNotMatch(read('src/pages/Partners.tsx'),/bg-black\/70/);
 console.log('ux lane label tests passed');
