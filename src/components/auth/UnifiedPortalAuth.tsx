@@ -111,7 +111,9 @@ const UnifiedPortalAuth: React.FC = () => {
       redirectAttemptedRef.current = true;
 
       const path =
-        userRole === 'admin'
+        userRole === 'admin' && roleIntent === 'partner'
+          ? '/partner-dashboard'
+          : userRole === 'admin'
           ? '/admin-dashboard'
           : userRole === 'landscaper'
           ? '/landscaper-dashboard'
@@ -122,7 +124,7 @@ const UnifiedPortalAuth: React.FC = () => {
       log('AUTH_WATCH', '✅ Final role detected, navigating to:', path);
       navigate(path, { replace: true });
     }
-  }, [userRole, authLoading, roleResolved, user, navigate]);
+  }, [userRole, authLoading, roleResolved, user, navigate, roleIntent]);
 
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
