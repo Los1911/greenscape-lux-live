@@ -449,4 +449,17 @@ a:hover {
   .animate-shrink-width {
     animation: shrink-width linear forwards;
   }
+
+  /* Subtle luxury glow: hero background only, slow low-opacity emerald pulse */
+  @keyframes hero-glow-pulse {
+    0%, 100% { opacity: 0.35; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.08); }
+  }
+  .hero-luxury-glow {
+    background: radial-gradient(ellipse at center, rgba(16,185,129,0.16) 0%, rgba(16,185,129,0.05) 45%, transparent 70%);
+    animation: hero-glow-pulse 9s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-luxury-glow { animation: none; opacity: 0.4; }
+  }
 }

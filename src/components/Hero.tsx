@@ -10,7 +10,8 @@ const focusRing =
 const Hero: React.FC = () => {
   const navigate = useNavigate();
   return (
-    <section className="relative z-10 flex flex-col items-center justify-center px-4 pb-10 pt-10 text-center">
+    <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden px-4 pb-10 pt-10 text-center">
+      <div aria-hidden="true" className="hero-luxury-glow pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-[420px] w-[min(900px,140vw)] rounded-full blur-3xl" />
       <div className="mb-5 scale-125 md:scale-150" aria-hidden="true">
         <Logo size="small" />
       </div>
