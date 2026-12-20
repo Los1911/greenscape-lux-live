@@ -35,6 +35,7 @@ export default function Partners() {
     <h1 className="text-4xl font-bold text-emerald-400 mb-4">Quote request received.</h1>
     <p className="text-slate-300 text-lg">Thanks for reaching out to GreenScape Lux. We will review the property details and reply about scope and next steps before any work is approved.</p>
     <p className="text-slate-400 mt-4">Question for you: is this a one property need, or the start of a regular route?</p>
+    <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6"><a className="inline-flex min-h-[52px] items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3" href="/portal-login?mode=signup&role=partner">Create partner account</a><a className="inline-flex min-h-[52px] items-center justify-center border-2 border-emerald-400 text-emerald-300 font-bold rounded-full px-6 py-3" href="/portal-login?role=partner">Partner sign in</a></div>
   </div></div></SiteChrome>);
   return (<SiteChrome><div className="py-12 px-6"><div className="max-w-3xl mx-auto">
     <div className="text-center mb-10">
@@ -42,7 +43,16 @@ export default function Partners() {
       <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Charlotte partners</p>
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
       <p className="text-slate-300 text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care. Coverage is confirmed by ZIP code before a quote is approved, so include the property ZIP with your request.</p>
-      <p className="mt-4 flex flex-wrap justify-center gap-x-2 gap-y-1"><a className={linkCls} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signup'})} href="/portal-login?mode=signup&role=partner">Create partner account</a><a className={linkCls} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signin'})} href="/portal-login?role=partner">Partner sign in</a><a className={linkCls} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_dashboard'})} href="/partner-dashboard">Partner dashboard</a></p>
+      <section aria-label="Partner account" className={`mt-8 ${surface} p-6 text-center`}>
+        <h2 className="text-2xl font-bold text-white mb-2">Realtor or property manager?</h2>
+        <p className="text-slate-300 mb-5">Create your partner account to track properties, quotes, proof, and introductions in one place. Already have an account? Sign in to your partner dashboard.</p>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signup'})} href="/portal-login?mode=signup&role=partner">Create partner account</a>
+          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center border-2 border-emerald-400 text-emerald-300 hover:bg-emerald-500/10 font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signin'})} href="/portal-login?role=partner">Partner sign in</a>
+        </div>
+        <a className={`${linkCls} mt-3`} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_dashboard'})} href="/partner-dashboard">Go to partner dashboard</a>
+        <p className="text-slate-400 text-sm mt-2">No account needed to request a quote below. Use the same email on your account and request so verified requests appear in your dashboard.</p>
+      </section>
       <div className={`mt-8 text-left ${surface} p-6`}>
         <h2 className="text-2xl font-bold text-white mb-2">Vacant property trash-out, cleanout, and curb appeal reset?</h2>
         <p className="text-slate-300">Send the property and timeline for a scoped quote. Before and after photo proof, clear price first, and prepay before scheduling. Operator capacity and insurance requirements are checked before approval, and scheduling is confirmed only after approval and prepay.</p>
