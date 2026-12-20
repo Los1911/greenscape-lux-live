@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import Logo from '@/components/Logo';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 
-const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other partner'];
+const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'];
 const services = ['Vacant property trash-out / cleanout','Listing prep / curb appeal','Turnover cleanup','Leaf cleanup','Lawn care','Hedges','Mulch / pine straw','Pressure washing','Recurring property care','Other'];
 const input = 'w-full min-h-[44px] rounded-lg bg-black border border-emerald-500/30 px-4 py-3 text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 const surface = 'bg-black/70 border border-emerald-500/20 rounded-2xl backdrop-blur';
@@ -35,23 +35,23 @@ export default function Partners() {
     <h1 className="text-4xl font-bold text-emerald-400 mb-4">Quote request received.</h1>
     <p className="text-slate-300 text-lg">Thanks for reaching out to GreenScape Lux. We will review the property details and reply about scope and next steps before any work is approved.</p>
     <p className="text-slate-400 mt-4">Question for you: is this a one property need, or the start of a regular route?</p>
-    <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6"><a className="inline-flex min-h-[52px] items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3" href="/portal-login?mode=signup&role=partner">Create partner account</a><a className="inline-flex min-h-[52px] items-center justify-center border-2 border-emerald-400 text-emerald-300 font-bold rounded-full px-6 py-3" href="/portal-login?role=partner">Partner sign in</a></div>
+    <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6"><a className="inline-flex min-h-[52px] items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3" href="/portal-login?mode=signup&role=partner">Create free account</a><a className="inline-flex min-h-[52px] items-center justify-center border-2 border-emerald-400 text-emerald-300 font-bold rounded-full px-6 py-3" href="/portal-login?role=partner">Sign in</a></div>
   </div></div></SiteChrome>);
   return (<SiteChrome><div className="py-12 px-6"><div className="max-w-3xl mx-auto">
     <div className="text-center mb-10">
       <div className="flex justify-center mb-4"><Logo size="small" /></div>
-      <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Charlotte partners</p>
+      <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux for Realtors &amp; Property Managers</p>
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
       <p className="text-slate-300 text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care. Coverage is confirmed by ZIP code before a quote is approved, so include the property ZIP with your request.</p>
-      <section aria-label="Partner account" className={`mt-8 ${surface} p-6 text-center`}>
+      <section aria-label="Realtor and property manager account" className={`mt-8 ${surface} p-6 text-center`}>
         <h2 className="text-2xl font-bold text-white mb-2">Realtor or property manager?</h2>
-        <p className="text-slate-300 mb-5">Create your partner account to track properties, quotes, proof, and introductions in one place. Already have an account? Sign in to your partner dashboard.</p>
+        <p className="text-slate-300 mb-5">Create your account now to track properties, quotes, proof, and introductions in one place. Requests sent with this email appear in your dashboard once verified. For realtors, property managers, HOA managers, landlords, and investors.</p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signup'})} href="/portal-login?mode=signup&role=partner">Create partner account</a>
-          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center border-2 border-emerald-400 text-emerald-300 hover:bg-emerald-500/10 font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signin'})} href="/portal-login?role=partner">Partner sign in</a>
+          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signup'})} href="/portal-login?mode=signup&role=partner">Create free account</a>
+          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center border-2 border-emerald-400 text-emerald-300 hover:bg-emerald-500/10 font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signin'})} href="/portal-login?role=partner">Sign in</a>
         </div>
-        <a className={`${linkCls} mt-3`} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_dashboard'})} href="/partner-dashboard">Go to partner dashboard</a>
-        <p className="text-slate-400 text-sm mt-2">No account needed to request a quote below. Use the same email on your account and request so verified requests appear in your dashboard.</p>
+        <a className={`${linkCls} mt-3`} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_dashboard'})} href="/partner-dashboard">Go to your properties</a>
+        <p className="text-slate-400 text-sm mt-2">No account needed to request a quote below.</p>
       </section>
       <div className={`mt-8 text-left ${surface} p-6`}>
         <h2 className="text-2xl font-bold text-white mb-2">Vacant property trash-out, cleanout, and curb appeal reset?</h2>
@@ -78,11 +78,11 @@ export default function Partners() {
         <div className="md:col-span-2"><label className={label} htmlFor="partner-details">Property details</label><textarea id="partner-details" className={input} rows={4} placeholder="What does finished look like for this property?" value={f.details} onChange={e=>set('details',e.target.value)} /></div>
       </div>
       <label htmlFor="partner-email-consent" className="flex min-h-[44px] items-start gap-3 text-slate-300 text-sm leading-relaxed"><input id="partner-email-consent" type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" checked={f.emailConsent} onChange={e=>set('emailConsent',e.target.checked)} />
-        <span>Yes, contact me by email about this GreenScape Lux partner quote request. See our <a className="text-emerald-300 underline underline-offset-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" href="/privacy">Privacy Policy</a>. *</span></label>
+        <span>Yes, contact me by email about this GreenScape Lux property quote request. See our <a className="text-emerald-300 underline underline-offset-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" href="/privacy">Privacy Policy</a>. *</span></label>
       <label htmlFor="partner-sms-consent" className="flex min-h-[44px] items-start gap-3 text-slate-300 text-sm leading-relaxed"><input id="partner-sms-consent" type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" checked={f.smsConsent} onChange={e=>set('smsConsent',e.target.checked)} />
         <span>Optional: text me about this request. Message frequency varies, rates may apply, reply STOP to opt out, HELP for help. Consent is not a condition of requesting a quote. See <a className="text-emerald-300 underline underline-offset-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" href="/sms-consent">SMS Consent</a>.</span></label>
       {state==='error' && <p role="alert" className="text-red-300 bg-red-950/50 border border-red-900 rounded-lg p-3">{msg}</p>}
-      <button disabled={state==='sending'} className="w-full min-h-[52px] bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-bold text-lg rounded-full py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">{state==='sending'?'Sending…':'Request a partner quote'}</button>
+      <button disabled={state==='sending'} className="w-full min-h-[52px] bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-bold text-lg rounded-full py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">{state==='sending'?'Sending…':'Request a quote'}</button>
       <p className="text-center text-slate-400">Prefer to talk first? Call or text (980) 746-3836. Which property should we look at first?</p>
     </form>
   </div></div></SiteChrome>);
