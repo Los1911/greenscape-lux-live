@@ -10,7 +10,6 @@ const Hero: React.FC = () => {
   const navigate = useNavigate();
   return (
     <section className="relative z-10 flex flex-col items-center justify-center overflow-hidden px-4 pb-10 pt-10 text-center">
-      <div aria-hidden="true" className="hero-luxury-glow pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-[420px] w-[min(900px,140vw)] rounded-full blur-3xl" />
       <p className="mb-3 text-sm font-semibold uppercase tracking-[0.22em] text-emerald-300">
         GreenScape Lux
       </p>

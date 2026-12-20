@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * AnimatedBackground — Subtle diagonal emerald gradient, luxury restraint
+ * AnimatedBackground — Decorative emerald glow particles + diagonal gradient
  *
  * IPHONE SAFARI VIEWPORT FIX (Feb 2026):
  * - Changed from `absolute inset-0` to `fixed inset-0` so the background is
@@ -27,6 +27,22 @@ const AnimatedBackground: React.FC = () => {
         minHeight: '100vh',
       }}
     >
+      <div className="absolute inset-0">
+        {Array.from({ length: 20 }, (_, i) => (
+          <div
+            key={i}
+            className="absolute rounded-full bg-emerald-500/10 animate-pulse"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              width: `${Math.random() * 100 + 50}px`,
+              height: `${Math.random() * 100 + 50}px`,
+              animationDelay: `${Math.random() * 2}s`,
+              animationDuration: `${Math.random() * 3 + 2}s`,
+            }}
+          />
+        ))}
+      </div>
       <div className="absolute inset-0 bg-gradient-to-br from-emerald-900/5 via-transparent to-emerald-800/5" />
     </div>
   );
