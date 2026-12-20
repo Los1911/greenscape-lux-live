@@ -25,3 +25,9 @@ assert.match(invite,/first_approved_job_at/);
 assert.match(invite,/Admin access required/);
 assert.doesNotMatch(invite,/action_link|password:/);
 console.log('partner auth preview tests passed');
+
+assert.match(read('src/pages/Partners.tsx'),/Create partner account/);
+assert.match(read('src/pages/Partners.tsx'),/Partner sign in/);
+assert.match(read('src/pages/Partners.tsx'),/Go to partner dashboard/);
+assert.match(read('src/components/AuthMenu.tsx'),/Partner Dashboard/);
+assert.match(read('src/components/auth/UnifiedPortalAuth.tsx'),/Partner account for realtors and property managers/);
