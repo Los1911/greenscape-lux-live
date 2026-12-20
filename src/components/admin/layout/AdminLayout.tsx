@@ -28,6 +28,7 @@ import {
   Activity,
   Repeat,
   Gift,
+  MessagesSquare,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -62,6 +63,7 @@ import { ExpansionWaitlistManager } from '@/components/admin/ExpansionWaitlistMa
 import { EnvironmentVariablesDashboard } from '@/components/admin/EnvironmentVariablesDashboard';
 import { SystemHealthMonitor } from '@/components/admin/SystemHealthMonitor';
 import TestUserManager from '@/components/admin/TestUserManager';
+import { InternalBoardPanel } from '@/components/admin/InternalBoardPanel';
 
 
 /* ─── Types ──────────────────────────────────────────────── */
@@ -82,6 +84,14 @@ interface NavGroup {
 /* ─── Navigation Config ──────────────────────────────────── */
 
 const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'command',
+    label: 'Command',
+    icon: MessagesSquare,
+    items: [
+      { id: 'internal-board', label: 'Internal Board', icon: MessagesSquare },
+    ],
+  },
   {
     id: 'overview',
     label: 'Overview',
@@ -406,6 +416,7 @@ export function AdminLayout() {
             {activeSection === 'environment' && <EnvironmentVariablesDashboard />}
             {activeSection === 'health' && <SystemHealthMonitor />}
             {activeSection === 'test-users' && <TestUserManager />}
+            {activeSection === 'internal-board' && <InternalBoardPanel />}
           </div>
         </main>
 
