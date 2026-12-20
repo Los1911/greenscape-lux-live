@@ -216,7 +216,7 @@ export default function ThankYou() {
                 <div className="animate-fade-in">
                   <Link to="/client-dashboard">
                     <Button 
-                      className="w-full sm:w-auto bg-gradient-to-r from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white px-6 sm:px-8 py-3 rounded-xl text-base sm:text-lg font-semibold transition-all duration-300 shadow-lg shadow-green-500/40 hover:shadow-green-400/60 hover:scale-105 border border-green-400/30 hover:border-green-300/50 glow-green mb-3 sm:mb-4"
+                      className="w-full sm:w-auto bg-gradient-to-r from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white px-6 sm:px-8 py-3 rounded-xl text-base sm:text-lg font-semibold transition-all duration-300 hover:scale-105 border border-green-400/30 hover:border-green-300/50 mb-3 sm:mb-4"
                     >
                       Back to Dashboard
                     </Button>

@@ -87,3 +87,28 @@ export const trackQuoteSubmission = (services: string[], value?: number) => {
     trackConversion(conversionId, value);
   }
 };
+
+// --- Named product events (partner / lane funnel) ---
+// No PII: only allow-listed, non-identifying props are forwarded.
+export type AnalyticsEventProps = {
+  lane?: 'homeowner' | 'partner' | 'landscaper';
+  source?: string;
+  role?: string;
+  service?: string;
+  outcome?: string;
+};
+
+const ALLOWED_PROP_KEYS: (keyof AnalyticsEventProps)[] = ['lane', 'source', 'role', 'service', 'outcome'];
+
+export const trackAnalyticsEvent = (event: string, props: AnalyticsEventProps = {}) => {
+  if (typeof window === 'undefined') return;
+  const safe: Record<string, string> = {};
+  for (const key of ALLOWED_PROP_KEYS) {
+    const value = props[key];
+    if (typeof value === 'string' && value.length > 0 && value.length <= 80) safe[key] = value;
+  }
+  // Observable in preview/QA without a GA id; carries no PII.
+  window.dispatchEvent(new CustomEvent('gsl:analytics', { detail: { event, ...safe } }));
+  if (!window.gtag || !isValidTrackingId(GA_TRACKING_ID)) return;
+  window.gtag('event', event, safe);
+};

@@ -162,7 +162,7 @@ const App: React.FC = () => {
             <Route path="/landscaper-weekly" element={<Navigate to="/greenscape-weekly" replace />} />
             <Route path="/partners" element={<Partners />} />
             <Route path="/realtors-property-managers" element={<Navigate to="/partners" replace />} />
-            <Route path="/partner-dashboard" element={<PartnerDashboard />} />
+            <Route path="/partner-dashboard" element={<SimpleProtectedRoute requiredRole="partner"><PartnerDashboard /></SimpleProtectedRoute>} />
 
             {/* ROLE REDIRECT */}
             <Route path="/get-started" element={<RoleRouter />} />

@@ -34,7 +34,7 @@ export default function GetStarted() {
         <div className="w-full max-w-2xl">
           {/* Portal Header */}
           <div className="text-center mb-12 space-y-6">
-            <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-emerald-400 via-emerald-300 to-emerald-400 bg-clip-text text-transparent mb-6 drop-shadow-[0_0_20px_rgba(16,185,129,0.5)] animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-emerald-400 via-emerald-300 to-emerald-400 bg-clip-text text-transparent mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               Welcome to GreenScape Lux
             </h1>
             <p className="text-gray-300 text-xl md:text-2xl animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -46,7 +46,7 @@ export default function GetStarted() {
           <div className="flex flex-col items-center space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
             <Button 
               onClick={() => navigate('/portal-login')}
-              className="w-full max-w-md bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-black font-bold py-8 px-12 rounded-2xl transition-all duration-300 transform hover:scale-[1.05] hover:shadow-[0_0_40px_rgba(16,185,129,0.7)] shadow-2xl shadow-emerald-500/50 flex items-center justify-center text-xl group"
+              className="w-full max-w-md bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-black font-bold py-8 px-12 rounded-2xl transition-all duration-300 transform hover:scale-[1.05] flex items-center justify-center text-xl group"
             >
               <LogIn className="w-7 h-7 mr-3 group-hover:animate-pulse" />
               Access GreenScape Lux Portal

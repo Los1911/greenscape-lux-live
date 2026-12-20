@@ -51,6 +51,10 @@ export async function getUserRoles(): Promise<UserRoles> {
     if (landscaperRecord && !landscaperError) {
       return { hasClient: false, hasPro: true, role: 'landscaper', loading: false };
     }
+    const { data: partnerRecord } = await supabase.from('partner_profiles').select('id,status').eq('id', user.id).maybeSingle();
+    if ((partnerRecord && partnerRecord.status !== 'suspended') || user.user_metadata?.role === 'partner') {
+      return { hasClient: false, hasPro: false, role: 'partner', loading: false };
+    }
 
     if (profileError) {
       console.error('Profile query error:', profileError.message);
@@ -93,6 +97,8 @@ export async function navigateToRoleDashboard(navigate: (path: string, options?:
   } else if (role === 'landscaper') {
     console.log('🚀 Navigating to Landscaper Dashboard');
     navigate('/landscaper-dashboard', { replace: true });
+  } else if (role === 'partner') {
+    navigate('/partner-dashboard', { replace: true });
   } else if (role === 'client') {
     console.log('🚀 Navigating to Client Dashboard');
     navigate('/client-dashboard', { replace: true });

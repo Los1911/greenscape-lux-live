@@ -5,19 +5,15 @@
     <meta charset="UTF-8" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>GreenScape Lux - Premium Landscaping Services | Professional Lawn Care & Design</title>
-    <meta name="description" content="Transform your outdoor space with GreenScape Lux premium landscaping services. Professional lawn care, garden design, and landscape maintenance in NC & FL. Get your free quote today." />
-    <meta name="keywords" content="landscaping, lawn care, garden design, outdoor spaces, landscape maintenance, premium landscaping, professional landscapers, Charlotte landscaping, North Carolina landscaping, Florida landscaping, luxury lawn care" />
+    <title>GreenScape Lux | Charlotte Lawn Care, Photo Quotes and Proof Photos</title>
+    <meta name="description" content="GreenScape Lux is a Charlotte landscaping marketplace. Send photos, get a clear price before work begins, prepay securely, and receive before and after proof photos." />
+    <meta name="keywords" content="Charlotte lawn care, mulch, leaf cleanup, hedge trimming, trash-out, listing prep, property manager landscaping, realtor curb appeal" />
     <meta name="author" content="GreenScape Lux" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#10b981" />
     
     <!-- Cache-busting version identifier -->
-    <meta name="version" content="admin-jobs-fix-final-20260126" />
-    <meta name="build-date" content="2026-01-26T07:30:00Z" />
-    <meta name="query-source" content="jobs" />
-    <meta name="cache-version" content="v4" />
-
+                
 
     <link rel="icon" type="image/png" href="https://d64gsuwffb70l.cloudfront.net/68366206d4e44998c9b3046b_1764851147877_202b24fd.png" />
     <link rel="apple-touch-icon" href="https://d64gsuwffb70l.cloudfront.net/68366206d4e44998c9b3046b_1764851147877_202b24fd.png" />
@@ -26,8 +22,8 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://greenscapelux.com/" />
-    <meta property="og:title" content="GreenScape Lux - Premium Landscaping Services | Charlotte NC & FL" />
-    <meta property="og:description" content="Transform your outdoor space with professional landscaping services. Expert lawn care, garden design, and landscape maintenance in North Carolina and Florida." />
+    <meta property="og:title" content="GreenScape Lux | Charlotte Lawn Care and Partner Property Services" />
+    <meta property="og:description" content="Send photos, get a clear price, prepay, and receive proof photos. Homeowners, realtors, property managers, and landscapers each have a dedicated lane." />
     <meta property="og:image" content="https://d64gsuwffb70l.cloudfront.net/68366206d4e44998c9b3046b_1764851147877_202b24fd.png" />
 
     <meta property="og:site_name" content="GreenScape Lux" />
@@ -36,70 +32,11 @@
     <!-- API Key: VITE_GOOGLE_MAPS_API_KEY from environment variables -->
     <!-- Libraries: places, geometry -->
     
-    <!-- Inline script to detect stale cache and force reload -->
-    <script>
-      (function() {
-        var EXPECTED_VERSION = 'admin-jobs-fix-final-20260126';
-        var CACHE_VERSION = 'v4';
-        var storedVersion = localStorage.getItem('html_version');
-        var storedCacheVersion = localStorage.getItem('html_cache_version');
-        
-        // Log version info
-        console.log('[HTML] Expected version:', EXPECTED_VERSION);
-        console.log('[HTML] Expected cache version:', CACHE_VERSION);
-        console.log('[HTML] Stored version:', storedVersion);
-        console.log('[HTML] Stored cache version:', storedCacheVersion);
-        
-        // If version mismatch, clear caches and reload
-        var versionMismatch = storedVersion && storedVersion !== EXPECTED_VERSION;
-        var cacheVersionMismatch = storedCacheVersion && storedCacheVersion !== CACHE_VERSION;
-        
-        if (versionMismatch || cacheVersionMismatch) {
-          console.log('[HTML] Version mismatch detected! Clearing cache...');
-          console.log('[HTML] - Version mismatch:', versionMismatch);
-          console.log('[HTML] - Cache version mismatch:', cacheVersionMismatch);
-          
-          localStorage.setItem('html_version', EXPECTED_VERSION);
-          localStorage.setItem('html_cache_version', CACHE_VERSION);
-          
-          // Clear ALL localStorage version keys to force fresh state
-          localStorage.removeItem('app_version');
-          localStorage.removeItem('app_cache_version');
-          
-          // Clear service worker caches
-          if ('caches' in window) {
-            caches.keys().then(function(names) {
-              console.log('[HTML] Clearing', names.length, 'caches');
-              names.forEach(function(name) {
-                caches.delete(name);
-              });
-            });
-          }
-          
-          // Unregister service workers
-          if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-              console.log('[HTML] Unregistering', registrations.length, 'service workers');
-              registrations.forEach(function(registration) {
-                registration.unregister();
-              });
-            });
-          }
-          
-          // Force reload with cache bypass after a brief delay
-          setTimeout(function() {
-            console.log('[HTML] Forcing hard reload...');
-            window.location.reload(true);
-          }, 200);
-        } else if (!storedVersion) {
-          console.log('[HTML] First visit - storing version');
-          localStorage.setItem('html_version', EXPECTED_VERSION);
-          localStorage.setItem('html_cache_version', CACHE_VERSION);
-        } else {
-          console.log('[HTML] Version up to date');
-        }
-      })();
-    </script>
+    
+  <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GreenScape Lux | Charlotte Lawn Care and Partner Property Services" />
+    <meta name="twitter:description" content="Send photos, get a clear price, prepay, and receive proof photos." />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://greenscapelux.com/#organization", "name": "GreenScape Lux", "url": "https://greenscapelux.com/", "telephone": "+1-980-746-3836", "description": "Charlotte landscaping marketplace connecting homeowners, realtors, and property managers with independent local pros through photo quotes, clear pricing, prepay, and proof photos."}, {"@type": ["LocalBusiness", "HomeAndConstructionBusiness"], "@id": "https://greenscapelux.com/#localbusiness", "name": "GreenScape Lux", "url": "https://greenscapelux.com/", "telephone": "+1-980-746-3836", "parentOrganization": {"@id": "https://greenscapelux.com/#organization"}, "areaServed": {"@type": "City", "name": "Charlotte", "address": {"@type": "PostalAddress", "addressLocality": "Charlotte", "addressRegion": "NC", "addressCountry": "US"}}, "openingHoursSpecification": {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "opens": "08:00", "closes": "20:00"}, "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Charlotte lawn care photo quote"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Vacant property trash-out and listing prep for realtors and property managers"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Mulch, leaf cleanup, and hedge trimming"}}]}, {"@type": "WebSite", "@id": "https://greenscapelux.com/#website", "url": "https://greenscapelux.com/", "name": "GreenScape Lux", "publisher": {"@id": "https://greenscapelux.com/#organization"}}]}</script>
   </head>
 
 

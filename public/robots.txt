@@ -1,25 +1,47 @@
 User-agent: *
 Allow: /
-
-# Important pages for crawling
-Allow: /get-started
-Allow: /get-a-quote
-Allow: /about-us
-
-# Block admin and auth pages
 Disallow: /admin
-Disallow: /login
-Disallow: /signup
-Disallow: /dashboard
-Disallow: /profile
+Disallow: /admin-dashboard
+Disallow: /partner-dashboard
+Disallow: /client-dashboard
+Disallow: /landscaper-dashboard
+Disallow: /portal-login
 Disallow: /reset-password
-Disallow: /forgot-password
-
-# Block API routes
+Disallow: /profile
+Disallow: /billing
+Disallow: /payments
+Disallow: /chat
+Disallow: /setup
+Disallow: /status
 Disallow: /api/
 
-# Sitemap location
-Sitemap: https://greenscapelux.com/sitemap.xml
+# AI search crawlers may read public pages so answers can cite GreenScape Lux accurately.
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /partner-dashboard
+Disallow: /client-dashboard
+Disallow: /landscaper-dashboard
 
-# Crawl delay (optional)
-Crawl-delay: 1
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /partner-dashboard
+Disallow: /client-dashboard
+Disallow: /landscaper-dashboard
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /partner-dashboard
+Disallow: /client-dashboard
+Disallow: /landscaper-dashboard
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /partner-dashboard
+Disallow: /client-dashboard
+Disallow: /landscaper-dashboard
+
+Sitemap: https://greenscapelux.com/sitemap.xml

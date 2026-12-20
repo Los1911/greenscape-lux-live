@@ -3,11 +3,6 @@
 @import './styles/coverage-animations.css';
 
 
-/* Glowing text effect */
-.glow-text {
-  text-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor;
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -327,14 +322,6 @@ a:hover {
 }
 
 @layer utilities {
-  .glow-emerald {
-    box-shadow: 0 0 20px rgba(52, 211, 153, 0.4);
-  }
-  
-  .glow-emerald-strong {
-    box-shadow: 0 0 30px rgba(52, 211, 153, 0.6);
-  }
-  
   /* Enhanced focus visibility for dark theme */
   .focus-visible\:ring-emerald-400:focus-visible {
     --tw-ring-color: rgb(52 211 153 / 0.8);

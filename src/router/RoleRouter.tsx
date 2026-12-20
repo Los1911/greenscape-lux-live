@@ -62,6 +62,8 @@ const RoleRouter: React.FC = () => {
         navigate('/admin', { replace: true });
       } else if (role === 'landscaper') {
         navigate('/landscaper-dashboard', { replace: true });
+      } else if (role === 'partner') {
+        navigate('/partner-dashboard', { replace: true });
       } else {
         navigate('/client-dashboard', { replace: true });
       }
@@ -86,6 +88,8 @@ const RoleRouter: React.FC = () => {
                 fallbackRoute = '/admin';
               } else if (cachedRole === 'landscaper') {
                 fallbackRoute = '/landscaper-dashboard';
+              } else if (cachedRole === 'partner') {
+                fallbackRoute = '/partner-dashboard';
               }
             } catch {
               // sessionStorage unavailable — keep default
