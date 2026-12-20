@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import SiteChrome from '@/components/SiteChrome';
 import { supabase } from '@/lib/supabase';
-import Logo from '@/components/Logo';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 
 const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'];
@@ -31,19 +30,17 @@ export default function Partners() {
     if(error){setState('error');setMsg('Request did not go through. Please check your details and try again, or call/text (980) 746-3836.');}
     else{setState('done');}
   }
-  if(state==='done') return (<SiteChrome><div className="py-16 px-6"><div role="status" className={`max-w-2xl mx-auto text-center ${surface} p-10`}><div className="flex justify-center mb-4"><Logo size="small" /></div>
-    <h1 className="text-4xl font-bold text-emerald-400 mb-4">Quote request received.</h1>
-    <p className="text-slate-300 text-lg">Thanks for reaching out to GreenScape Lux. We will review the property details and reply about scope and next steps before any work is approved.</p>
+  if(state==='done') return (<SiteChrome><div className="py-16 px-6"><div role="status" className={`max-w-2xl mx-auto text-center ${surface} p-10`}><h1 className="text-4xl font-bold text-emerald-400 mb-4">Quote request received.</h1>
+    <p className="text-slate-300 text-base sm:text-lg">Thanks for reaching out to GreenScape Lux. We will review the property details and reply about scope and next steps before any work is approved.</p>
     <p className="text-slate-400 mt-4">Question for you: is this a one property need, or the start of a regular route?</p>
     <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6"><a className="inline-flex min-h-[52px] items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3" href="/portal-login?mode=signup&role=partner">Create free account</a><a className="inline-flex min-h-[52px] items-center justify-center border-2 border-emerald-400 text-emerald-300 font-bold rounded-full px-6 py-3" href="/portal-login?role=partner">Sign in</a></div>
   </div></div></SiteChrome>);
-  return (<SiteChrome><div className="py-12 px-6"><div className="max-w-3xl mx-auto">
-    <div className="text-center mb-10">
-      <div className="flex justify-center mb-4"><Logo size="small" /></div>
+  return (<SiteChrome><div className="py-5 px-4 sm:py-10 sm:px-6"><div className="max-w-3xl mx-auto">
+    <div className="text-center mb-8">
       <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux for Realtors &amp; Property Managers</p>
-      <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
-      <p className="text-slate-300 text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care. Coverage is confirmed by ZIP code before a quote is approved, so include the property ZIP with your request.</p>
-      <section aria-label="Realtor and property manager account" className={`mt-8 ${surface} p-6 text-center`}>
+      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
+      <p className="text-slate-300 text-base sm:text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care. Coverage is confirmed by ZIP code before a quote is approved, so include the property ZIP with your request.</p>
+      <section aria-label="Realtor and property manager account" className={`mt-5 ${surface} p-5 sm:p-6 text-center`}>
         <h2 className="text-2xl font-bold text-white mb-2">Realtor or property manager?</h2>
         <p className="text-slate-300 mb-5">Create your account now to track properties, quotes, proof, and introductions in one place. Requests sent with this email appear in your dashboard once verified. For realtors, property managers, HOA managers, landlords, and investors.</p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
