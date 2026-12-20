@@ -40,6 +40,7 @@ const Header = ({ showNavigation = true }) => {
             </span>
           </Link>
 
+          <Link to="/partners" className="text-emerald-400 hover:text-emerald-300 font-semibold text-sm sm:text-base whitespace-nowrap">Partners</Link>
           {/* Right side - notification bell and auth menu */}
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             {user && (

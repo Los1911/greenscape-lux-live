@@ -14,7 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { signInWithSocialProvider, SocialProvider, isSocialAuthAvailable } from '@/lib/socialAuth';
 
 interface SocialAuthButtonsProps {
-  roleIntent?: 'client' | 'landscaper';
+  roleIntent?: 'client' | 'landscaper' | 'partner';
   onError?: (error: string) => void;
   onLoading?: (loading: boolean) => void;
   disabled?: boolean;

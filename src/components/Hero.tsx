@@ -31,6 +31,9 @@ const Hero: React.FC = () => {
       <button onClick={() => navigate('/portal-login')} className="mt-4 text-sm text-gray-400 hover:text-emerald-400 underline underline-offset-4">
         Sign In
       </button>
+      <button onClick={() => navigate('/partners')} className="mt-2 text-sm text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-4">
+        Manage properties or list homes? Partner quotes
+      </button>
     </section>
   );
 };

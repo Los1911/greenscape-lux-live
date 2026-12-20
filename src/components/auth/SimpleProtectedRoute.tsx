@@ -9,7 +9,7 @@ import {
 
 interface SimpleProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'client' | 'landscaper' | 'admin';
+  requiredRole?: 'client' | 'landscaper' | 'admin' | 'partner';
 }
 
 /**
@@ -146,6 +146,7 @@ export default function SimpleProtectedRoute({
       const routeMap: Record<string, string> = {
         admin: '/admin-dashboard',
         landscaper: '/landscaper-dashboard',
+        partner: '/partner-dashboard',
         client: '/client-dashboard',
       };
       return <Navigate to={routeMap[cachedRole] || '/client-dashboard'} replace />;

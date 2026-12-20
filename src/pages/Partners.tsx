@@ -3,7 +3,7 @@ import SiteChrome from '@/components/SiteChrome';
 import { supabase } from '@/lib/supabase';
 
 const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other partner'];
-const services = ['Listing prep / curb appeal','Turnover cleanup','Leaf cleanup','Lawn care','Hedges','Mulch / pine straw','Pressure washing','Trash out / junk','Recurring property care','Other'];
+const services = ['Vacant property trash-out','Cleanout','Curb appeal reset','Listing prep / curb appeal','Turnover cleanup','Leaf cleanup','Lawn care','Hedges','Mulch / pine straw','Pressure washing','Trash out / junk','Recurring property care','Other'];
 const input = 'w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-green-400';
 const label = 'block text-sm font-medium text-slate-200 mb-1';
 
@@ -35,7 +35,11 @@ export default function Partners() {
       <p className="text-green-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Charlotte partners</p>
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
       <p className="text-slate-300 text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care across Charlotte and surrounding areas.</p>
-      <p className="mt-4"><a className="text-green-400 underline font-semibold" href="/partner-dashboard">Preview the partner dashboard</a></p>
+      <p className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2"><a className="text-green-400 underline font-semibold" href="/portal-login?mode=signup&role=partner">Create partner account</a><a className="text-green-400 underline font-semibold" href="/portal-login?role=partner">Partner sign in</a><a className="text-green-400 underline font-semibold" href="/partner-dashboard">Partner dashboard</a></p>
+      <div className="mt-8 text-left bg-slate-900/60 border border-green-900 rounded-2xl p-6">
+        <h2 className="text-2xl font-bold text-white mb-2">Vacant property trash-out, cleanout, and curb appeal reset?</h2>
+        <p className="text-slate-300">Send the property and timeline for a scoped quote. Before and after photo proof, clear price first, and prepay before scheduling. Operator capacity and insurance requirements are checked before approval, and no slot is promised from this form.</p>
+      </div>
       <p className="text-slate-400 mt-3">Send the property, service, and timeline. We review scope first, then reply with next steps and clear pricing before approval. No work starts from this form alone.</p>
     </div>
     <div className="grid md:grid-cols-3 gap-4 mb-8 text-center">

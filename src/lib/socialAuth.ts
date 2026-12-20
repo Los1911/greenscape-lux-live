@@ -36,7 +36,7 @@ export function getOAuthRedirectUrl(): string {
 export async function signInWithSocialProvider(
   provider: SocialProvider,
   options?: {
-    roleIntent?: 'client' | 'landscaper';
+    roleIntent?: 'client' | 'landscaper' | 'partner';
     scopes?: string[];
   }
 ): Promise<SocialAuthResult> {
@@ -146,11 +146,11 @@ export async function handleOAuthCallback(): Promise<SocialAuthResult> {
     const isNewUser = isNewSocialUser(session.user);
     
     // Get stored role intent
-    let roleIntent: 'client' | 'landscaper' = 'client';
+    let roleIntent: 'client' | 'landscaper' | 'partner' = 'client';
     try {
       const stored = localStorage.getItem('social_auth_role_intent');
-      if (stored === 'landscaper') {
-        roleIntent = 'landscaper';
+      if (stored === 'landscaper' || stored === 'partner') {
+        roleIntent = stored;
       }
       localStorage.removeItem('social_auth_role_intent');
     } catch (e) {
@@ -194,7 +194,7 @@ function isNewSocialUser(user: any): boolean {
  */
 async function handleAccountLinking(
   user: any,
-  roleIntent: 'client' | 'landscaper'
+  roleIntent: 'client' | 'landscaper' | 'partner'
 ): Promise<{ linked: boolean; error?: string }> {
   try {
     log('LINKING', 'Checking for existing account to link', {
