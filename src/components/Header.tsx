@@ -42,20 +42,21 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
 
           {showNavigation && (
             <nav aria-label="Primary" className="flex shrink-0 items-center gap-1 sm:gap-2">
-              {/* Partners pill stays visible on mobile — no hamburger. */}
+              {/* Realtors & PMs pill stays visible on mobile, no hamburger. */}
               <Link
                 to="/partners"
+                aria-label="Realtors and Property Managers"
                 onClick={() => trackAnalyticsEvent('partner_cta_click', { source: 'header' })}
                 className={`inline-flex min-h-[44px] items-center rounded-full border border-emerald-400/60 bg-emerald-500/10 px-3 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 hover:text-emerald-200 sm:px-4 sm:text-base ${focusRing}`}
               >
-                Partners
+                Realtors &amp; PMs
               </Link>
               <Link
                 to="/professionals"
                 onClick={() => trackAnalyticsEvent('lane_click', { lane: 'landscaper', source: 'header' })}
                 className={`${user ? 'hidden sm:inline-flex' : 'inline-flex'} min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-slate-200 transition-colors hover:text-emerald-300 sm:px-4 sm:text-base ${focusRing}`}
               >
-                Pros
+                Landscapers
               </Link>
               {!user && (
                 <Link

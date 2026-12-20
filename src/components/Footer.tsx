@@ -31,8 +31,8 @@ const Footer: React.FC = () => {
             <ul>
               <li><Link to="/" className={linkCls}>Home</Link></li>
               <li><Link to="/about" className={linkCls}>About Us</Link></li>
-              <li><Link to="/partners" onClick={() => trackAnalyticsEvent('partner_cta_click', { source: 'footer' })} className={linkCls}>Partners: Realtors &amp; Property Managers</Link></li>
-              <li><Link to="/professionals" onClick={() => trackAnalyticsEvent('lane_click', { lane: 'landscaper', source: 'footer' })} className={linkCls}>Pros: Landscapers</Link></li>
+              <li><Link to="/partners" onClick={() => trackAnalyticsEvent('partner_cta_click', { source: 'footer' })} className={linkCls}>Realtors &amp; Property Managers</Link></li>
+              <li><Link to="/professionals" onClick={() => trackAnalyticsEvent('lane_click', { lane: 'landscaper', source: 'footer' })} className={linkCls}>Landscapers: Join the bench</Link></li>
               <li><Link to="/terms" className={linkCls}>Terms of Service</Link></li>
               <li><Link to="/refund" className={linkCls}>Refund Policy</Link></li>
               <li><Link to="/vendor-agreement" className={linkCls}>Vendor Agreement</Link></li>

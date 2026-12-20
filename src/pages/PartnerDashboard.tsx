@@ -17,7 +17,7 @@ type PartnerRequest = PartnerRequestLike & {
 const stages = [
   ['Received','Your property request is in.'],
   ['Reviewing scope','We check service, timeline, operator capacity, and insurance requirements before quoting.'],
-  ['Quoted','Clear scope and price for your approval. Partner work is prepaid before scheduling.'],
+  ['Quoted','Clear scope and price for your approval. Work is prepaid before scheduling.'],
   ['Approved','Approval unlocks partner access and scheduling review. Scheduling is confirmed only after approval and prepay.'],
   ['Scheduled','Timing is confirmed only after approval, prepay, and a dispatch-ready operator are verified.'],
   ['Proof','Before and after photo proof for completed work.'],
@@ -45,7 +45,7 @@ export default function PartnerDashboard(){
       p_phone: user.user_metadata?.phone || null,
     });
     if(ensure.error){
-      setError('Partner dashboard data could not load. Your login works, but profile and request records are unavailable right now.');
+      setError('Your properties could not load. Your login works, but profile and request records are unavailable right now.');
       setLoading(false); return;
     }
     setProfile(ensure.data?.profile || null);
@@ -75,19 +75,19 @@ export default function PartnerDashboard(){
 
   return (<SiteChrome><div className="py-12 px-6"><div className="max-w-5xl mx-auto">
     <div className="text-center mb-10">
-      <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Partner dashboard</p>
-      <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">What property needs attention next?</h1>
-      <p className="text-slate-300 text-lg">Properties, quote status, approvals, proof, spend, and route density for realtors and property managers.</p>
+      <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Realtors &amp; Property Managers</p>
+      <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Your Properties</h1>
+      <p className="text-slate-300 text-lg">What property needs attention next? Quote status, approvals, proof, spend, and route density in one place.</p>
       {profile && <p className="text-slate-400 mt-3">{profile.company || profile.full_name || profile.email} · {profile.partner_type || 'Partner'} · Status: {profile.status || 'pending'}{claimed !== null ? ` · ${claimed} request${claimed===1?'':'s'} claimed by verified email` : ''}</p>}
-      {emailVerified === false && <p className="text-amber-300 mt-3">Verify your email to claim partner quote requests sent from this address.</p>}
-      {!profile?.first_approved_job_at && <p className="text-slate-400 mt-3">Partner access opens after your first approved partner job. Until then, requests are reviewed for scope, operator capacity, and insurance requirements before anything is scheduled.</p>}
+      {emailVerified === false && <p className="text-amber-300 mt-3">Verify your email to claim quote requests sent from this address.</p>}
+      {!profile?.first_approved_job_at && <p className="text-slate-400 mt-3">Your account is active now. Requests are reviewed for scope, operator capacity, and insurance requirements before anything is scheduled.</p>}
     </div>
 
-    {loading && <p role="status" aria-live="polite" className="text-center text-slate-300">Loading your partner dashboard…</p>}
+    {loading && <p role="status" aria-live="polite" className="text-center text-slate-300">Loading your properties…</p>}
     {error && <p role="alert" className="text-amber-200 bg-amber-950/40 border border-amber-900 rounded-xl p-4 mb-8">{error}</p>}
 
-    <section aria-label="Partner insights" className="mb-8">
-      <h2 className="text-2xl font-bold text-white mb-4">Partner insights</h2>
+    <section aria-label="Property insights" className="mb-8">
+      <h2 className="text-2xl font-bold text-white mb-4">Property insights</h2>
       <div className="grid md:grid-cols-4 gap-4">
         {cards.map(([title,value,note])=>(<div key={title} className={`${surface} p-5`}>
           <p className="text-emerald-400 font-bold mb-2">{title}</p>
@@ -126,7 +126,7 @@ export default function PartnerDashboard(){
       {!loading && requests.length===0 && <div className={`${surface} p-6 text-slate-300`}>No partner requests claimed yet. Submit a request with this same email, verify your email, and it will appear here. Which property should we look at first?</div>}
       <div className="space-y-4">{requests.map(r=>(<article key={r.id} className={`${surface} p-5`}>
         <div className="flex flex-wrap justify-between gap-3">
-          <div><p className="text-white font-bold">{r.property || 'Property request'}</p><p className="text-slate-400 text-sm">{r.service || 'Partner service'} · Requested {date(r.created_at)}{r.timeline ? ` · ${r.timeline}` : ''}</p></div>
+          <div><p className="text-white font-bold">{r.property || 'Property request'}</p><p className="text-slate-400 text-sm">{r.service || 'Property service'} · Requested {date(r.created_at)}{r.timeline ? ` · ${r.timeline}` : ''}</p></div>
           <span className="text-emerald-300 border border-emerald-500/40 rounded-full px-3 py-1 text-sm capitalize">{r.status || 'new'}</span>
         </div>
         <p className="text-slate-400 text-sm mt-3">{r.quoted_amount ? `Quoted ${money(Number(r.quoted_amount))}. ` : 'No quoted amount recorded yet. '}{r.scheduled_at ? `Scheduled ${date(r.scheduled_at)}. ` : ''}{r.completed_at ? `Completed ${date(r.completed_at)}.` : ''}</p>

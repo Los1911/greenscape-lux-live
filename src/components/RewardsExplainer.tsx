@@ -28,7 +28,7 @@ const RewardsExplainer: React.FC = () => (
         First time with GreenScape Lux?
       </h2>
       <p className="mb-10 max-w-3xl text-lg leading-relaxed text-gray-300">
-        New clients start with 300 points. Refer a neighbor and earn 500 points.
+        New homeowners start with 300 points toward a second service. Refer a neighbor and earn 500 points after they become a paying client.
       </p>
       <div className="grid gap-6 md:grid-cols-3">
         {cards.map(({ icon: Icon, title, body }) => (

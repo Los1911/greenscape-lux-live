@@ -71,8 +71,9 @@ const UnifiedPortalAuth: React.FC = () => {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const referralCode = capturePendingReferralCode(params.get('ref'));
-    if (params.get('role') === 'partner') {
-      setRoleIntent('partner');
+    const roleParam = params.get('role');
+    if (roleParam === 'partner' || roleParam === 'landscaper' || roleParam === 'client') {
+      setRoleIntent(roleParam);
       if (params.get('mode') === 'signup') setActiveTab('signup');
     } else if (params.get('mode') === 'signup' || referralCode) {
       setActiveTab('signup');
@@ -479,8 +480,9 @@ const UnifiedPortalAuth: React.FC = () => {
               </div>
             </div>
             <h1 className="text-3xl font-bold text-emerald-400 mb-2">GreenScape Lux Portal</h1>
-            <p className="text-gray-300">{roleIntent === 'partner' ? 'Partner account for realtors and property managers' : 'Secure access for all users'}</p>
-            {roleIntent === 'partner' && <p className="text-emerald-300 text-sm mt-2">Create a partner account or sign in. After sign in you go to your partner dashboard.</p>}
+            <p className="text-gray-300">{roleIntent === 'partner' ? 'Account for realtors and property managers' : roleIntent === 'landscaper' ? 'Landscaper account' : roleIntent === 'client' ? 'Homeowner account' : 'Secure access'}</p>
+            {roleIntent === 'partner' && <p className="text-emerald-300 text-sm mt-2">Create your account or sign in. After sign in you go to Your Properties.</p>}
+            {roleIntent === 'landscaper' && <p className="text-emerald-300 text-sm mt-2">Create your landscaper account or sign in. Paperwork is checked before dispatch.</p>}
           </div>
           {/* Login Card — COMPOSITING-SAFE for all iPhones:
               - isolation: isolate → creates stacking context so internal semi-transparent
@@ -533,7 +535,7 @@ const UnifiedPortalAuth: React.FC = () => {
                       disabled={loading} 
                       className="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold"
                     >
-                      {loading ? 'Signing In...' : roleIntent === 'partner' ? 'Partner sign in' : 'Sign In'}
+                      {loading ? 'Signing In...' : 'Sign in'}
                     </Button>
                   </form>
                   
@@ -567,14 +569,14 @@ const UnifiedPortalAuth: React.FC = () => {
                   {/* Role Selection */}
                   <div className="mb-4">
                     <label className="text-sm text-gray-300 mb-2 block">I am a:</label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <Button 
                         type="button" 
                         variant={roleIntent === 'client' ? 'default' : 'outline'} 
                         onClick={() => setRoleIntent('client')} 
                         className={roleIntent === 'client' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}
                       >
-                        Client
+                        Homeowner
                       </Button>
                       <Button 
                         type="button" 
@@ -582,19 +584,19 @@ const UnifiedPortalAuth: React.FC = () => {
                         onClick={() => setRoleIntent('landscaper')} 
                         className={roleIntent === 'landscaper' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}
                       >
-                        Professional
+                        Landscaper
                       </Button>
                       <Button
                         type="button"
                         variant={roleIntent === 'partner' ? 'default' : 'outline'}
                         onClick={() => setRoleIntent('partner')}
-                        className={roleIntent === 'partner' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}
+                        className={`col-span-2 ${roleIntent === 'partner' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}`}
                       >
-                        Partner
+                        Realtor or PM
                       </Button>
                     </div>
                     {roleIntent === 'partner' && (
-                      <p className="text-xs text-gray-400 mt-2">For realtors and property managers. Partner access opens after your first approved job; quote requests with this verified email claim to your dashboard.</p>
+                      <p className="text-xs text-gray-400 mt-2">Create your account now. Requests sent with this email appear in Your Properties once verified.</p>
                     )}
                   </div>
                   
@@ -622,7 +624,7 @@ const UnifiedPortalAuth: React.FC = () => {
                     {roleIntent === 'partner' && (<>
                       <Input type="text" name="company" placeholder="Company / brokerage" value={formData.company} onChange={handleInputChange} className="bg-gray-800/50 border-emerald-500/30 text-white" />
                       <select name="partnerType" value={formData.partnerType} onChange={(e)=>setFormData(prev=>({...prev,partnerType:e.target.value}))} className="w-full rounded-md bg-gray-800/50 border border-emerald-500/30 px-3 py-2 text-white">
-                        {['Realtor','Property manager','HOA / community manager','Landlord / investor','Other partner'].map(r=><option key={r}>{r}</option>)}
+                        {['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'].map(r=><option key={r}>{r}</option>)}
                       </select>
                     </>)}
                     <Input 

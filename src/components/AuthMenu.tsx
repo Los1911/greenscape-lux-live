@@ -147,7 +147,7 @@ export default function AuthMenu() {
               onClick={() => { setOpen(false); navigate('/partner-dashboard'); }}
               role="menuitem"
             >
-              Partner Dashboard
+              Your Properties
             </button>
           )}
 

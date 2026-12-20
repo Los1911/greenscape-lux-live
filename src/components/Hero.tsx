@@ -30,16 +30,6 @@ const Hero: React.FC = () => {
         >
           Send Photos for My Quote
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            trackAnalyticsEvent('partner_cta_click', { source: 'hero' });
-            navigate('/partners');
-          }}
-          className={`min-h-[52px] rounded-full border-emerald-400/70 bg-transparent px-8 py-4 text-lg font-bold text-emerald-300 hover:bg-emerald-500/10 hover:text-emerald-200 ${focusRing}`}
-        >
-          Partner quotes
-        </Button>
       </div>
       <a
         href="tel:+19807463836"
@@ -48,7 +38,7 @@ const Hero: React.FC = () => {
         Call or text 980-746-3836
       </a>
       <p className="mt-3 text-sm text-slate-300 md:text-base">
-        Charlotte local <span aria-hidden="true">•</span> Clear price first <span aria-hidden="true">•</span> Proof photos <span aria-hidden="true">•</span> Start with 300 points
+        Photo quote <span aria-hidden="true">•</span> Clear price <span aria-hidden="true">•</span> Proof photos
       </p>
     </section>
   );

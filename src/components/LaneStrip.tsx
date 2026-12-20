@@ -6,31 +6,31 @@ const lanes = [
   {
     id: 'homeowner',
     question: 'Homeowner?',
-    copy: 'Does your yard need help? Send photos and get a clear price before work begins.',
+    copy: 'Send photos, get a clear price before work begins.',
     cta: 'Get my quote',
     to: '/get-quote',
   },
   {
     id: 'partner',
     question: 'Realtor or property manager?',
-    copy: 'Need a property ready before photos, tenants, or closing? Create a partner account, sign in, or request a quote by ZIP.',
-    cta: 'Partner account, sign in, and quotes',
+    copy: 'Listing prep, trash-out, and curb appeal, quoted by ZIP with proof photos.',
+    cta: 'See property services',
     to: '/partners',
   },
   {
     id: 'landscaper',
     question: 'Landscaper?',
-    copy: 'Want to do the work? See how pros join and what paperwork is checked before dispatch.',
-    cta: 'Join as a pro',
+    copy: 'Prepaid jobs, clear scope, payout after proof. Paperwork checked before dispatch.',
+    cta: 'Join as a landscaper',
     to: '/professionals',
   },
 ] as const;
 
 const LaneStrip: React.FC = () => (
-  <section aria-label="Choose your lane" className="relative z-10 px-4 pb-12">
+  <section aria-label="How can we help" className="relative z-10 px-4 pb-12">
     <div className="mx-auto max-w-5xl">
       <h2 className="mb-5 text-center text-2xl font-bold text-white md:text-3xl">
-        Which lane fits you?
+        How can we help?
       </h2>
       <div className="grid gap-4 md:grid-cols-3">
         {lanes.map((lane) => (
