@@ -16,7 +16,7 @@ export function AdminPartnerRequestsPanel() {
     setLoading(true); setError('');
     const {data,error} = await supabase.from('partner_quote_requests')
       .select('*').order('created_at',{ascending:false}).limit(100);
-    if(error) setError('Partner queue is not connected in this preview yet. Apply the partner migration in staging to load real requests. No sample requests are shown.');
+    if(error) setError('Partner queue could not load real requests. No sample requests are shown.');
     else { setRows(data||[]); setDrafts(Object.fromEntries((data||[]).map((r:any)=>[r.id,{...r,next_service_at:r.next_service_at?.slice(0,10)||'',scheduled_at:r.scheduled_at?.slice(0,10)||''}]))); }
     setLoading(false);
   },[]);
@@ -39,7 +39,7 @@ export function AdminPartnerRequestsPanel() {
     setNotice(''); setError('');
     if(!row.partner_profile_id){ setError('This request is not claimed by a partner account yet. Invite opens after the partner verifies email and the first job is approved.'); return; }
     const {data,error}=await supabase.functions.invoke('partner-invite',{body:{partner_profile_id:row.partner_profile_id}});
-    if(error) setError(`Invite not sent: ${error.message}. The partner-invite function must be deployed in staging first.`);
+    if(error) setError(`Invite not sent: ${error.message}. Check the partner-invite function deployment.`);
     else setNotice(data?.message || 'Partner invite sent.');
   }
 
