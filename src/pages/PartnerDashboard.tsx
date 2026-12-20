@@ -32,6 +32,7 @@ export default function PartnerDashboard(){
   const [error,setError]=useState('');
   const [claimed,setClaimed]=useState<number|null>(null);
   const [emailVerified,setEmailVerified]=useState<boolean|null>(null);
+  const [ownerPreview,setOwnerPreview]=useState(false);
 
   useEffect(()=>{ trackAnalyticsEvent('partner_dashboard_view', { source: 'partner_dashboard' }); },[]);
   useEffect(()=>{(async()=>{
@@ -45,8 +46,15 @@ export default function PartnerDashboard(){
       p_phone: user.user_metadata?.phone || null,
     });
     if(ensure.error){
-      setError('Your properties could not load. Your login works, but profile and request records are unavailable right now.');
-      setLoading(false); return;
+      // Owner preview: the admin account intentionally cannot create a
+      // partner profile (one login, admin role wins). Show Your Properties
+      // scoped to this account's own requests instead of an error screen.
+      if(/admin account/i.test(ensure.error.message || '')){
+        setOwnerPreview(true);
+      } else {
+        setError('Your properties could not load. Your login works, but profile and request records are unavailable right now.');
+        setLoading(false); return;
+      }
     }
     setProfile(ensure.data?.profile || null);
     setClaimed(ensure.data?.claimed_requests ?? 0);
@@ -79,6 +87,7 @@ export default function PartnerDashboard(){
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Your Properties</h1>
       <p className="text-slate-300 text-lg">What property needs attention next? Quote status, approvals, proof, spend, and route density in one place.</p>
       {profile && <p className="text-slate-400 mt-3">{profile.company || profile.full_name || profile.email} · {profile.partner_type || 'Partner'} · Status: {profile.status || 'pending'}{claimed !== null ? ` · ${claimed} request${claimed===1?'':'s'} claimed by verified email` : ''}</p>}
+      {ownerPreview && <p className="text-emerald-300 mt-3">Owner preview: you are signed in with your GreenScape Lux admin login. Realtors and property managers see only their own properties here.</p>}
       {emailVerified === false && <p className="text-amber-300 mt-3">Verify your email to claim quote requests sent from this address.</p>}
       {!profile?.first_approved_job_at && <p className="text-slate-400 mt-3">Your account is active now. Requests are reviewed for scope, operator capacity, and insurance requirements before anything is scheduled.</p>}
     </div>

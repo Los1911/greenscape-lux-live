@@ -66,6 +66,12 @@ export default function SimpleProtectedRoute({
     }
   }, [loading, user, roleResolved, roleTimeout]);
 
+  // Owner preview: an admin may view the Realtors & PM dashboard
+  // (Your Properties) with their existing admin login. This is the only
+  // cross-role allowance; every other mismatch still redirects, and RLS
+  // plus the dashboard's own-id request filter keep partner data scoped.
+  const isOwnerPartnerPreview = requiredRole === 'partner' && role === 'admin';
+
   // Handle role mismatch redirect — only after role is authoritatively resolved
   useEffect(() => {
     if (
@@ -75,6 +81,7 @@ export default function SimpleProtectedRoute({
       role &&
       requiredRole &&
       role !== requiredRole &&
+      !isOwnerPartnerPreview &&
       !hasRedirected.current &&
       !passwordResetRequired
     ) {
@@ -82,7 +89,7 @@ export default function SimpleProtectedRoute({
       console.log(`[SimpleProtectedRoute] Role mismatch: ${role} vs ${requiredRole} — redirecting`);
       dashboardRouter.navigateToRoleDashboard(navigate, { replace: true });
     }
-  }, [loading, roleResolved, user, role, requiredRole, navigate, passwordResetRequired]);
+  }, [loading, roleResolved, user, role, requiredRole, navigate, passwordResetRequired, isOwnerPartnerPreview]);
 
   // Loading state - show spinner with consistent styling
   if (loading) {
@@ -134,6 +141,11 @@ export default function SimpleProtectedRoute({
       // sessionStorage unavailable
     }
 
+    // Owner preview timeout fallback: cached admin may view Your Properties
+    if (cachedRole === 'admin' && requiredRole === 'partner') {
+      return <>{children}</>;
+    }
+
     // If cached role matches required role, allow through
     if (cachedRole && requiredRole && cachedRole === requiredRole) {
       console.log(`[SimpleProtectedRoute] Timeout fallback — cached role "${cachedRole}" matches required "${requiredRole}", allowing`);
@@ -158,7 +170,7 @@ export default function SimpleProtectedRoute({
   }
 
   // Role mismatch - show redirect message (the useEffect above will navigate)
-  if (requiredRole && role && role !== requiredRole) {
+  if (requiredRole && role && role !== requiredRole && !isOwnerPartnerPreview) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-[#020b06] to-black">
         <div className="text-center">
