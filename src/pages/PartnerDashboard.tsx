@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { buildPartnerInsights, PartnerRequestLike } from '@/lib/partnerInsights';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 
-const surface = 'bg-black/70 border border-emerald-500/20 rounded-2xl backdrop-blur';
+const surface = 'bg-gradient-to-br from-teal-950/80 via-emerald-950/55 to-slate-950/75 border border-teal-400/25 rounded-2xl backdrop-blur shadow-[0_0_40px_rgba(20,184,166,0.08)]';
 
 type PartnerProfile = {
   id: string; email: string; full_name?: string | null; company?: string | null;

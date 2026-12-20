@@ -6,8 +6,8 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 
 const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'];
 const services = ['Vacant property trash-out / cleanout','Listing prep / curb appeal','Turnover cleanup','Leaf cleanup','Lawn care','Hedges','Mulch / pine straw','Pressure washing','Recurring property care','Other'];
-const input = 'w-full min-h-[44px] rounded-lg bg-black border border-emerald-500/30 px-4 py-3 text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
-const surface = 'bg-black/70 border border-emerald-500/20 rounded-2xl backdrop-blur';
+const input = 'w-full min-h-[44px] rounded-lg bg-teal-950/50 border border-emerald-500/30 px-4 py-3 text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+const surface = 'bg-gradient-to-br from-teal-950/80 via-emerald-950/55 to-slate-950/75 border border-teal-400/25 rounded-2xl backdrop-blur shadow-[0_0_40px_rgba(20,184,166,0.08)]';
 const linkCls = 'inline-flex min-h-[44px] items-center rounded-full px-3 text-emerald-300 underline underline-offset-4 font-semibold hover:text-emerald-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 const label = 'block text-sm font-medium text-slate-200 mb-1';
 
