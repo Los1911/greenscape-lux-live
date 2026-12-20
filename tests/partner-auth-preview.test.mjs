@@ -44,12 +44,13 @@ assert.doesNotMatch(read('src/components/Header.tsx'),/hidden truncate text-xl/)
 assert.match(read('src/components/Logo.tsx'),/aspect-square shrink-0 object-contain/);
 assert.match(read('src/components/Hero.tsx'),/tracking-\[0\.22em\][^>]*>\s*GreenScape Lux/);
 assert.doesNotMatch(read('src/components/Hero.tsx'),/<Logo/);
-assert.match(read('src/pages/Partners.tsx'),/from-teal-950\/60 via-emerald-950\/40/);
+assert.match(read('src/pages/Partners.tsx'),/from-teal-950\/60 via-emerald-950\/40/); // Carlos: card fill is good, keep it
 // Pulsating glow reference (pre-PR56 main 993c3f8) must not drift again
 assert.match(read('src/components/AnimatedBackground.tsx'),/length: 20/);
 assert.match(read('src/components/AnimatedBackground.tsx'),/bg-emerald-500\/10 animate-pulse/);
-assert.match(read('src/components/SiteChrome.tsx'),/bg-\[#050b08\]/);
-assert.match(read('src/components/SiteChrome.tsx'),/bg-emerald-500\/20 rounded-full blur-3xl animate-pulse/);
+assert.match(read('src/components/SiteChrome.tsx'),/bg-black/);
+assert.match(read('src/components/SiteChrome.tsx'),/rounded-\[100%\] blur-3xl animate-pulse/);
+assert.match(read('src/components/SiteChrome.tsx'),/bg-emerald-500\/15 rounded-\[100%\] blur-3xl animate-pulse/);
 assert.match(read('src/components/Logo.tsx'),/drop-shadow-\[0_0_20px_rgba\(34,197,94,0\.5\)\]/);
 assert.match(read('src/index.css'),/\.glow-text/);
 assert.doesNotMatch(read('src/components/Hero.tsx'),/hero-luxury-glow/);
