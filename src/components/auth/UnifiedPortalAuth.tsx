@@ -479,7 +479,8 @@ const UnifiedPortalAuth: React.FC = () => {
               </div>
             </div>
             <h1 className="text-3xl font-bold text-emerald-400 mb-2">GreenScape Lux Portal</h1>
-            <p className="text-gray-300">Secure access for all users</p>
+            <p className="text-gray-300">{roleIntent === 'partner' ? 'Partner account for realtors and property managers' : 'Secure access for all users'}</p>
+            {roleIntent === 'partner' && <p className="text-emerald-300 text-sm mt-2">Create a partner account or sign in. After sign in you go to your partner dashboard.</p>}
           </div>
           {/* Login Card — COMPOSITING-SAFE for all iPhones:
               - isolation: isolate → creates stacking context so internal semi-transparent
@@ -532,7 +533,7 @@ const UnifiedPortalAuth: React.FC = () => {
                       disabled={loading} 
                       className="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold"
                     >
-                      {loading ? 'Signing In...' : 'Sign In'}
+                      {loading ? 'Signing In...' : roleIntent === 'partner' ? 'Partner sign in' : 'Sign In'}
                     </Button>
                   </form>
                   
@@ -555,7 +556,7 @@ const UnifiedPortalAuth: React.FC = () => {
                   
                   <SocialAuthButtons 
                     variant="lux"
-                    roleIntent="client"
+                    roleIntent={roleIntent}
                     onError={handleSocialAuthError}
                     onLoading={handleSocialAuthLoading}
                     disabled={loading}
