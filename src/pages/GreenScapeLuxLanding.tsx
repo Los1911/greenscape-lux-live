@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import AnimatedBackground from '@/components/AnimatedBackground';
+import Header from '@/components/Header';
 import Hero from '@/components/Hero';
+import LaneStrip from '@/components/LaneStrip';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 import LuxuryServices from '@/components/LuxuryServices';
 import RewardsExplainer from '@/components/RewardsExplainer';
 // import { PortfolioGallery } from '@/components/portfolio/PortfolioGallery';
@@ -16,6 +19,7 @@ const GreenScapeLuxLanding: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    trackAnalyticsEvent('landing_page_view', { source: 'landing' });
     // PART 1 & 3: Recovery intent detection and cleanup
     // Detect recovery intent from URL parameters
     const hasRecoveryIntent = detectAndSetRecoveryIntent();
@@ -76,11 +80,11 @@ const GreenScapeLuxLanding: React.FC = () => {
   return (
     <div className="relative bg-black min-h-screen">
       <AnimatedBackground />
+      <Header />
 
-      <div className="relative z-10">
-        <section className="mb-4">
-          <Hero />
-        </section>
+      <main className="relative z-10">
+        <Hero />
+        <LaneStrip />
         <section className="mb-4">
           <LuxuryServices />
         </section>
@@ -88,7 +92,7 @@ const GreenScapeLuxLanding: React.FC = () => {
         {/* <section className="mb-4">
           <PortfolioGallery />
         </section> */}
-      </div>
+      </main>
       <Footer />
     </div>
   );

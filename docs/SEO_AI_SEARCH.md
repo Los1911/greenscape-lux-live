@@ -1,0 +1,3 @@
+# SEO / AI-search preview (Dec 20, 2026)
+Preview only. Prerender snapshots for /get-quote /partners /professionals /greenscape-weekly /about via scripts/prerender-public.mjs (chain after vite build in staging verification; package.json build unchanged until Carlos approves production path). Route meta, canonical, sitemap, robots AI policy, llms.txt, Organization/LocalBusiness/WebSite schema, no aggregateRating, no insured claims.
+After production approval: verify Search Console + Bing Webmaster, submit sitemap, request indexing, set exact Google review link, fix Yelp phone, archive personal-phone carousel.

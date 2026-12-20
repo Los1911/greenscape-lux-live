@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import SiteChrome from '@/components/SiteChrome';
 import { supabase } from '@/lib/supabase';
 import { buildPartnerInsights, PartnerRequestLike } from '@/lib/partnerInsights';
+import { trackAnalyticsEvent } from '@/lib/analytics';
+
+const surface = 'bg-black/70 border border-emerald-500/20 rounded-2xl backdrop-blur';
 
 type PartnerProfile = {
   id: string; email: string; full_name?: string | null; company?: string | null;
@@ -15,7 +18,7 @@ const stages = [
   ['Received','Your property request is in.'],
   ['Reviewing scope','We check service, timeline, operator capacity, and insurance requirements before quoting.'],
   ['Quoted','Clear scope and price for your approval. Partner work is prepaid before scheduling.'],
-  ['Approved','Approval unlocks partner access and scheduling review. No slot is promised from a form.'],
+  ['Approved','Approval unlocks partner access and scheduling review. Scheduling is confirmed only after approval and prepay.'],
   ['Scheduled','Timing is confirmed only after approval, prepay, and a dispatch-ready operator are verified.'],
   ['Proof','Before and after photo proof for completed work.'],
 ];
@@ -30,6 +33,7 @@ export default function PartnerDashboard(){
   const [claimed,setClaimed]=useState<number|null>(null);
   const [emailVerified,setEmailVerified]=useState<boolean|null>(null);
 
+  useEffect(()=>{ trackAnalyticsEvent('partner_dashboard_view', { source: 'partner_dashboard' }); },[]);
   useEffect(()=>{(async()=>{
     setLoading(true); setError('');
     const { data:{ user } } = await supabase.auth.getUser();
@@ -71,7 +75,7 @@ export default function PartnerDashboard(){
 
   return (<SiteChrome><div className="py-12 px-6"><div className="max-w-5xl mx-auto">
     <div className="text-center mb-10">
-      <p className="text-green-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Partner dashboard</p>
+      <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Partner dashboard</p>
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">What property needs attention next?</h1>
       <p className="text-slate-300 text-lg">Properties, quote status, approvals, proof, spend, and route density for realtors and property managers.</p>
       {profile && <p className="text-slate-400 mt-3">{profile.company || profile.full_name || profile.email} · {profile.partner_type || 'Partner'} · Status: {profile.status || 'pending'}{claimed !== null ? ` · ${claimed} request${claimed===1?'':'s'} claimed by verified email` : ''}</p>}
@@ -79,68 +83,68 @@ export default function PartnerDashboard(){
       {!profile?.first_approved_job_at && <p className="text-slate-400 mt-3">Partner access opens after your first approved partner job. Until then, requests are reviewed for scope, operator capacity, and insurance requirements before anything is scheduled.</p>}
     </div>
 
-    {loading && <p className="text-center text-slate-300">Loading your partner dashboard…</p>}
-    {error && <p className="text-amber-200 bg-amber-950/40 border border-amber-900 rounded-xl p-4 mb-8">{error}</p>}
+    {loading && <p role="status" aria-live="polite" className="text-center text-slate-300">Loading your partner dashboard…</p>}
+    {error && <p role="alert" className="text-amber-200 bg-amber-950/40 border border-amber-900 rounded-xl p-4 mb-8">{error}</p>}
 
     <section aria-label="Partner insights" className="mb-8">
       <h2 className="text-2xl font-bold text-white mb-4">Partner insights</h2>
       <div className="grid md:grid-cols-4 gap-4">
-        {cards.map(([title,value,note])=>(<div key={title} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-          <p className="text-green-400 font-bold mb-2">{title}</p>
+        {cards.map(([title,value,note])=>(<div key={title} className={`${surface} p-5`}>
+          <p className="text-emerald-400 font-bold mb-2">{title}</p>
           <p className="text-white text-xl font-bold">{value}</p>
           <p className="text-slate-400 text-sm mt-2">{note}</p>
         </div>))}
       </div>
       <div className="grid md:grid-cols-2 gap-4 mt-4">
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-          <p className="text-green-400 font-bold mb-2">Route / ZIP density</p>
+        <div className={`${surface} p-5`}>
+          <p className="text-emerald-400 font-bold mb-2">Route / ZIP density</p>
           {insights.zipDensity.length ? <ul className="space-y-2">{insights.zipDensity.map(z=>(<li key={z.zip} className="text-slate-300 text-sm flex justify-between"><span>{z.zip}</span><span>{z.properties} propert{z.properties===1?'y':'ies'} · {z.requests} request{z.requests===1?'':'s'}</span></li>))}</ul>
           : <p className="text-slate-400 text-sm">No ZIP density yet. Add a property ZIP on your first partner request and route clusters will appear here.</p>}
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-          <p className="text-green-400 font-bold mb-2">Seasonal next service</p>
+        <div className={`${surface} p-5`}>
+          <p className="text-emerald-400 font-bold mb-2">Seasonal next service</p>
           <p className="text-slate-300 text-sm">{insights.seasonalNextService}</p>
-          <p className="text-slate-500 text-sm mt-2">Next scheduled service: {insights.nextServiceAt ? date(insights.nextServiceAt) : 'none scheduled'}.</p>
+          <p className="text-slate-400 text-sm mt-2">Next scheduled service: {insights.nextServiceAt ? date(insights.nextServiceAt) : 'none scheduled'}.</p>
         </div>
       </div>
     </section>
 
-    <section className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 md:p-8 mb-8">
+    <section className={`${surface} p-6 md:p-8 mb-8`}>
       <h2 className="text-2xl font-bold text-white mb-2">Vacant property trash-out and curb appeal reset</h2>
       <p className="text-slate-300">For listings, rentals, and turnovers: trash-out, cleanout, yard reset, hedges, mulch, and photo-ready curb appeal in one scoped request.</p>
       <ul className="text-slate-400 text-sm mt-4 space-y-2 list-disc pl-5">
         <li>Photo proof before and after completed work.</li>
         <li>Clear scope and price first, prepaid before scheduling.</li>
         <li>Operator capacity and insurance requirements are checked before approval.</li>
-        <li>No slot is promised from a request form.</li>
+        <li>Scheduling is confirmed only after approval and prepay.</li>
       </ul>
-      <a href="/partners" className="inline-block mt-5 bg-green-500 hover:bg-green-400 text-slate-950 font-bold rounded-lg px-6 py-3">Request trash-out or curb appeal reset</a>
+      <a href="/partners" onClick={()=>trackAnalyticsEvent('partner_cta_click',{source:'dashboard_trashout'})} className="inline-flex min-h-[44px] items-center mt-5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">Request trash-out or curb appeal reset</a>
     </section>
 
     <section className="mb-8">
       <h2 className="text-2xl font-bold text-white mb-4">Your requests</h2>
-      {!loading && requests.length===0 && <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-slate-300">No partner requests claimed yet. Submit a request with this same email, verify your email, and it will appear here. Which property should we look at first?</div>}
-      <div className="space-y-4">{requests.map(r=>(<article key={r.id} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
+      {!loading && requests.length===0 && <div className={`${surface} p-6 text-slate-300`}>No partner requests claimed yet. Submit a request with this same email, verify your email, and it will appear here. Which property should we look at first?</div>}
+      <div className="space-y-4">{requests.map(r=>(<article key={r.id} className={`${surface} p-5`}>
         <div className="flex flex-wrap justify-between gap-3">
           <div><p className="text-white font-bold">{r.property || 'Property request'}</p><p className="text-slate-400 text-sm">{r.service || 'Partner service'} · Requested {date(r.created_at)}{r.timeline ? ` · ${r.timeline}` : ''}</p></div>
-          <span className="text-green-300 border border-green-800 rounded-full px-3 py-1 text-sm capitalize">{r.status || 'new'}</span>
+          <span className="text-emerald-300 border border-emerald-500/40 rounded-full px-3 py-1 text-sm capitalize">{r.status || 'new'}</span>
         </div>
         <p className="text-slate-400 text-sm mt-3">{r.quoted_amount ? `Quoted ${money(Number(r.quoted_amount))}. ` : 'No quoted amount recorded yet. '}{r.scheduled_at ? `Scheduled ${date(r.scheduled_at)}. ` : ''}{r.completed_at ? `Completed ${date(r.completed_at)}.` : ''}</p>
         {(r.proof_before_url || r.proof_after_url) ? <div className="grid sm:grid-cols-2 gap-4 mt-4">
           {r.proof_before_url && <figure><img src={r.proof_before_url} alt="Before proof" className="rounded-xl w-full h-52 object-cover" /><figcaption className="text-slate-400 text-sm mt-2">Before</figcaption></figure>}
           {r.proof_after_url && <figure><img src={r.proof_after_url} alt="After proof" className="rounded-xl w-full h-52 object-cover" /><figcaption className="text-slate-400 text-sm mt-2">After</figcaption></figure>}
-        </div> : <p className="text-slate-500 text-sm mt-3">Proof photos appear after completed work.</p>}
+        </div> : <p className="text-slate-400 text-sm mt-3">Proof photos appear after completed work.</p>}
       </article>))}</div>
     </section>
 
-    <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 md:p-8 mb-8">
+    <div className={`${surface} p-6 md:p-8 mb-8`}>
       <h2 className="text-2xl font-bold text-white mb-5">How partner jobs move</h2>
-      <div className="space-y-4">{stages.map(([t,d],i)=>(<div key={t} className="flex gap-4"><div className="h-9 w-9 shrink-0 rounded-full bg-green-500 text-slate-950 font-bold flex items-center justify-center">{i+1}</div><div><p className="text-white font-semibold">{t}</p><p className="text-slate-400 text-sm">{d}</p></div></div>))}</div>
+      <div className="space-y-4">{stages.map(([t,d],i)=>(<div key={t} className="flex gap-4"><div className="h-9 w-9 shrink-0 rounded-full bg-emerald-500 text-black font-bold flex items-center justify-center">{i+1}</div><div><p className="text-white font-semibold">{t}</p><p className="text-slate-400 text-sm">{d}</p></div></div>))}</div>
     </div>
-    <div className="text-center bg-slate-900/60 border border-slate-800 rounded-2xl p-8">
+    <div className={`text-center ${surface} p-8`}>
       <h2 className="text-2xl font-bold text-white mb-3">Ready to start with one property?</h2>
       <p className="text-slate-300 mb-5">Send the first property and timeline. We review scope, capacity, and insurance requirements, then reply with next steps before approval.</p>
-      <a href="/partners" className="inline-block bg-green-500 hover:bg-green-400 text-slate-950 font-bold text-lg rounded-lg px-8 py-4">Request a partner quote</a>
+      <a href="/partners" onClick={()=>trackAnalyticsEvent('partner_cta_click',{source:'dashboard_footer'})} className="inline-flex min-h-[52px] items-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-8 py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black">Request a partner quote</a>
       <p className="text-slate-400 mt-5">Which property should we look at first?</p>
     </div>
   </div></div></SiteChrome>);

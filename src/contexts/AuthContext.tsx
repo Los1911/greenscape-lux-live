@@ -127,6 +127,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         log('ROLE', 'Partner profile found - returning partner role');
         return 'partner';
       }
+      // Suspension wins over metadata: a suspended partner never resolves as partner.
+      if (partnerRecord?.status === 'suspended') return 'client';
       if (user.user_metadata?.role === 'partner') return 'partner';
 
       if (profileError) {

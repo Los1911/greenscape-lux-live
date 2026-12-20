@@ -152,9 +152,9 @@ export default function SimpleProtectedRoute({
       return <Navigate to={routeMap[cachedRole] || '/client-dashboard'} replace />;
     }
 
-    // No cached role at all — render children and hope for the best
-    console.warn('[SimpleProtectedRoute] Timeout with no cached role — rendering children');
-    return <>{children}</>;
+    // No cached role: fail closed for partner/admin, never render protected children unverified.
+    console.warn('[SimpleProtectedRoute] Timeout with no cached role — failing closed');
+    return <Navigate to="/portal-login" replace />;
   }
 
   // Role mismatch - show redirect message (the useEffect above will navigate)
