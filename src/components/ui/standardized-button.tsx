@@ -34,7 +34,7 @@ export function StandardizedButton({
   const getVariantStyles = () => {
     switch (variant) {
       case 'primary':
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 glow-emerald hover:glow-emerald-strong focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+        return 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
       case 'secondary':
         return 'bg-gray-700 hover:bg-gray-600 text-white border-gray-700 focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
       case 'outline':
@@ -44,7 +44,7 @@ export function StandardizedButton({
       case 'danger':
         return 'bg-red-600 hover:bg-red-700 text-white border-red-600 focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
       default:
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 glow-emerald hover:glow-emerald-strong focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+        return 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
     }
   };
 

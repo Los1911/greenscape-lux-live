@@ -105,7 +105,7 @@ export function ServiceCoverageMap({ zipCode, nearbyZipCodes, hasCoverage }: Ser
   }, [zipCode, nearbyZipCodes, hasCoverage]);
 
   return (
-    <div className="relative w-full h-64 rounded-xl overflow-hidden border-2 border-emerald-500/30 emerald-glow">
+    <div className="relative w-full h-64 rounded-xl overflow-hidden border-2 border-emerald-500/30">
       <div ref={mapRef} className="w-full h-full marker-shimmer" />
       <CoverageParticles active={hasCoverage && !isLoading} />
       {isLoading && (

@@ -20,10 +20,10 @@ const AboutUs: React.FC = () => {
           <section className="container mx-auto px-4 py-16">
             <div className="max-w-4xl mx-auto text-center">
               <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
-                About <span className="text-green-400 drop-shadow-[0_0_20px_rgba(74,222,128,0.5)]">GreenScape Lux</span>
+                About <span className="text-green-400">GreenScape Lux</span>
               </h1>
               
-              <h2 className="text-xl md:text-2xl text-green-400 mb-8 drop-shadow-[0_0_15px_rgba(74,222,128,0.3)]">
+              <h2 className="text-xl md:text-2xl text-green-400 mb-8">
                 Elevated Outdoor Living. Backed by Decades of Experience
               </h2>
               
@@ -46,7 +46,7 @@ const AboutUs: React.FC = () => {
           {/* Founders Section */}
           <section className="container mx-auto px-4 py-16">
             <h2 className="text-3xl md:text-4xl font-bold text-center mb-16">
-              <span className="text-green-400 drop-shadow-[0_0_20px_rgba(74,222,128,0.5)]">👔 Meet the Founders</span>
+              <span className="text-green-400">👔 Meet the Founders</span>
             </h2>
             
             <div className="grid md:grid-cols-2 gap-12 max-w-6xl mx-auto">
