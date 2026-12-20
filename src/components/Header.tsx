@@ -24,24 +24,29 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
 
   return (
     <header
-      className="site-header sticky top-0 z-40 border-b border-emerald-500/20 bg-black/90 backdrop-blur"
+      className="site-header relative z-40 sm:sticky sm:top-0 border-b border-emerald-500/20 bg-black/90 backdrop-blur"
       style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
     >
       <div className="container mx-auto px-3 sm:px-4">
-        <div className="flex min-h-[60px] items-center justify-between gap-2 py-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 sm:min-h-[60px] sm:flex-nowrap sm:justify-between">
           <Link
             to="/"
             aria-label="GreenScape Lux home"
-            className={`flex min-h-[44px] min-w-0 shrink items-center rounded-full pr-1 ${focusRing}`}
+            className={`mr-auto flex min-h-[44px] shrink-0 items-center rounded-full pr-1 ${focusRing}`}
           >
-            <Logo size="small" className="h-10 w-10 shrink-0 sm:h-12 sm:w-12" />
-            <span className="ml-2 hidden truncate text-xl font-bold text-white md:inline">
+            <Logo size="small" className="h-10 w-10 sm:h-12 sm:w-12" />
+            <span className="ml-2 whitespace-nowrap text-lg font-bold tracking-tight text-white sm:text-xl">
               GreenScape Lux
             </span>
           </Link>
 
+          {showNavigation && !user && (
+            <Link to="/portal-login" className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-2 text-sm text-slate-400 transition-colors hover:text-slate-200 sm:hidden ${focusRing}`}>
+              Sign In
+            </Link>
+          )}
           {showNavigation && (
-            <nav aria-label="Primary" className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <nav aria-label="Primary" className="order-3 flex w-full items-center justify-center gap-1 border-t border-emerald-500/10 pt-1 sm:order-none sm:w-auto sm:justify-end sm:border-0 sm:pt-0 sm:gap-2">
               {/* Realtors & PMs pill stays visible on mobile, no hamburger. */}
               <Link
                 to="/partners"
@@ -61,7 +66,7 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
               {!user && (
                 <Link
                   to="/portal-login"
-                  className={`inline-flex min-h-[44px] items-center rounded-full px-2 text-sm text-slate-400 transition-colors hover:text-slate-200 sm:px-3 ${focusRing}`}
+                  className={`hidden min-h-[44px] items-center rounded-full px-2 text-sm text-slate-400 transition-colors hover:text-slate-200 sm:inline-flex sm:px-3 ${focusRing}`}
                 >
                   Sign In
                 </Link>

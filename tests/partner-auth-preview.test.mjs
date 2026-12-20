@@ -39,4 +39,9 @@ assert.match(read('src/components/auth/UnifiedPortalAuth.tsx'),/Account for real
 assert.match(read('src/components/auth/UnifiedPortalAuth.tsx'),/Realtor or PM/);
 assert.match(read('src/components/auth/UnifiedPortalAuth.tsx'),/roleParam === 'landscaper'/);
 assert.match(read('src/pages/PartnerDashboard.tsx'),/Your Properties/);
+assert.match(read('src/components/Header.tsx'),/whitespace-nowrap text-lg font-bold[^>]*>\s*GreenScape Lux/);
+assert.doesNotMatch(read('src/components/Header.tsx'),/hidden truncate text-xl/);
+assert.match(read('src/components/Logo.tsx'),/aspect-square shrink-0 object-contain/);
+assert.match(read('src/components/Hero.tsx'),/tracking-\[0\.22em\][^>]*>\s*GreenScape Lux/);
+assert.doesNotMatch(read('src/components/Hero.tsx'),/<Logo/);
 console.log('ux lane label tests passed');
