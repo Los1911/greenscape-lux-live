@@ -45,7 +45,7 @@ export default function PartnerDashboard(){
       p_phone: user.user_metadata?.phone || null,
     });
     if(ensure.error){
-      setError('Partner dashboard data is not connected in this preview yet. Your login works, but profile and request records will appear after the partner migration is applied in staging.');
+      setError('Partner dashboard data could not load. Your login works, but profile and request records are unavailable right now.');
       setLoading(false); return;
     }
     setProfile(ensure.data?.profile || null);
