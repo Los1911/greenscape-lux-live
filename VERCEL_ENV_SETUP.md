@@ -43,7 +43,7 @@ GreenScape Lux
 
 ```
 VITE_RESEND_API_KEY
-re_dTWTSNo5_L2o9dFGw2mwyy8VFvvXxTC6A
+[REVOKED_RESEND_KEY_REMOVED]
 ```
 
 ```
