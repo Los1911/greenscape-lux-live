@@ -1,41 +1,44 @@
+// RETIRED 2026-12-22 — scheduler consolidation (fix-all workstream B).
+//
+// This function previously sent its own 24h appointment reminders, duplicating
+// the canonical hourly `reminder-engine`, which already covers quote follow-ups,
+// 24h service reminders, and day-of reminders with atomic claim columns
+// (service_reminder_24h_sent_at / service_reminder_dayof_sent_at) plus SMS and
+// notification dedup keys. Two senders = double reminders at launch.
+//
+// The old implementation was also broken and dishonest:
+//   * Its PostgREST embeds `profiles!jobs_client_id_fkey` and
+//     `profiles!jobs_landscaper_id_fkey` do not exist — jobs.client_id FKs to
+//     clients(id) and jobs.landscaper_id FKs to landscapers(id); there is no
+//     FK from jobs to profiles, and profiles has `full_name`, not `name`.
+//     The query errored on every run.
+//   * It selected `jobs.address`, a column that does not exist.
+//   * It incremented `sent` without checking the unified-email response, and
+//     returned HTTP 200 with success:true even when sends failed.
+//   * The pg_cron job named `daily-insurance-compliance` POSTed here daily;
+//     pg_cron marked it "succeeded" (that only means the pg_net request was
+//     queued) while the pg_net response timed out at ~5s.
+//
+// Retirement contract: this function sends NOTHING. Any caller gets an
+// explicit HTTP 410 with an error payload pointing at the canonical engine,
+// so stale cron jobs or manual calls fail loudly instead of silently
+// double-sending. The production cron job that called this function is
+// removed by supabase/migrations/20261222_scheduler_consolidation.sql
+// (prepared, pending approval — see FIXALL_SCHEDULER_SQL_2026-12-22.sql).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { serverConfig } from '../_shared/serverConfig.ts'
 
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-application-name' }
-
-const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-const supabase = createClient(supabaseUrl, serverConfig.supabaseServiceRoleKey)
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
-  try {
-    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
-    const tomorrowStart = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate())
-    const tomorrowEnd = new Date(tomorrowStart); tomorrowEnd.setDate(tomorrowEnd.getDate() + 1)
-
-    const { data: jobs, error } = await supabase.from('jobs').select(`id, title, scheduled_date, address, client_id, is_test_data, customer_name, profiles!jobs_client_id_fkey (name, email), landscaper:profiles!jobs_landscaper_id_fkey (name)`).gte('scheduled_date', tomorrowStart.toISOString()).lt('scheduled_date', tomorrowEnd.toISOString()).eq('status', 'scheduled')
-    if (error) throw error
-
-    let sentCount = 0, errorCount = 0
-    for (const job of jobs || []) {
-      if (job.is_test_data === true || /^TEST\b/i.test(job.customer_name || '')) continue
-      try {
-        const { data: prefs } = await supabase.from('email_preferences').select('enabled').eq('user_id', job.client_id).eq('type', 'appointment_reminder').single()
-        if (prefs && !prefs.enabled) continue
-
-        await fetch(`${supabaseUrl}/functions/v1/unified-email`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${serverConfig.supabaseServiceRoleKey}` },
-          body: JSON.stringify({ to: job.profiles?.email, template_type: 'appointment_reminder', template_data: { user: { name: job.profiles?.name || 'Valued Customer' }, job: { title: job.title, date: new Date(job.scheduled_date).toLocaleDateString(), address: job.address }, landscaper: { name: job.landscaper?.name }, company: { name: 'GreenScape Lux', phone: '(980) 746-3836' } } })
-        })
-        sentCount++
-      } catch { errorCount++ }
-    }
-
-    return new Response(JSON.stringify({ success: true, sent: sentCount, errors: errorCount }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-  }
+  return new Response(
+    JSON.stringify({
+      success: false,
+      error: 'notification-scheduler is retired. Appointment reminders are sent by reminder-engine (hourly cron). This function sends nothing.',
+      retired: true,
+      canonical: 'reminder-engine',
+    }),
+    { status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+  )
 })

@@ -18,6 +18,32 @@ interface FunctionCall {
   responseTime: number;
 }
 
+/**
+ * Supabase `functions.invoke()` does NOT throw on failure — it resolves with
+ * `{ data, error }`. A resolved result carrying a non-null `error` property
+ * (or a payload with `success: false`) is a FAILURE, not a success.
+ * Exported for unit tests.
+ */
+export function extractResultError(result: unknown): string | null {
+  if (!result || typeof result !== 'object') return null;
+  const r = result as { error?: unknown; data?: unknown };
+  if (r.error) {
+    return r.error instanceof Error
+      ? r.error.message
+      : typeof r.error === 'string'
+        ? r.error
+        : (r.error as { message?: string })?.message || 'Edge function returned an error';
+  }
+  const data = r.data as { error?: unknown; success?: unknown } | null;
+  if (data && typeof data === 'object') {
+    if (data.error) {
+      return typeof data.error === 'string' ? data.error : 'Edge function payload contained an error';
+    }
+    if (data.success === false) return 'Edge function reported success: false';
+  }
+  return null;
+}
+
 class EdgeFunctionMonitor {
   private static instance: EdgeFunctionMonitor;
   private metrics: Map<string, EdgeFunctionMetrics> = new Map();
@@ -39,14 +65,20 @@ class EdgeFunctionMonitor {
     try {
       const result = await fn();
       const responseTime = Date.now() - startTime;
-      
+
+      // Honest accounting: a resolved { error } result (the normal Supabase
+      // invoke failure shape) counts as a failed call, never as success.
+      // The result is returned unchanged so existing callers that inspect
+      // `error` themselves keep working.
+      const resultError = extractResultError(result);
       this.recordCall({
         functionName,
         startTime,
-        success: true,
+        success: !resultError,
+        error: resultError || undefined,
         responseTime
       });
-      
+
       return result;
     } catch (error) {
       const responseTime = Date.now() - startTime;
@@ -110,12 +142,15 @@ class EdgeFunctionMonitor {
       
       if (metricsArray.length === 0) return;
       
-      await supabase
+      const { error: persistError } = await supabase
         .from('edge_function_metrics')
         .upsert(metricsArray, {
           onConflict: 'function_name'
         });
-        
+      if (persistError) {
+        console.error('Failed to persist edge function metrics:', persistError.message);
+      }
+
     } catch (error) {
       console.error('Failed to persist edge function metrics:', error);
     }
