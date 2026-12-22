@@ -17,6 +17,7 @@ docs/
 
 # Scripts
 scripts/
+!scripts/prerender-public.mjs
 
 # Git
 .git
