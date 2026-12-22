@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import SiteChrome from '@/components/SiteChrome';
 import { supabase } from '@/lib/supabase';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { uploadPartnerPhotos } from '@/lib/partnerPhotoUpload';
 
 const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'];
 const services = ['Vacant property trash-out / cleanout','Listing prep / curb appeal','Turnover cleanup','Leaf cleanup','Lawn care','Hedges','Mulch / pine straw','Pressure washing','Recurring property care','Other'];
@@ -14,6 +15,8 @@ export default function Partners() {
   const [f, setF] = useState({name:'',company:'',role:'Realtor',email:'',phone:'',property:'',service:'Listing prep / curb appeal',timeline:'',properties:'',details:'',emailConsent:false,smsConsent:false});
   const [state, setState] = useState<'idle'|'sending'|'done'|'error'>('idle');
   const [msg, setMsg] = useState('');
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoWarning, setPhotoWarning] = useState('');
   const set = (k:string,v:any)=>setF(s=>({...s,[k]:v}));
   useEffect(()=>{ trackAnalyticsEvent('partner_page_view', { source: 'partners' }); },[]);
   async function submit(e:React.FormEvent){
@@ -28,10 +31,17 @@ export default function Partners() {
     });
     trackAnalyticsEvent('partner_quote_submit', { role: f.role, service: f.service, outcome: error ? 'error' : 'success' });
     if(error){setState('error');setMsg('Request did not go through. Please check your details and try again, or call/text (980) 746-3836.');}
-    else{setState('done');}
+    else{
+      if(photos.length){
+        const up = await uploadPartnerPhotos(f.email.trim(), photos);
+        if(!up.ok) setPhotoWarning('Your request went through, but the photos did not upload. Please email them to info@greenscapelux.com with your property address so they are not lost.');
+      }
+      setState('done');
+    }
   }
   if(state==='done') return (<SiteChrome><div className="py-16 px-6"><div role="status" className={`max-w-2xl mx-auto text-center ${surface} p-10`}><h1 className="text-4xl font-bold text-emerald-400 mb-4">Quote request received.</h1>
     <p className="text-slate-300 text-base sm:text-lg">Thanks for reaching out to GreenScape Lux. We will review the property details and reply about scope and next steps before any work is approved.</p>
+    {photoWarning && <p role="alert" className="text-amber-300 mt-4">{photoWarning}</p>}
     <p className="text-slate-400 mt-4">Question for you: is this a one property need, or the start of a regular route?</p>
     <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6"><a className="inline-flex min-h-[52px] items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3" href="/portal-login?mode=signup&role=partner">Create free account</a><a className="inline-flex min-h-[52px] items-center justify-center border-2 border-emerald-400 text-emerald-300 font-bold rounded-full px-6 py-3" href="/portal-login?role=partner">Sign in</a></div>
   </div></div></SiteChrome>);
@@ -74,6 +84,7 @@ export default function Partners() {
         <div className="md:col-span-2"><label className={label} htmlFor="partner-properties">How many properties?</label><input id="partner-properties" className={input} placeholder="Example: 1 listing, or 12 rentals" value={f.properties} onChange={e=>set('properties',e.target.value)} /></div>
         <div className="md:col-span-2"><label className={label} htmlFor="partner-details">Property details</label><textarea id="partner-details" className={input} rows={4} placeholder="What does finished look like for this property?" value={f.details} onChange={e=>set('details',e.target.value)} /></div>
       </div>
+      <div className="md:col-span-2"><label className={label} htmlFor="partner-photos">Property photos (optional, up to 6)</label><input id="partner-photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className={input} onChange={e=>setPhotos(Array.from(e.target.files||[]).slice(0,6))} /><p className="text-slate-400 text-sm mt-1">Photos help us price it right the first time. They are stored privately and only used for your quote.</p></div>
       <label htmlFor="partner-email-consent" className="flex min-h-[44px] items-start gap-3 text-slate-300 text-sm leading-relaxed"><input id="partner-email-consent" type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" checked={f.emailConsent} onChange={e=>set('emailConsent',e.target.checked)} />
         <span>Yes, contact me by email about this GreenScape Lux property quote request. See our <a className="text-emerald-300 underline underline-offset-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" href="/privacy">Privacy Policy</a>. *</span></label>
       <label htmlFor="partner-sms-consent" className="flex min-h-[44px] items-start gap-3 text-slate-300 text-sm leading-relaxed"><input id="partner-sms-consent" type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" checked={f.smsConsent} onChange={e=>set('smsConsent',e.target.checked)} />

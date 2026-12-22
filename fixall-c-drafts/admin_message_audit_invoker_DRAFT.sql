@@ -1,0 +1,12 @@
+-- DRAFT ONLY — do NOT apply without Carlos approval (Fix-all C, Dec 22, 2026).
+-- Live check Dec 22: public.admin_message_audit is the ONLY public view
+-- without security_invoker=on (all 5 other public views have it). It selects
+-- job_messages + profiles (sender name/email). As a definer view it runs with
+-- the view owner's rights, bypassing the caller's RLS on job_messages/profiles.
+-- Fix: recreate as security_invoker so caller RLS applies. The messaging-fix
+-- migration (20261215) intended security_invoker for this view, so production
+-- drifted from the repo definition.
+-- Rollback: same statement with security_invoker=off (or drop the reloption).
+ALTER VIEW public.admin_message_audit SET (security_invoker = on);
+-- Verify after: select relname, reloptions from pg_class where relname='admin_message_audit';
+-- and confirm an anon/authenticated non-admin SELECT returns no rows.
