@@ -15,12 +15,18 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
+// Honest health states (2026-12-22 fix): a surface with no real check behind
+// it is labelled 'not_monitored' or 'unknown' — never a fabricated 'healthy'.
+// Previously this panel invented webhook statuses with Math.random(),
+// hardcoded Stripe 'healthy', and derived a fake uptime percentage.
+type HealthStatus = 'healthy' | 'warning' | 'critical' | 'not_monitored' | 'unknown';
+
 interface SystemHealth {
-  database: 'healthy' | 'warning' | 'critical';
-  webhooks: 'healthy' | 'warning' | 'critical';
-  stripe: 'healthy' | 'warning' | 'critical';
-  edgeFunctions: 'healthy' | 'warning' | 'critical';
-  uptime: number;
+  database: HealthStatus;
+  webhooks: HealthStatus;
+  stripe: HealthStatus;
+  edgeFunctions: HealthStatus;
+  uptime: number | null; // null = not monitored (no uptime source exists)
   responseTime: number;
   errorRate: number;
 }
@@ -28,20 +34,20 @@ interface SystemHealth {
 interface WebhookStatus {
   endpoint: string;
   status: 'active' | 'inactive' | 'error';
-  lastSuccess: string;
+  lastSuccess: string | null;
   errorCount: number;
 }
 
 export const SystemHealthMonitor: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
   const [systemHealth, setSystemHealth] = useState<SystemHealth>({
-    database: 'healthy',
-    webhooks: 'healthy',
-    stripe: 'healthy',
-    edgeFunctions: 'healthy',
-    uptime: 99.9,
-    responseTime: 150,
-    errorRate: 0.1,
+    database: 'unknown',
+    webhooks: 'unknown',
+    stripe: 'not_monitored',
+    edgeFunctions: 'unknown',
+    uptime: null,
+    responseTime: 0,
+    errorRate: 0,
   });
   const [webhookStatuses, setWebhookStatuses] = useState<WebhookStatus[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,8 +91,9 @@ export const SystemHealthMonitor: React.FC = () => {
 
       const webhookErrors =
         webhookLogs?.filter((log) => log.status === 'error').length || 0;
-      const totalWebhooks = webhookLogs?.length || 1;
-      const webhookErrorRate = (webhookErrors / totalWebhooks) * 100;
+      const totalWebhooks = webhookLogs?.length || 0;
+      const webhookErrorRate =
+        totalWebhooks > 0 ? (webhookErrors / totalWebhooks) * 100 : 0;
       const functionErrorCount = functionErrors?.length || 0;
 
       setSystemHealth({
@@ -95,40 +102,52 @@ export const SystemHealthMonitor: React.FC = () => {
           : dbResponseTime > 1000
             ? 'warning'
             : 'healthy',
+        // No webhook events in the window means "no data", not "healthy".
         webhooks:
-          webhookErrorRate > 10
-            ? 'critical'
-            : webhookErrorRate > 5
-              ? 'warning'
-              : 'healthy',
-        stripe: 'healthy',
+          totalWebhooks === 0
+            ? 'unknown'
+            : webhookErrorRate > 10
+              ? 'critical'
+              : webhookErrorRate > 5
+                ? 'warning'
+                : 'healthy',
+        // No client-side Stripe health check exists. Do not fake one.
+        stripe: 'not_monitored',
         edgeFunctions:
           functionErrorCount > 10
             ? 'critical'
             : functionErrorCount > 5
               ? 'warning'
               : 'healthy',
-        uptime: 99.9 - functionErrorCount * 0.1,
+        // No uptime monitoring source exists. Report it as not monitored.
+        uptime: null,
         responseTime: dbResponseTime,
         errorRate: webhookErrorRate,
       });
 
-      const webhookEndpoints = [
-        'stripe-webhook',
-        'payment-notifications',
-        'subscription-updates',
-      ];
-
-      const statuses = webhookEndpoints.map((endpoint) => ({
-        endpoint,
-        status: (Math.random() > 0.1 ? 'active' : 'error') as
-          | 'active'
-          | 'error',
-        lastSuccess: new Date(
-          Date.now() - Math.random() * 3600000
-        ).toISOString(),
-        errorCount: Math.floor(Math.random() * 5),
-      }));
+      // Webhook statuses are derived from the real webhook_logs rows above
+      // (grouped by event_type) — never generated. webhook_logs columns:
+      // event_type, status, error_message, created_at.
+      const byEvent = new Map<string, { lastSuccess: string | null; errorCount: number }>();
+      for (const log of webhookLogs || []) {
+        const key = (log as { event_type?: string }).event_type || 'unknown';
+        const entry = byEvent.get(key) || { lastSuccess: null, errorCount: 0 };
+        if ((log as { status?: string }).status === 'error') {
+          entry.errorCount += 1;
+        } else {
+          const ts = (log as { created_at?: string }).created_at;
+          if (ts && (!entry.lastSuccess || ts > entry.lastSuccess)) entry.lastSuccess = ts;
+        }
+        byEvent.set(key, entry);
+      }
+      const statuses: WebhookStatus[] = Array.from(byEvent.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([endpoint, v]) => ({
+          endpoint,
+          status: (v.lastSuccess ? 'active' : v.errorCount > 0 ? 'error' : 'inactive') as WebhookStatus['status'],
+          lastSuccess: v.lastSuccess,
+          errorCount: v.errorCount,
+        }));
 
       setWebhookStatuses(statuses);
       setLastCheck(new Date());
@@ -191,13 +210,13 @@ export const SystemHealthMonitor: React.FC = () => {
       title: 'Stripe API',
       icon: Server,
       status: systemHealth.stripe,
-      detail: 'All systems operational',
+      detail: 'Not monitored — no live Stripe check in this panel',
     },
     {
       title: 'Edge Functions',
       icon: Activity,
       status: systemHealth.edgeFunctions,
-      detail: `Uptime: ${systemHealth.uptime.toFixed(1)}%`,
+      detail: 'Errors counted from edge_function_errors (24h)',
     },
   ];
 
@@ -220,7 +239,7 @@ export const SystemHealthMonitor: React.FC = () => {
                 <div className="flex items-center gap-2">
                   {getHealthIcon(card.status)}
                   <Badge className={getHealthColor(card.status)}>
-                    {card.status}
+                    {card.status.replace('_', ' ')}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 truncate">
@@ -245,9 +264,11 @@ export const SystemHealthMonitor: React.FC = () => {
             <div>
               <div className="flex justify-between text-sm mb-2">
                 <span>Uptime</span>
-                <span>{systemHealth.uptime.toFixed(1)}%</span>
+                <span>{systemHealth.uptime === null ? 'Not monitored' : `${systemHealth.uptime.toFixed(1)}%`}</span>
               </div>
-              <Progress value={systemHealth.uptime} className="h-2" />
+              {systemHealth.uptime !== null && (
+                <Progress value={systemHealth.uptime} className="h-2" />
+              )}
             </div>
 
             <div>
@@ -294,6 +315,11 @@ export const SystemHealthMonitor: React.FC = () => {
           </CardHeader>
           <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
             <div className="space-y-3">
+              {webhookStatuses.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  No webhook events recorded in the last 24 hours — status unknown, not assumed healthy.
+                </p>
+              )}
               {webhookStatuses.map((webhook) => (
                 <div
                   key={webhook.endpoint}
@@ -305,7 +331,9 @@ export const SystemHealthMonitor: React.FC = () => {
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
                       Last success:{' '}
-                      {new Date(webhook.lastSuccess).toLocaleTimeString()}
+                      {webhook.lastSuccess
+                        ? new Date(webhook.lastSuccess).toLocaleTimeString()
+                        : 'none in last 24h'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -313,7 +341,9 @@ export const SystemHealthMonitor: React.FC = () => {
                       className={
                         webhook.status === 'active'
                           ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
+                          : webhook.status === 'error'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-gray-100 text-gray-800'
                       }
                     >
                       {webhook.status}
