@@ -272,11 +272,11 @@ export function LandscaperApprovalPanel() {
         </span>
       </div>
 
-      <Card className="bg-black/40 border-emerald-500/25"><CardContent className="p-4 text-sm text-gray-300"><strong className="text-white">Operator screening checklist:</strong> business + trades + areas/capacity, Stripe payouts, verified insurance/license for gated trades, vendor agreement accepted, first 2 jobs reviewed. Dispatch-ready: {landscapers.filter(l=>l.dispatch_blockers.length===0).length} · Not dispatch-ready: {landscapers.filter(l=>l.dispatch_blockers.length>0).length} · Approved: {landscapers.filter(l=>l.approved).length}</CardContent></Card>
+      <Card className="bg-black/40 border-emerald-500/25"><CardContent className="p-4 text-sm text-gray-300 break-words whitespace-normal min-w-0"><strong className="text-white">Operator screening checklist:</strong> business + trades + areas/capacity, Stripe payouts, verified insurance/license for gated trades, vendor agreement accepted, first 2 jobs reviewed. Dispatch-ready: {landscapers.filter(l=>l.dispatch_blockers.length===0).length} · Not dispatch-ready: {landscapers.filter(l=>l.dispatch_blockers.length>0).length} · Approved: {landscapers.filter(l=>l.approved).length}</CardContent></Card>
       {/* Landscaper cards — stacked vertically */}
       <div className="grid gap-3 sm:gap-4">
         {landscapers.map((landscaper) => (
-          <div key={landscaper.id} className="space-y-1">
+          <div key={landscaper.id} className="space-y-1 min-w-0 max-w-full">
           <LandscaperApprovalToggle
             landscaper={{
               id: landscaper.id,
@@ -294,7 +294,7 @@ export function LandscaperApprovalPanel() {
             }}
             onApprovalChange={handleApprovalChange}
           />
-          <p className={landscaper.dispatch_blockers.length===0 ? 'text-xs text-emerald-300 px-1' : 'text-xs text-amber-300 px-1'}>
+          <p className={(landscaper.dispatch_blockers.length===0 ? 'text-xs text-emerald-300 px-1' : 'text-xs text-amber-300 px-1') + ' break-words whitespace-normal max-w-full min-w-0'}>
             {landscaper.dispatch_blockers.length===0 ? 'Dispatch-ready' : `Not dispatch-ready: ${landscaper.dispatch_blockers.join(', ')}`}
           </p>
           </div>

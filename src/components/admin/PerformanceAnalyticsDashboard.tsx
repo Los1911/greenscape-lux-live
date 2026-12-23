@@ -315,7 +315,7 @@ export default function PerformanceAnalyticsDashboard({ className = '' }: Perfor
   }
 
   return (
-    <div className={`w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6 ${className}`}>
+    <div className={`w-full min-w-0 max-w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6 ${className}`}>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
@@ -425,41 +425,41 @@ export default function PerformanceAnalyticsDashboard({ className = '' }: Perfor
 
 
       {/* Landscaper Table */}
-      <div className="bg-black/60 border border-emerald-500/25 rounded-xl overflow-visible">
+      <div className="bg-black/60 border border-emerald-500/25 rounded-xl overflow-hidden min-w-0 max-w-full">
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
+        <div className="overflow-x-auto max-w-full min-w-0">
+          <table className="w-full min-w-[680px]">
             <thead>
               <tr className="border-b border-emerald-500/20">
-                <th className="text-left p-4 text-sm font-medium text-slate-400">Landscaper</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-400">Tier</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-400">Landscaper</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-400">Tier</th>
                 <th 
-                  className="text-center p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
+                  className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
                   onClick={() => handleSort('score')}
                 >
                   Score {sortBy === 'score' && (sortOrder === 'desc' ? '↓' : '↑')}
                 </th>
                 <th 
-                  className="text-center p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
+                  className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
                   onClick={() => handleSort('rating')}
                 >
                   Rating {sortBy === 'rating' && (sortOrder === 'desc' ? '↓' : '↑')}
                 </th>
                 <th 
-                  className="text-center p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
+                  className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
                   onClick={() => handleSort('completion')}
                 >
                   Completion {sortBy === 'completion' && (sortOrder === 'desc' ? '↓' : '↑')}
                 </th>
-                <th className="text-center p-4 text-sm font-medium text-slate-400">On-Time</th>
+                <th className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400">On-Time</th>
                 <th 
-                  className="text-center p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
+                  className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400 cursor-pointer hover:text-emerald-400"
                   onClick={() => handleSort('response')}
                 >
                   Response {sortBy === 'response' && (sortOrder === 'asc' ? '↑' : '↓')}
                 </th>
-                <th className="text-center p-4 text-sm font-medium text-slate-400">Issues</th>
-                <th className="text-center p-4 text-sm font-medium text-slate-400">Trend</th>
+                <th className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400">Issues</th>
+                <th className="text-center p-3 sm:p-4 text-sm font-medium text-slate-400">Trend</th>
               </tr>
             </thead>
             <tbody>
@@ -468,13 +468,13 @@ export default function PerformanceAnalyticsDashboard({ className = '' }: Perfor
                   key={ls.landscaperId} 
                   className="border-b border-emerald-500/10 hover:bg-emerald-500/5 transition-colors"
                 >
-                  <td className="p-4">
+                  <td className="p-3 sm:p-4">
                     <div>
-                      <div className="font-medium text-white">{ls.landscaperName}</div>
-                      <div className="text-xs text-slate-500">{ls.email}</div>
+                      <div className="font-medium text-white break-words">{ls.landscaperName}</div>
+                      <div className="text-xs text-slate-500 break-all">{ls.email}</div>
                     </div>
                   </td>
-                  <td className="p-4">
+                  <td className="p-3 sm:p-4">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                       ls.tier === 'elite' ? 'bg-amber-500/20 text-amber-400' :
                       ls.tier === 'pro' ? 'bg-emerald-500/20 text-emerald-400' :
@@ -483,38 +483,38 @@ export default function PerformanceAnalyticsDashboard({ className = '' }: Perfor
                       {ls.tier}
                     </span>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <span className={`px-3 py-1 rounded-lg font-bold ${getScoreBgColor(ls.overallScore)} ${getScoreColor(ls.overallScore)}`}>
                       {ls.overallScore}
                     </span>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Star className="h-4 w-4 text-amber-400" />
                       <span className="text-white">{ls.averageRating.toFixed(1)}</span>
                     </div>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <span className={ls.completionRate >= 95 ? 'text-emerald-400' : ls.completionRate >= 80 ? 'text-yellow-400' : 'text-red-400'}>
                       {ls.completionRate}%
                     </span>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <span className={ls.onTimeRate >= 90 ? 'text-emerald-400' : ls.onTimeRate >= 80 ? 'text-yellow-400' : 'text-red-400'}>
                       {ls.onTimeRate}%
                     </span>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <span className={ls.responseTime <= 30 ? 'text-emerald-400' : ls.responseTime <= 60 ? 'text-yellow-400' : 'text-red-400'}>
                       {ls.responseTime}m
                     </span>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <span className={ls.flaggedRate <= 2 ? 'text-emerald-400' : ls.flaggedRate <= 5 ? 'text-yellow-400' : 'text-red-400'}>
                       {ls.flaggedRate}%
                     </span>
                   </td>
-                  <td className="p-4 text-center">
+                  <td className="p-3 sm:p-4 text-center">
                     <div className="flex items-center justify-center">
                       <TrendIcon trend={ls.trend} />
                     </div>

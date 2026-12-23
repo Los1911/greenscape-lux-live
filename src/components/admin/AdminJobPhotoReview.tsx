@@ -240,9 +240,9 @@ export default function AdminJobPhotoReview({ className = '' }: AdminJobPhotoRev
               <h3 className="font-medium text-white truncate">{job.service_name}</h3>
               <p className="text-sm text-slate-400 truncate">{job.customer_name}</p>
             </div>
-            <Badge className={`${getStatusBadge(job.status)} border flex-shrink-0 text-xs`}>
-              {job.status === 'flagged_review' && <AlertTriangle className="w-3 h-3 mr-1" />}
-              <span className="truncate max-w-[80px]">{job.status.replace('_', ' ')}</span>
+            <Badge className={`${getStatusBadge(job.status)} border flex-shrink-0 text-xs whitespace-normal text-center leading-tight max-w-[45%]`}>
+              {job.status === 'flagged_review' && <AlertTriangle className="w-3 h-3 mr-1 shrink-0" />}
+              <span className="break-words">{job.status.replace(/_/g, ' ')}</span>
             </Badge>
           </div>
 
@@ -375,32 +375,32 @@ export default function AdminJobPhotoReview({ className = '' }: AdminJobPhotoRev
           </div>
 
 
-          {/* Stats — scrollable on mobile, grid on larger */}
-          <div className="overflow-x-auto -mx-1 px-1 mt-4">
-            <div className="flex gap-2 sm:gap-4 min-w-max sm:min-w-0 sm:grid sm:grid-cols-3 md:grid-cols-5">
-              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center flex-shrink-0 w-24 sm:w-auto">
+          {/* Stats — wrap to a grid on mobile so no chip sits offscreen, 5-up on sm+ */}
+          <div className="mt-4 min-w-0 max-w-full">
+            <div className="grid grid-cols-3 min-[430px]:grid-cols-5 sm:grid-cols-5 gap-2 sm:gap-4">
+              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center min-w-0">
                 <p className="text-xl sm:text-2xl font-bold text-white">{jobs.length}</p>
                 <p className="text-[10px] sm:text-xs text-slate-400">With Photos</p>
               </div>
-              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center flex-shrink-0 w-24 sm:w-auto">
+              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center min-w-0">
                 <p className="text-xl sm:text-2xl font-bold text-orange-400">
                   {jobs.filter(j => j.status === 'completed_pending_review').length}
                 </p>
                 <p className="text-[10px] sm:text-xs text-slate-400">Pending</p>
               </div>
-              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center flex-shrink-0 w-24 sm:w-auto">
+              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center min-w-0">
                 <p className="text-xl sm:text-2xl font-bold text-emerald-400">
                   {jobs.filter(j => j.status === 'completed').length}
                 </p>
                 <p className="text-[10px] sm:text-xs text-slate-400">Completed</p>
               </div>
-              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center flex-shrink-0 w-24 sm:w-auto">
+              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center min-w-0">
                 <p className="text-xl sm:text-2xl font-bold text-red-400">
                   {jobs.filter(j => j.status === 'flagged_review').length}
                 </p>
                 <p className="text-[10px] sm:text-xs text-slate-400">Flagged</p>
               </div>
-              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center flex-shrink-0 w-24 sm:w-auto">
+              <div className="bg-slate-800/50 rounded-lg p-2 sm:p-3 text-center min-w-0">
                 <p className="text-xl sm:text-2xl font-bold text-amber-400">
                   {jobs.reduce((sum, j) => sum + j.photos.length, 0)}
                 </p>
