@@ -5,6 +5,7 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 import { uploadPartnerPhotos } from '@/lib/partnerPhotoUpload';
 
 const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'];
+const timelines = ['','Flexible, no hard date','This week','Listing photos coming up','Closing or move-in date set','Urgent: needed within 48 hours'];
 const services = ['Vacant property trash-out / cleanout','Listing prep / curb appeal','Turnover cleanup','Leaf cleanup','Lawn care','Hedges','Mulch / pine straw','Pressure washing','Recurring property care','Other'];
 const input = 'w-full min-h-[44px] rounded-lg bg-teal-950/50 border border-emerald-500/30 px-4 py-3 text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 const surface = 'bg-gradient-to-br from-teal-950/60 via-emerald-950/40 to-slate-950/60 border border-teal-400/25 rounded-2xl backdrop-blur shadow-[0_0_40px_rgba(20,184,166,0.08)]';
@@ -13,6 +14,9 @@ const label = 'block text-sm font-medium text-slate-200 mb-1';
 
 export default function Partners() {
   const [f, setF] = useState({name:'',company:'',role:'Realtor',email:'',phone:'',property:'',service:'Listing prep / curb appeal',timeline:'',properties:'',details:'',emailConsent:false,smsConsent:false});
+  const [extraProperties, setExtraProperties] = useState('');
+  const [sentCount, setSentCount] = useState(1);
+  const [bulkWarning, setBulkWarning] = useState('');
   const [state, setState] = useState<'idle'|'sending'|'done'|'error'>('idle');
   const [msg, setMsg] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
@@ -23,15 +27,27 @@ export default function Partners() {
     e.preventDefault();
     if(!f.emailConsent){setState('error');setMsg('Please check the contact consent box so we can reply about your quote request.');return;}
     setState('sending');
-    const { error } = await supabase.rpc('gsl_partner_quote_request', {
+    const extras = extraProperties.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,24);
+    const allProperties = [f.property.trim(), ...extras];
+    const base = {
       p_name:f.name.trim(), p_company:f.company.trim(), p_role:f.role,
-      p_email:f.email.trim(), p_phone:f.phone.trim(), p_property:f.property.trim(),
-      p_service:f.service, p_timeline:f.timeline.trim(), p_properties:f.properties.trim(),
+      p_email:f.email.trim(), p_phone:f.phone.trim(),
+      p_service:f.service, p_timeline:f.timeline.trim(),
+      p_properties:f.properties.trim() || String(allProperties.length),
       p_details:f.details.trim(), p_email_consent:f.emailConsent, p_sms_consent:f.smsConsent,
-    });
+    };
+    const { error } = await supabase.rpc('gsl_partner_quote_request', { ...base, p_property: allProperties[0] });
     trackAnalyticsEvent('partner_quote_submit', { role: f.role, service: f.service, outcome: error ? 'error' : 'success' });
     if(error){setState('error');setMsg('Request did not go through. Please check your details and try again, or call/text (980) 746-3836.');}
     else{
+      let sent = 1, failed = 0;
+      for(const prop of extras){
+        const r = await supabase.rpc('gsl_partner_quote_request', { ...base, p_property: prop });
+        if(r.error) failed++; else sent++;
+      }
+      setSentCount(sent);
+      if(failed) setBulkWarning(`${failed} of the additional propert${failed===1?'y':'ies'} did not go through. Please resend ${failed===1?'that address':'those addresses'} or call/text (980) 746-3836 so nothing is lost.`);
+      trackAnalyticsEvent('partner_quote_bulk_submit', { sent, failed });
       if(photos.length){
         const up = await uploadPartnerPhotos(f.email.trim(), photos);
         if(!up.ok) setPhotoWarning('Your request went through, but the photos did not upload. Please email them to info@greenscapelux.com with your property address so they are not lost.');
@@ -40,7 +56,8 @@ export default function Partners() {
     }
   }
   if(state==='done') return (<SiteChrome><div className="py-16 px-6"><div role="status" className={`max-w-2xl mx-auto text-center ${surface} p-10`}><h1 className="text-4xl font-bold text-emerald-400 mb-4">Quote request received.</h1>
-    <p className="text-slate-300 text-base sm:text-lg">Thanks for reaching out to GreenScape Lux. We will review the property details and reply about scope and next steps before any work is approved.</p>
+    <p className="text-slate-300 text-base sm:text-lg">Thanks for reaching out to GreenScape Lux. We received {sentCount} property request{sentCount===1?'':'s'}. We will review the property details and reply about scope and next steps before any work is approved.</p>
+    {bulkWarning && <p role="alert" className="text-amber-300 mt-4">{bulkWarning}</p>}
     {photoWarning && <p role="alert" className="text-amber-300 mt-4">{photoWarning}</p>}
     <p className="text-slate-400 mt-4">Question for you: is this a one property need, or the start of a regular route?</p>
     <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6"><a className="inline-flex min-h-[52px] items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold rounded-full px-6 py-3" href="/portal-login?mode=signup&role=partner">Create free account</a><a className="inline-flex min-h-[52px] items-center justify-center border-2 border-emerald-400 text-emerald-300 font-bold rounded-full px-6 py-3" href="/portal-login?role=partner">Sign in</a></div>
@@ -80,7 +97,8 @@ export default function Partners() {
         <div><label className={label} htmlFor="partner-phone">Phone</label><input type="tel" id="partner-phone" className={input} value={f.phone} onChange={e=>set('phone',e.target.value)} autoComplete="tel" /></div>
         <div><label className={label} htmlFor="partner-property">Property address or ZIP *</label><input required id="partner-property" className={input} placeholder="Charlotte property or ZIP" value={f.property} onChange={e=>set('property',e.target.value)} /></div>
         <div><label className={label} htmlFor="partner-service">Service needed *</label><select id="partner-service" className={input} value={f.service} onChange={e=>set('service',e.target.value)}>{services.map(s=><option key={s}>{s}</option>)}</select></div>
-        <div><label className={label} htmlFor="partner-timeline">Timeline</label><input id="partner-timeline" className={input} placeholder="Example: photos next week" value={f.timeline} onChange={e=>set('timeline',e.target.value)} /></div>
+        <div><label className={label} htmlFor="partner-timeline">Timeline</label><select id="partner-timeline" className={input} value={f.timeline} onChange={e=>set('timeline',e.target.value)}>{timelines.map(t=><option key={t} value={t}>{t || 'Select a timeline'}</option>)}</select><p className="text-slate-400 text-sm mt-1">Urgent flags your request for faster review. A time slot is confirmed only after approval and prepay.</p></div>
+        <div className="md:col-span-2"><label className={label} htmlFor="partner-extra-properties">More properties? Add one address per line (optional)</label><textarea id="partner-extra-properties" className={input} rows={3} placeholder={'123 Main St, Charlotte, NC 28215\n456 Oak Ave, Charlotte, NC 28202'} value={extraProperties} onChange={e=>setExtraProperties(e.target.value)} /><p className="text-slate-400 text-sm mt-1">Property managers: paste your list and we create one request per property, same service and timeline, so each property is tracked on its own.</p></div>
         <div className="md:col-span-2"><label className={label} htmlFor="partner-properties">How many properties?</label><input id="partner-properties" className={input} placeholder="Example: 1 listing, or 12 rentals" value={f.properties} onChange={e=>set('properties',e.target.value)} /></div>
         <div className="md:col-span-2"><label className={label} htmlFor="partner-details">Property details</label><textarea id="partner-details" className={input} rows={4} placeholder="What does finished look like for this property?" value={f.details} onChange={e=>set('details',e.target.value)} /></div>
       </div>

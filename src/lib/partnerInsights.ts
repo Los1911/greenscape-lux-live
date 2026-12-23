@@ -53,7 +53,10 @@ function seasonalSuggestion(requests: PartnerRequestLike[], now: Date): string {
   return 'Seasonal next step: leaf and branch cleanup, then a spring mulch and hedge plan for upcoming listings.';
 }
 
-export function buildPartnerInsights(requests: PartnerRequestLike[] = [], now = new Date()): PartnerInsights {
+export function buildPartnerInsights(allRequests: PartnerRequestLike[] = [], now = new Date()): PartnerInsights {
+  // Closed/removed requests are history, not book of business: they must not
+  // inflate property counts, ZIP density, spend, proof, or recurring metrics.
+  const requests = allRequests.filter((r) => !['closed', 'removed'].includes((r.status || '').toLowerCase()));
   const properties = new Map<string, PartnerRequestLike[]>();
   for (const r of requests) {
     const key = normProperty(r.property);
