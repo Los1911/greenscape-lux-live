@@ -30,6 +30,7 @@ import RefundPolicy from './pages/RefundPolicy';
 import VendorAgreement from './pages/VendorAgreement';
 import SmsConsent from './pages/SmsConsent';
 import GreenscapeWeekly from './pages/GreenscapeWeekly';
+import Waitlist from './pages/Waitlist';
 import Partners from './pages/Partners';
 import PartnerDashboard from './pages/PartnerDashboard';
 
@@ -160,6 +161,7 @@ const App: React.FC = () => {
             <Route path="/vendor-agreement" element={<VendorAgreement />} />
             <Route path="/sms-consent" element={<SmsConsent />} />
             <Route path="/greenscape-weekly" element={<GreenscapeWeekly />} />
+            <Route path="/waitlist" element={<Waitlist />} />
             <Route path="/landscaper-weekly" element={<Navigate to="/greenscape-weekly" replace />} />
             <Route path="/partners" element={<Partners />} />
             <Route path="/realtors-property-managers" element={<Navigate to="/partners" replace />} />
