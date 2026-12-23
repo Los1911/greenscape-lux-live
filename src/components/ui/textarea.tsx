@@ -9,7 +9,9 @@ const Textarea = React.forwardRef<
   return (
     <textarea
       className={cn(
-        "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm",
+        // text-base (16px) prevents iOS Safari zoom-on-focus at 390/430px
+        // widths, same rationale as ui/input.tsx (Dec 22, 2026 mobile audit).
+        "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-base",
         "placeholder:text-muted-foreground/60",
         // Focus states - GreenScape Lux branded emerald glow with dark offset
         "focus-visible:outline-none",

@@ -97,7 +97,7 @@ export default function PartnerDashboard(){
 
     <section aria-label="Property insights" className="mb-8">
       <h2 className="text-2xl font-bold text-white mb-4">Property insights</h2>
-      <div className="grid md:grid-cols-4 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map(([title,value,note])=>(<div key={title} className={`${surface} p-5`}>
           <p className="text-emerald-400 font-bold mb-2">{title}</p>
           <p className="text-white text-xl font-bold">{value}</p>

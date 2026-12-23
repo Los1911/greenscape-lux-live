@@ -1413,7 +1413,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                     {propertyPhotos.map((photo, idx) => (
                       <div key={photo.previewUrl} className="relative">
                         <img src={photo.previewUrl} alt={photo.file.name} className="w-full h-24 object-cover rounded-xl border border-white/10" />
-                        <button type="button" aria-label={`Remove ${photo.file.name}`} onClick={() => removePhoto(idx)} className="absolute top-1 right-1 bg-black/70 text-white rounded-full w-6 h-6 text-xs leading-none">×</button>
+                        <button type="button" aria-label={`Remove ${photo.file.name}`} onClick={() => removePhoto(idx)} className="absolute top-0 right-0 flex h-11 w-11 items-start justify-end p-1 text-white"><span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-sm leading-none">×</span></button>
                       </div>
                     ))}
                   </div>
