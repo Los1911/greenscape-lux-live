@@ -25,4 +25,18 @@ describe('partner insights', () => {
     expect(x.recurringCount).toBe(1);
     expect(x.zipDensity[0]).toEqual({ zip:'28215', properties:2, requests:3 });
   });
+  it('excludes closed and removed requests from every metric (SIM Dec 22, 2026)', () => {
+    const x = buildPartnerInsights([
+      { id:'a', property:'201 Rental St Charlotte NC 28201', service:'Recurring property care', status:'new', is_recurring:true },
+      { id:'b', property:'202 Rental St Charlotte NC 28202', service:'Recurring property care', status:'new' },
+      { id:'c', property:'203 Rental St Charlotte NC 28203', service:'Vacant property trash-out / cleanout', status:'closed', quoted_amount:900, is_recurring:true },
+      { id:'d', property:'204 Rental St Charlotte NC 28204', service:'Lawn care', status:'removed', quoted_amount:500 },
+    ], new Date('2026-12-22T12:00:00Z'));
+    expect(x.propertiesCount).toBe(2);
+    expect(x.openRequests).toBe(2);
+    expect(x.recurringCount).toBe(1);
+    expect(x.trashOutRequests).toBe(0);
+    expect(x.spend).toBe(0);
+    expect(x.zipDensity.map(z=>z.zip)).toEqual(['28201','28202']);
+  });
 });
