@@ -307,7 +307,7 @@ export default function LandscaperDashboardV2() {
     <SiteChrome variant="dashboard">
       {/* Removed pb-20 - no bottom nav on mobile anymore */}
       <div className="min-h-screen bg-gradient-to-br from-black via-[#020b06] to-black text-white w-full overflow-x-hidden overflow-y-auto overscroll-contain">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
           <DashboardHeader
             profile={profile}
             profileLoading={isLoading}
@@ -344,12 +344,12 @@ function DashboardHeader({ profile, profileLoading, isAvailable, onToggleAvailab
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-emerald-300 truncate">
+          <h1 className="text-xl sm:text-2xl font-bold text-emerald-300 truncate">
             {displayName} {displayLastName}
           </h1>
-          <p className="text-xs sm:text-sm text-emerald-300/80">{vendorDashboardTitle(profile?.specialties)}{normalizeSpecialties(profile?.specialties).length ? ' · ' + normalizeSpecialties(profile?.specialties).map(id => VENDOR_TRADES.find(t => t.id === id)?.label).filter(Boolean).join(', ') : ''}</p>
+          <p className="text-sm text-emerald-300/80">{vendorDashboardTitle(profile?.specialties)}{normalizeSpecialties(profile?.specialties).length ? ' · ' + normalizeSpecialties(profile?.specialties).map(id => VENDOR_TRADES.find(t => t.id === id)?.label).filter(Boolean).join(', ') : ''}</p>
           {displayEmail && (
-            <p className="text-xs sm:text-sm text-emerald-300/70 truncate max-w-[200px] sm:max-w-none">
+            <p className="text-sm text-emerald-300/70 truncate max-w-[260px] sm:max-w-none">
               {displayEmail}
             </p>
           )}
@@ -357,10 +357,10 @@ function DashboardHeader({ profile, profileLoading, isAvailable, onToggleAvailab
         </div>
         <div className="flex flex-row gap-2 sm:gap-3 flex-shrink-0">
           <button onClick={onToggleAvailability}
-            className={`px-3 py-2 rounded-xl font-medium text-xs sm:text-sm transition whitespace-nowrap ${
+            className={`px-3 py-2 rounded-xl font-medium text-sm transition whitespace-nowrap ${
               isAvailable ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/50' : 'bg-black/60 text-emerald-200 border border-emerald-500/25'
             }`}>{isAvailable ? 'Available' : 'Unavailable'}</button>
-          <button onClick={onLogout} className="px-3 py-2 rounded-xl bg-red-500/90 text-white hover:bg-red-500 transition text-xs sm:text-sm whitespace-nowrap">Logout</button>
+          <button onClick={onLogout} className="px-3 py-2 rounded-xl bg-red-500/90 text-white hover:bg-red-500 transition text-sm whitespace-nowrap">Logout</button>
         </div>
       </div>
     </header>
@@ -391,7 +391,7 @@ function DashboardTabs({ currentTab, onTabClick }: { currentTab: string; onTabCl
         <div className="sm:hidden grid grid-cols-4 gap-0.5">
           {tabs.map((tab) => (
             <button key={tab.key} onClick={() => onTabClick(tab.path)}
-              className={`px-1 py-2.5 rounded-lg text-xs font-medium transition text-center ${
+              className={`px-1 py-3 rounded-lg text-sm font-medium transition text-center ${
                 currentTab === tab.key 
                   ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/50' 
                   : 'text-emerald-300/70 hover:text-emerald-200 hover:bg-black/20'

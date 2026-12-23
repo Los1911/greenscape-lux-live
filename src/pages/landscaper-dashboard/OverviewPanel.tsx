@@ -694,7 +694,7 @@ useEffect(() => {
         <div className="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
           <div className="flex items-center gap-3 mb-1">
             <greeting.Icon className="w-5 h-5 sm:w-6 sm:h-6 text-amber-400" />
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               {greeting.text}, {displayName}
             </h2>
           </div>
