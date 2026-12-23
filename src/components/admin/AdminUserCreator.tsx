@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
+import { PasswordVisibilityToggle } from '@/components/ui/password-toggle';
 
 export function AdminUserCreator() {
   const [formData, setFormData] = useState({
@@ -14,6 +15,8 @@ export function AdminUserCreator() {
     masterKey: ''
   });
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showMasterKey, setShowMasterKey] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -62,14 +65,18 @@ export function AdminUserCreator() {
             required
             className="bg-black/20 border-green-500/30 text-white"
           />
-          <Input
-            type="password"
-            placeholder="Password"
-            value={formData.password}
-            onChange={(e) => setFormData({...formData, password: e.target.value})}
-            required
-            className="bg-black/20 border-green-500/30 text-white"
-          />
+          <div className="relative">
+            <Input
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Password"
+              value={formData.password}
+              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              required
+              autoComplete="new-password"
+              className="bg-black/20 border-green-500/30 text-white pr-12"
+            />
+            <PasswordVisibilityToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />
+          </div>
           <Input
             placeholder="First Name"
             value={formData.firstName}
@@ -84,14 +91,17 @@ export function AdminUserCreator() {
             required
             className="bg-black/20 border-green-500/30 text-white"
           />
-          <Input
-            type="password"
-            placeholder="Master Key"
-            value={formData.masterKey}
-            onChange={(e) => setFormData({...formData, masterKey: e.target.value})}
-            required
-            className="bg-black/20 border-green-500/30 text-white"
-          />
+          <div className="relative">
+            <Input
+              type={showMasterKey ? 'text' : 'password'}
+              placeholder="Master Key"
+              value={formData.masterKey}
+              onChange={(e) => setFormData({...formData, masterKey: e.target.value})}
+              required
+              className="bg-black/20 border-green-500/30 text-white pr-12"
+            />
+            <PasswordVisibilityToggle show={showMasterKey} onToggle={() => setShowMasterKey(v => !v)} />
+          </div>
           <Button 
             type="submit" 
             disabled={loading}

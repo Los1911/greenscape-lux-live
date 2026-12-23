@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { InternalBoardPanel } from '@/components/admin/InternalBoardPanel';
+import { PasswordVisibilityToggle } from '@/components/ui/password-toggle';
 
 // Standalone board-only surface. Dot/Astra sign in here and see only the
 // GSL Conference Room — never the admin dashboard, client, or landscaper
@@ -10,6 +11,7 @@ export function ConferenceRoomLogin() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -33,8 +35,11 @@ export function ConferenceRoomLogin() {
         {error && <p className="text-sm text-red-400">{error}</p>}
         <input className={input} type="email" autoComplete="username" placeholder="Username (email)"
           value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className={input} type="password" autoComplete="current-password" placeholder="Password"
-          value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <div className="relative">
+          <input className={`${input} pr-12`} type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Password"
+            value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <PasswordVisibilityToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />
+        </div>
         <button disabled={busy} className="w-full min-h-[44px] px-4 py-2 rounded bg-emerald-600 text-white text-sm disabled:opacity-50">
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
