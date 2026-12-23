@@ -107,12 +107,14 @@ export function QuickStatusSnapshot({
               <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-emerald-300/60 truncate">{stat.label}</p>
-              <p className={`text-lg sm:text-xl font-bold ${stat.valueColor} truncate`}>
+              <p className="text-xs text-emerald-300/60">{stat.label}</p>
+              {/* No truncate here: at phone widths "Available" was clipped to
+                  "Availa..." in the Status tile. Let the full label wrap. */}
+              <p className={`text-base sm:text-xl font-bold ${stat.valueColor} whitespace-normal break-words leading-tight`}>
                 {stat.value}
               </p>
               {stat.subValue && (
-                <p className="text-[10px] sm:text-xs text-emerald-300/50 truncate mt-0.5">
+                <p className="text-[10px] sm:text-xs text-emerald-300/50 whitespace-normal break-words mt-0.5">
                   {stat.subValue}
                 </p>
               )}
