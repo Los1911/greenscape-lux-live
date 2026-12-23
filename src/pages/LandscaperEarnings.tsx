@@ -120,7 +120,7 @@ export default function LandscaperEarnings() {
   };
 
   return (
-    <SiteChrome>
+    <SiteChrome variant="dashboard">
       <div className="min-h-screen bg-slate-950">
         {/* Header */}
         <div className="bg-slate-900 border-b border-slate-800">

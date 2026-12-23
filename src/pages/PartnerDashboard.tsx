@@ -81,7 +81,7 @@ export default function PartnerDashboard(){
     ['Trash-out lane', insights.trashOutRequests ? `${insights.trashOutRequests} request${insights.trashOutRequests===1?'':'s'} · ${insights.trashOutCompleted} completed` : 'No trash-out requests yet', 'Vacant property trash-out, cleanout, and curb appeal reset requests.'],
   ];
 
-  return (<SiteChrome><div className="py-12 px-6"><div className="max-w-5xl mx-auto">
+  return (<SiteChrome variant="dashboard"><div className="py-12 px-6"><div className="max-w-5xl mx-auto">
     <div className="text-center mb-10">
       <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux · Realtors &amp; Property Managers</p>
       <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Your Properties</h1>
