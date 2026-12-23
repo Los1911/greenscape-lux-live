@@ -38,6 +38,29 @@ interface WebhookStatus {
   errorCount: number;
 }
 
+interface CronHealth {
+  jobname: string;
+  schedule: string;
+  active: boolean;
+  last_status: string | null;
+  last_run: string | null;
+  failures_24h: number;
+  successes_24h: number;
+}
+
+interface MonitoringAlert {
+  id: string;
+  fingerprint: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  service: string;
+  title: string;
+  evidence: Record<string, unknown>;
+  status: 'open' | 'acknowledged' | 'resolved';
+  occurrence_count: number;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
 export const SystemHealthMonitor: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
   const [systemHealth, setSystemHealth] = useState<SystemHealth>({
@@ -50,6 +73,9 @@ export const SystemHealthMonitor: React.FC = () => {
     errorRate: 0,
   });
   const [webhookStatuses, setWebhookStatuses] = useState<WebhookStatus[]>([]);
+  const [cronHealth, setCronHealth] = useState<CronHealth[] | null>(null);
+  const [monitoringAlerts, setMonitoringAlerts] = useState<MonitoringAlert[]>([]);
+  const [ackingId, setAckingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [lastCheck, setLastCheck] = useState<Date>(new Date());
 
@@ -67,9 +93,11 @@ export const SystemHealthMonitor: React.FC = () => {
       setIsLoading(true);
 
       const dbStart = Date.now();
+      // API round-trip probe: payments has no `count` column, so select a
+      // real column. This measures a PostgREST round trip, not a raw DB ping.
       const { error: dbError } = await supabase
         .from('payments')
-        .select('count')
+        .select('id')
         .limit(1);
       const dbResponseTime = Date.now() - dbStart;
 
@@ -113,12 +141,16 @@ export const SystemHealthMonitor: React.FC = () => {
                 : 'healthy',
         // No client-side Stripe health check exists. Do not fake one.
         stripe: 'not_monitored',
+        // Zero telemetry rows means NOT MONITORED, not healthy: until a
+        // server-side writer records real rows, absence proves nothing.
         edgeFunctions:
-          functionErrorCount > 10
-            ? 'critical'
-            : functionErrorCount > 5
-              ? 'warning'
-              : 'healthy',
+          functionErrorCount === 0
+            ? 'not_monitored'
+            : functionErrorCount > 10
+              ? 'critical'
+              : functionErrorCount > 5
+                ? 'warning'
+                : 'healthy',
         // No uptime monitoring source exists. Report it as not monitored.
         uptime: null,
         responseTime: dbResponseTime,
@@ -150,11 +182,40 @@ export const SystemHealthMonitor: React.FC = () => {
         }));
 
       setWebhookStatuses(statuses);
+
+      // Scheduled jobs: real pg_cron history via the admin-only RPC.
+      const { data: cronRows, error: cronError } = await supabase.rpc('gsl_cron_health');
+      setCronHealth(cronError ? null : ((cronRows || []) as CronHealth[]));
+
+      // Open monitoring alerts (admin-read RLS). Acknowledge is the only
+      // action offered; alerts never trigger remediation from this panel.
+      const { data: alertRows } = await supabase
+        .from('monitoring_alerts')
+        .select('id, fingerprint, severity, service, title, evidence, status, occurrence_count, first_seen_at, last_seen_at')
+        .in('status', ['open', 'acknowledged'])
+        .order('first_seen_at', { ascending: false })
+        .limit(20);
+      setMonitoringAlerts((alertRows || []) as MonitoringAlert[]);
+
       setLastCheck(new Date());
     } catch (error) {
       console.error('Error checking system health:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const acknowledgeAlert = async (alertId: string) => {
+    try {
+      setAckingId(alertId);
+      const { error } = await supabase.rpc('gsl_ack_monitoring_alert', { p_alert_id: alertId });
+      if (error) {
+        console.error('Acknowledge failed:', error.message);
+        return;
+      }
+      await checkSystemHealth();
+    } finally {
+      setAckingId(null);
     }
   };
 
@@ -198,7 +259,7 @@ export const SystemHealthMonitor: React.FC = () => {
       title: 'Database',
       icon: Database,
       status: systemHealth.database,
-      detail: `Response: ${systemHealth.responseTime}ms`,
+      detail: `API round trip: ${systemHealth.responseTime}ms`,
     },
     {
       title: 'Webhooks',
@@ -216,7 +277,25 @@ export const SystemHealthMonitor: React.FC = () => {
       title: 'Edge Functions',
       icon: Activity,
       status: systemHealth.edgeFunctions,
-      detail: 'Errors counted from edge_function_errors (24h)',
+      detail:
+        systemHealth.edgeFunctions === 'not_monitored'
+          ? 'No edge error telemetry recorded — not proof of health'
+          : 'Errors counted from edge_function_errors (24h)',
+    },
+    {
+      title: 'Scheduled Jobs',
+      icon: RefreshCw,
+      status: (cronHealth === null
+        ? 'unknown'
+        : cronHealth.some((j) => j.last_status === 'failed' && Number(j.failures_24h) >= 3)
+          ? 'critical'
+          : cronHealth.some((j) => Number(j.failures_24h) > 0)
+            ? 'warning'
+            : 'healthy') as HealthStatus,
+      detail:
+        cronHealth === null
+          ? 'Cron health unavailable'
+          : `${cronHealth.length} jobs · ${cronHealth.reduce((n, j) => n + Number(j.failures_24h), 0)} failures in 24h`,
     },
   ];
 
@@ -363,6 +442,73 @@ export const SystemHealthMonitor: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Open Monitoring Alerts — acknowledge only, never auto-remediation */}
+      <Card>
+        <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+          <CardTitle className="text-base sm:text-lg">Open Monitoring Alerts</CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+          <div className="space-y-3">
+            {monitoringAlerts.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No open alerts. The hourly scan opens an alert only when a real check finds a real failure.
+              </p>
+            )}
+            {monitoringAlerts.map((alert) => (
+              <div key={alert.id} className="flex flex-col gap-2 p-3 border rounded-lg sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="font-medium text-sm truncate">{alert.title}</div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {alert.service} · seen {alert.occurrence_count}x · first {new Date(alert.first_seen_at).toLocaleString()}
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    Evidence: {Object.entries(alert.evidence || {}).map(([k, v]) => `${k}: ${String(v)}`).join(' · ') || 'none'}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge className={alert.severity === 'critical' || alert.severity === 'high' ? 'bg-red-100 text-red-800' : alert.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}>
+                    {alert.severity}
+                  </Badge>
+                  <Badge className="bg-gray-100 text-gray-800">{alert.status}</Badge>
+                  {alert.status === 'open' && (
+                    <Button size="sm" onClick={() => acknowledgeAlert(alert.id)} disabled={ackingId === alert.id} className="h-9">
+                      {ackingId === alert.id ? 'Saving...' : 'Acknowledge'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Scheduled Jobs detail */}
+      <Card>
+        <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+          <CardTitle className="text-base sm:text-lg">Scheduled Jobs (pg_cron)</CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+          <div className="space-y-3">
+            {cronHealth === null && (
+              <p className="text-sm text-muted-foreground">Cron health unavailable — the admin RPC did not return data.</p>
+            )}
+            {(cronHealth || []).map((job) => (
+              <div key={job.jobname} className="flex flex-col gap-2 p-3 border rounded-lg sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="font-medium text-sm truncate">{job.jobname}</div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {job.schedule} · last run {job.last_run ? new Date(job.last_run).toLocaleString() : 'never'} · {job.successes_24h} ok / {job.failures_24h} failed in 24h
+                  </div>
+                </div>
+                <Badge className={job.last_status === 'failed' ? 'bg-red-100 text-red-800' : job.last_status === 'succeeded' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
+                  {job.last_status || 'unknown'}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
