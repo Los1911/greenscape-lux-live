@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import SiteChrome from '@/components/SiteChrome';
@@ -322,7 +322,8 @@ export default function LandscaperDashboardV2() {
             <Route path="jobs" element={<JobsPanel />} />
             <Route path="earnings" element={<EarningsPanel />} />
             <Route path="profile" element={<ProfilePanel />} />
-            <Route path="" element={<OverviewPanel profile={profile} isAvailable={isAvailable} />} />
+            <Route path="" element={<Navigate to="overview" replace />} />
+            <Route path="*" element={<Navigate to="overview" replace />} />
           </Routes>
         </div>
       </div>
