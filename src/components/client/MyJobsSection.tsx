@@ -17,6 +17,8 @@ import {
   Clock, 
   RefreshCw, 
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   CheckCircle2,
   Circle,
   AlertCircle,
@@ -60,6 +62,11 @@ interface LocalJob {
 interface UnreadCounts {
   [jobId: string]: number;
 }
+
+// Dashboard home shows only the most recent jobs by default; the full
+// history stays one tap away behind "View all jobs" (Carlos, Dec 22, 2026:
+// the full 21-job list made the client dashboard a run-on page).
+const RECENT_JOBS_LIMIT = 5;
 
 // Normalize job data to handle missing/renamed columns safely
 function normalizeJobData(rawJob: Record<string, unknown>): LocalJob {
@@ -219,6 +226,8 @@ export function MyJobsSection() {
   const [error, setError] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [unreadCounts, setUnreadCounts] = useState<UnreadCounts>({});
+  // Collapsed by default: only the most recent jobs render on the home view.
+  const [showAllJobs, setShowAllJobs] = useState(false);
 
   // ── Accept / Reject state ─────────────────────────────────
   const [actionJobId, setActionJobId] = useState<string | null>(null);
@@ -721,6 +730,11 @@ export function MyJobsSection() {
   const isPayable = (j: LocalJob) => j.status === 'priced' && j.payment_status !== 'paid';
   const pricedJobs = jobs.filter(isPayable);
   const otherJobs = jobs.filter(j => !isPayable(j));
+  // Jobs arrive sorted newest first (created_at desc). Priced jobs always
+  // render in full above (they need a client decision); the history list is
+  // capped at the most recent RECENT_JOBS_LIMIT until expanded.
+  const visibleOtherJobs = showAllJobs ? otherJobs : otherJobs.slice(0, RECENT_JOBS_LIMIT);
+  const hasMoreJobs = otherJobs.length > RECENT_JOBS_LIMIT;
 
   return (
     <>
@@ -890,8 +904,8 @@ export function MyJobsSection() {
                 </div>
               )}
 
-              {/* ── All other jobs ──────────────────────────── */}
-              {otherJobs.map((job) => (
+              {/* ── All other jobs (recent 5 unless expanded) ── */}
+              {visibleOtherJobs.map((job) => (
                 <button
                   key={job.id}
                   onClick={() => handleJobClick(job)}
@@ -950,6 +964,28 @@ export function MyJobsSection() {
                   </div>
                 </button>
               ))}
+
+              {/* ── View all / show less toggle ─────────────── */}
+              {hasMoreJobs && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllJobs(prev => !prev)}
+                  aria-expanded={showAllJobs}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 bg-slate-900/60 border border-emerald-500/25 rounded-xl text-sm font-semibold text-emerald-300 hover:border-emerald-500/50 hover:bg-slate-800/60 transition-all duration-200"
+                >
+                  {showAllJobs ? (
+                    <>
+                      <span>Show less</span>
+                      <ChevronUp className="w-4 h-4" />
+                    </>
+                  ) : (
+                    <>
+                      <span>View all jobs ({otherJobs.length})</span>
+                      <ChevronDown className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
         </CardContent>
