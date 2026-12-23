@@ -46,7 +46,10 @@ serve(async (req) => {
 
       if (!signature) throw new Error('Missing Stripe signature')
 
-      event = stripe.webhooks.constructEvent(body, signature, serverConfig.stripeWebhookSecret)
+      // Async variant required: the sync constructEvent throws
+      // "SubtleCryptoProvider cannot be used in a synchronous context"
+      // in the Deno edge runtime (verified live Dec 22, 2026).
+      event = await stripe.webhooks.constructEventAsync(body, signature, serverConfig.stripeWebhookSecret)
       console.log('🔔 Verified Event:', event.type)
     }
 
@@ -118,9 +121,11 @@ serve(async (req) => {
           error_message: message
         }).eq('id', logRowId)
       } else {
+        // event_id/event_type are NOT NULL: use placeholders when the
+        // failure happened before an event could be parsed.
         await supabase.from('webhook_logs').insert({
-          event_id: eventId,
-          event_type: eventType,
+          event_id: eventId || `unparsed-${Date.now()}`,
+          event_type: eventType || 'unparsed',
           status: 'error',
           error_message: message,
           data: {}
