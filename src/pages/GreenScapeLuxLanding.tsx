@@ -8,6 +8,7 @@ import LaneStrip from '@/components/LaneStrip';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 import LuxuryServices from '@/components/LuxuryServices';
 import RewardsExplainer from '@/components/RewardsExplainer';
+import WaitlistCTA from '@/components/WaitlistCTA';
 // import { PortfolioGallery } from '@/components/portfolio/PortfolioGallery';
 import Footer from '@/components/Footer';
 import { 
@@ -89,6 +90,7 @@ const GreenScapeLuxLanding: React.FC = () => {
           <LuxuryServices />
         </section>
         <RewardsExplainer />
+        <WaitlistCTA />
         {/* <section className="mb-4">
           <PortfolioGallery />
         </section> */}
