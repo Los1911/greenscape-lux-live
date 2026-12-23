@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Eye, EyeOff, Users, Briefcase, Shield, AlertCircle, Info } from 'lucide-react';
+import { ArrowLeft, Users, Briefcase, Shield, AlertCircle, Info } from 'lucide-react';
+import { PasswordVisibilityToggle } from '@/components/ui/password-toggle';
 import { supabase } from '@/lib/supabase';
 import { ensureClientProfile } from '@/lib/clients';
 import AnimatedBackground from '@/components/AnimatedBackground';
@@ -38,6 +39,8 @@ export default function ConsolidatedAuth({
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || defaultTab);
   const [showPassword, setShowPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -256,12 +259,10 @@ export default function ConsolidatedAuth({
                       onChange={handleInputChange} required className="bg-gray-800/50 border-emerald-500/30 text-white" />
                     <div className="relative">
                       <Input type={showPassword ? 'text' : 'password'} name="password" placeholder="Password"
-                        value={formData.password} onChange={handleInputChange} required 
-                        className="bg-gray-800/50 border-emerald-500/30 text-white pr-10" />
-                      <button type="button" onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-emerald-400">
-                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                      </button>
+                        value={formData.password} onChange={handleInputChange} required
+                        autoComplete="current-password"
+                        className="bg-gray-800/50 border-emerald-500/30 text-white pr-12" />
+                      <PasswordVisibilityToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />
                     </div>
                     <Button type="submit" disabled={loading} 
                       className="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold">
@@ -294,10 +295,16 @@ export default function ConsolidatedAuth({
                       onChange={handleInputChange} required className="bg-gray-800/50 border-emerald-500/30 text-white" />
                     <Input type="tel" name="phone" placeholder="Phone Number" value={formData.phone}
                       onChange={handleInputChange} className="bg-gray-800/50 border-emerald-500/30 text-white" />
-                    <Input type="password" name="password" placeholder="Password" value={formData.password}
-                      onChange={handleInputChange} required className="bg-gray-800/50 border-emerald-500/30 text-white" />
-                    <Input type="password" name="confirmPassword" placeholder="Confirm Password" value={formData.confirmPassword}
-                      onChange={handleInputChange} required className="bg-gray-800/50 border-emerald-500/30 text-white" />
+                    <div className="relative">
+                      <Input type={showSignupPassword ? 'text' : 'password'} name="password" placeholder="Password" value={formData.password}
+                        onChange={handleInputChange} required autoComplete="new-password" className="bg-gray-800/50 border-emerald-500/30 text-white pr-12" />
+                      <PasswordVisibilityToggle show={showSignupPassword} onToggle={() => setShowSignupPassword(v => !v)} />
+                    </div>
+                    <div className="relative">
+                      <Input type={showConfirmPassword ? 'text' : 'password'} name="confirmPassword" placeholder="Confirm Password" value={formData.confirmPassword}
+                        onChange={handleInputChange} required autoComplete="new-password" className="bg-gray-800/50 border-emerald-500/30 text-white pr-12" />
+                      <PasswordVisibilityToggle show={showConfirmPassword} onToggle={() => setShowConfirmPassword(v => !v)} />
+                    </div>
                     <Button type="submit" disabled={loading}
                       className="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold">
                       {loading ? 'Creating Account...' : 'Create Account'}

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertCircle, Info } from 'lucide-react';
 import SocialAuthButtons, { LuxAuthDivider } from './SocialAuthButtons';
+import { PasswordVisibilityToggle } from '@/components/ui/password-toggle';
 import { 
   handleSignupError, 
   handleLoginError, 
@@ -37,6 +38,9 @@ export default function UnifiedAuthPage() {
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -242,14 +246,18 @@ export default function UnifiedAuthPage() {
                     className="bg-slate-700 border-slate-600 text-white" 
                     required 
                   />
-                  <Input 
-                    type="password" 
-                    placeholder="Password" 
-                    value={loginPassword} 
-                    onChange={(e) => { setLoginPassword(e.target.value); clearErrors(); }} 
-                    className="bg-slate-700 border-slate-600 text-white" 
-                    required 
-                  />
+                  <div className="relative">
+                    <Input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      placeholder="Password"
+                      value={loginPassword}
+                      onChange={(e) => { setLoginPassword(e.target.value); clearErrors(); }}
+                      className="bg-slate-700 border-slate-600 text-white pr-12"
+                      autoComplete="current-password"
+                      required
+                    />
+                    <PasswordVisibilityToggle show={showLoginPassword} onToggle={() => setShowLoginPassword(v => !v)} />
+                  </div>
                   <Button type="submit" disabled={loading} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
                     {loading ? 'Signing In...' : 'Sign In'}
                   </Button>
@@ -296,22 +304,30 @@ export default function UnifiedAuthPage() {
                     className="bg-slate-700 border-slate-600 text-white" 
                     required 
                   />
-                  <Input 
-                    type="password" 
-                    placeholder="Password" 
-                    value={signupPassword} 
-                    onChange={(e) => { setSignupPassword(e.target.value); clearErrors(); }} 
-                    className="bg-slate-700 border-slate-600 text-white" 
-                    required 
-                  />
-                  <Input 
-                    type="password" 
-                    placeholder="Confirm Password" 
-                    value={confirmPassword} 
-                    onChange={(e) => { setConfirmPassword(e.target.value); clearErrors(); }} 
-                    className="bg-slate-700 border-slate-600 text-white" 
-                    required 
-                  />
+                  <div className="relative">
+                    <Input
+                      type={showSignupPassword ? 'text' : 'password'}
+                      placeholder="Password"
+                      value={signupPassword}
+                      onChange={(e) => { setSignupPassword(e.target.value); clearErrors(); }}
+                      className="bg-slate-700 border-slate-600 text-white pr-12"
+                      autoComplete="new-password"
+                      required
+                    />
+                    <PasswordVisibilityToggle show={showSignupPassword} onToggle={() => setShowSignupPassword(v => !v)} />
+                  </div>
+                  <div className="relative">
+                    <Input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      placeholder="Confirm Password"
+                      value={confirmPassword}
+                      onChange={(e) => { setConfirmPassword(e.target.value); clearErrors(); }}
+                      className="bg-slate-700 border-slate-600 text-white pr-12"
+                      autoComplete="new-password"
+                      required
+                    />
+                    <PasswordVisibilityToggle show={showConfirmPassword} onToggle={() => setShowConfirmPassword(v => !v)} />
+                  </div>
                   <Button type="submit" disabled={loading} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
                     {loading ? 'Creating...' : 'Create Account'}
                   </Button>

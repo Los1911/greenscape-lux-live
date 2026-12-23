@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Shield, Eye, EyeOff, Lock, AlertTriangle } from 'lucide-react';
+import { Shield, Lock, AlertTriangle } from 'lucide-react';
+import { PasswordVisibilityToggle } from '@/components/ui/password-toggle';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import AnimatedBackground from '@/components/AnimatedBackground';
@@ -209,14 +210,11 @@ export default function AdminLogin() {
                       autoComplete="current-password"
                       className="bg-black/60 border-2 border-red-500/30 text-white placeholder:text-gray-500 focus:border-red-500/60 h-12 pr-12"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-red-400 hover:text-red-300 p-1"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
+                    <PasswordVisibilityToggle
+                      show={showPassword}
+                      onToggle={() => setShowPassword(v => !v)}
+                      className="text-red-400 hover:text-red-300 focus-visible:ring-red-400"
+                    />
                   </div>
                 </div>
 

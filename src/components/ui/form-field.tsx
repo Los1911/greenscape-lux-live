@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Input } from './input';
 import { Label } from './label';
+import { PasswordVisibilityToggle } from './password-toggle';
 import { cn } from '@/lib/utils';
 import { ValidationResult, validateField, ValidationRule } from '@/utils/formValidation';
 
@@ -39,6 +40,9 @@ export const FormField: React.FC<FormFieldProps> = ({
 }) => {
   const [localError, setLocalError] = useState<string>('');
   const [isValid, setIsValid] = useState<boolean | null>(null);
+  // Password fields get a show/hide eye toggle (Dec 22, 2026).
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === 'password';
 
   // Real-time validation
   useEffect(() => {
@@ -94,6 +98,23 @@ export const FormField: React.FC<FormFieldProps> = ({
             inputClassName
           )}
         />
+      ) : isPassword ? (
+        <div className="relative">
+          <Input
+            id={name}
+            name={name}
+            type={showPassword ? 'text' : 'password'}
+            value={value}
+            onChange={handleChange}
+            onBlur={onBlur}
+            placeholder={placeholder}
+            disabled={disabled}
+            required={required}
+            autoComplete={name === 'confirmPassword' ? 'new-password' : 'current-password'}
+            className={cn(inputClassName, 'pr-12')}
+          />
+          <PasswordVisibilityToggle show={showPassword} onToggle={() => setShowPassword(v => !v)} />
+        </div>
       ) : (
         <Input
           id={name}

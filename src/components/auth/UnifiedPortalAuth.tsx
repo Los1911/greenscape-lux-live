@@ -15,6 +15,7 @@ import HomeButton from '@/components/HomeButton';
 import { handleUnifiedPasswordReset, getPasswordResetUrl } from '@/utils/unifiedPasswordResetHandler';
 import { clearPasswordResetFlag, clearRecoveryIntent } from '@/utils/passwordResetGuard';
 import SocialAuthButtons, { LuxAuthDivider } from './SocialAuthButtons';
+import { PasswordVisibilityToggle } from '@/components/ui/password-toggle';
 import { 
   handleSignupError, 
   handleLoginError, 
@@ -53,6 +54,11 @@ const UnifiedPortalAuth: React.FC = () => {
     firstName: '', lastName: '', phone: '', company: '', partnerType: 'Realtor'
   });
   const redirectAttemptedRef = useRef(false);
+  // Show/hide password toggles (Dec 22, 2026): one per password field so
+  // Carlos can verify what a password manager actually filled in.
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   // Forgot password state
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -523,18 +529,22 @@ const UnifiedPortalAuth: React.FC = () => {
                       required 
                       className="bg-gray-800/50 border-emerald-500/30 text-white" 
                     />
-                    <Input 
-                      type="password" 
-                      name="password" 
-                      placeholder="Password" 
-                      value={formData.password} 
-                      onChange={handleInputChange} 
-                      required 
-                      className="bg-gray-800/50 border-emerald-500/30 text-white" 
-                    />
-                    <Button 
-                      type="submit" 
-                      disabled={loading} 
+                    <div className="relative">
+                      <Input
+                        type={showLoginPassword ? 'text' : 'password'}
+                        name="password"
+                        placeholder="Password"
+                        value={formData.password}
+                        onChange={handleInputChange}
+                        required
+                        autoComplete="current-password"
+                        className="bg-gray-800/50 border-emerald-500/30 text-white pr-12"
+                      />
+                      <PasswordVisibilityToggle show={showLoginPassword} onToggle={() => setShowLoginPassword(v => !v)} />
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={loading}
                       className="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold"
                     >
                       {loading ? 'Signing In...' : 'Sign in'}
@@ -646,24 +656,32 @@ const UnifiedPortalAuth: React.FC = () => {
                       onChange={handleInputChange} 
                       className="bg-gray-800/50 border-emerald-500/30 text-white" 
                     />
-                    <Input 
-                      type="password" 
-                      name="password" 
-                      placeholder="Password" 
-                      value={formData.password} 
-                      onChange={handleInputChange} 
-                      required 
-                      className="bg-gray-800/50 border-emerald-500/30 text-white" 
-                    />
-                    <Input 
-                      type="password" 
-                      name="confirmPassword" 
-                      placeholder="Confirm Password" 
-                      value={formData.confirmPassword} 
-                      onChange={handleInputChange} 
-                      required 
-                      className="bg-gray-800/50 border-emerald-500/30 text-white" 
-                    />
+                    <div className="relative">
+                      <Input
+                        type={showSignupPassword ? 'text' : 'password'}
+                        name="password"
+                        placeholder="Password"
+                        value={formData.password}
+                        onChange={handleInputChange}
+                        required
+                        autoComplete="new-password"
+                        className="bg-gray-800/50 border-emerald-500/30 text-white pr-12"
+                      />
+                      <PasswordVisibilityToggle show={showSignupPassword} onToggle={() => setShowSignupPassword(v => !v)} />
+                    </div>
+                    <div className="relative">
+                      <Input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        name="confirmPassword"
+                        placeholder="Confirm Password"
+                        value={formData.confirmPassword}
+                        onChange={handleInputChange}
+                        required
+                        autoComplete="new-password"
+                        className="bg-gray-800/50 border-emerald-500/30 text-white pr-12"
+                      />
+                      <PasswordVisibilityToggle show={showConfirmPassword} onToggle={() => setShowConfirmPassword(v => !v)} />
+                    </div>
                     <Button 
                       type="submit" 
                       disabled={loading} 
