@@ -14,10 +14,26 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 )
 
+async function logEdgeError(error: any) {
+  try {
+    await supabase.from('edge_function_errors').insert({
+      function_name: 'stripe-connect-webhook',
+      error_message: String(error?.message || error).slice(0, 1000),
+      error_stack: error?.stack ? String(error.stack).slice(0, 4000) : null,
+    })
+  } catch (e) {
+    console.error('edge_function_errors insert failed:', e)
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
+
+  let logRowId: string | null = null
+  let eventId: string | null = null
+  let eventType: string | null = null
 
   try {
     const signature = req.headers.get('stripe-signature')
@@ -33,16 +49,34 @@ serve(async (req) => {
 
     console.log('🔔 Connect Event:', event.type)
 
-    await supabase.from('webhook_logs').insert({
+    eventId = event.id
+    eventType = event.type
+    // webhook_logs has a `data` jsonb column (no `payload` column). Capture
+    // the row id and the insert error; never fail the webhook over logging.
+    const { data: logRow, error: logError } = await supabase.from('webhook_logs').insert({
       event_id: event.id,
       event_type: event.type,
-      payload: event
-    })
+      status: 'received',
+      data: event
+    }).select('id').single()
+    if (logError) {
+      console.error('webhook_logs insert failed:', logError.message)
+    } else {
+      logRowId = logRow?.id ?? null
+    }
 
     if (event.type === 'account.updated') {
       await handleAccountUpdated(event.data.object as Stripe.Account)
     } else if (event.type === 'capability.updated') {
       await handleCapabilityUpdated(event.data.object as any)
+    }
+
+    if (logRowId) {
+      const { error: updError } = await supabase.from('webhook_logs').update({
+        status: 'processed',
+        processed_at: new Date().toISOString()
+      }).eq('id', logRowId)
+      if (updError) console.error('webhook_logs processed update failed:', updError.message)
     }
 
     return new Response(JSON.stringify({ received: true }), {
@@ -51,6 +85,26 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('❌ Webhook error:', error)
+    const message = String((error as any)?.message || error).slice(0, 1000)
+    try {
+      if (logRowId) {
+        await supabase.from('webhook_logs').update({
+          status: 'error',
+          error_message: message
+        }).eq('id', logRowId)
+      } else {
+        await supabase.from('webhook_logs').insert({
+          event_id: eventId,
+          event_type: eventType,
+          status: 'error',
+          error_message: message,
+          data: {}
+        })
+      }
+    } catch (e) {
+      console.error('webhook_logs error write failed:', e)
+    }
+    await logEdgeError(error)
     return new Response(JSON.stringify({ error: error.message }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
