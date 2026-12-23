@@ -41,12 +41,14 @@
   h4 { font-size: 1rem !important; }
   p { font-size: 0.875rem !important; }
   
-  /* Grid adjustments */
-  [class*="grid-cols"] {
-    grid-template-columns: 1fr !important;
-    gap: 0.75rem;
-  }
-  
+  /* Grid adjustments: removed Dec 22, 2026 mobile audit. The previous
+     blanket rule forced EVERY grid (any class containing "grid-cols")
+     to a single column at <=375px, which broke designed multi-column
+     mobile layouts at 360px: the landscaper dashboard 4-tab bar stacked
+     into 4 full-width rows, profile tab lists stacked, and photo/stat
+     grids collapsed. Components already declare their own responsive
+     column counts (grid-cols-2/3/4 with sm:/md:/lg: prefixes); trust them. */
+
   /* Flex gap reduction */
   .flex {
     gap: 0.5rem;

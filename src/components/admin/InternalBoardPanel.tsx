@@ -202,7 +202,9 @@ export function InternalBoardPanel() {
     }
   }
   const visibleThreads = threads.filter((t) => !channel || t.channel_id === channel.id);
-  const input = 'w-full bg-gray-900 border border-emerald-500/20 rounded px-2 py-1.5 text-sm text-white';
+  // min-h 44px targets + text-base (16px) prevents iOS focus zoom on
+  // phones/tablets (Dec 22, 2026 mobile audit).
+  const input = 'w-full min-h-[44px] bg-gray-900 border border-emerald-500/20 rounded px-3 py-2 text-base text-white';
 
   return (
     <section className="p-4 space-y-4">
@@ -219,7 +221,7 @@ export function InternalBoardPanel() {
         <p className="text-sm text-amber-100">{GUARDRAIL_PROMPT}</p>
         {guardrailAccepted
           ? <p className="text-xs text-emerald-300">Accepted for this login. Posting unlocked.</p>
-          : <button onClick={acceptGuardrails} className="px-3 py-1.5 rounded bg-amber-500 text-black text-sm font-semibold">I accept these rules</button>}
+          : <button onClick={acceptGuardrails} className="min-h-[44px] px-4 py-1.5 rounded bg-amber-500 text-black text-sm font-semibold">I accept these rules</button>}
       </div>
       <div className="flex flex-wrap gap-3">
         {actors.map((a) => (
@@ -228,9 +230,9 @@ export function InternalBoardPanel() {
             <span className="text-xs text-gray-200">{a.display_name}<span className="block text-gray-500">{a.role_label || a.slug}{a.active === false ? ' - revoked' : ''}</span></span>
             {isCarlos && a.slug !== 'carlos' && (
               <span className="flex gap-1">
-                <button onClick={() => adminAccess(a, 'invite')} className="text-xs text-emerald-300 underline">Invite link</button>
-                <button onClick={() => adminAccess(a, 'reset')} className="text-xs text-amber-300 underline">Reset</button>
-                <button onClick={() => adminAccess(a, a.active === false ? 'restore' : 'revoke')} className="text-xs text-red-300 underline">{a.active === false ? 'Restore' : 'Revoke'}</button>
+                <button onClick={() => adminAccess(a, 'invite')} className="inline-flex min-h-[44px] items-center px-1 text-xs text-emerald-300 underline">Invite link</button>
+                <button onClick={() => adminAccess(a, 'reset')} className="inline-flex min-h-[44px] items-center px-1 text-xs text-amber-300 underline">Reset</button>
+                <button onClick={() => adminAccess(a, a.active === false ? 'restore' : 'revoke')} className="inline-flex min-h-[44px] items-center px-1 text-xs text-red-300 underline">{a.active === false ? 'Restore' : 'Revoke'}</button>
               </span>
             )}
           </div>
@@ -241,7 +243,7 @@ export function InternalBoardPanel() {
           <summary className="cursor-pointer text-sm text-emerald-300">Invite message template</summary>
           <p className="mt-2 text-sm text-gray-300">{INVITE_TEMPLATE}</p>
           <button onClick={async () => { await navigator.clipboard.writeText(INVITE_TEMPLATE); setInviteCopied(true); }}
-            className="mt-2 px-3 py-1.5 rounded bg-emerald-700 text-white text-sm">{inviteCopied ? 'Copied' : 'Copy invite'}</button>
+            className="mt-2 min-h-[44px] px-4 py-1.5 rounded bg-emerald-700 text-white text-sm">{inviteCopied ? 'Copied' : 'Copy invite'}</button>
           <p className="mt-2 text-xs text-gray-500">Send invite text first. Send the one-time password set link separately, only into that assistant own chat. Never email or store it.</p>
         </details>
       )}
@@ -249,7 +251,7 @@ export function InternalBoardPanel() {
       <div className="flex flex-wrap gap-2">
         {channels.map((c) => (
           <button key={c.id} onClick={() => { setChannel(c); setThread(null); }}
-            className={`px-3 py-1.5 rounded text-sm ${channel?.id === c.id ? 'bg-emerald-600 text-white' : 'bg-gray-900 text-gray-300'}`}>
+            className={`min-h-[44px] px-3 py-1.5 rounded text-sm ${channel?.id === c.id ? 'bg-emerald-600 text-white' : 'bg-gray-900 text-gray-300'}`}>
             #{c.slug}
           </button>
         ))}
@@ -280,7 +282,7 @@ export function InternalBoardPanel() {
                     <span className="text-xs text-amber-300">Decision: {ap.decision}</span>
                     {ap.decision === 'pending' && isCarlos && ['approved', 'declined', 'deferred'].map((d) => (
                       <button key={d} onClick={() => decide(ap, d)}
-                        className="px-2 py-0.5 rounded bg-emerald-700 text-white text-xs capitalize">{d}</button>
+                        className="min-h-[44px] px-3 py-0.5 rounded bg-emerald-700 text-white text-sm capitalize">{d}</button>
                     ))}
                   </div>
                 )}
@@ -303,7 +305,7 @@ export function InternalBoardPanel() {
                   value={form[f]} onChange={(e) => setForm({ ...form, [f]: e.target.value })} />
               ))}
             </div>
-            <button onClick={post} className="px-4 py-2 rounded bg-emerald-600 text-white text-sm">Post</button>
+            <button onClick={post} className="min-h-[44px] px-5 py-2 rounded bg-emerald-600 text-white text-sm">Post</button>
           </div>
         </div>
       </div>

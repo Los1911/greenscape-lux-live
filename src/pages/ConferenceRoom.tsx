@@ -22,7 +22,9 @@ export function ConferenceRoomLogin() {
     navigate('/conference-room', { replace: true });
   }
 
-  const input = 'w-full bg-gray-900 border border-emerald-500/20 rounded px-3 py-2 text-sm text-white';
+  // min-h 44px tap targets and text-base (16px) so iOS Safari does not
+  // zoom on focus at phone/tablet widths (Dec 22, 2026 mobile audit).
+  const input = 'w-full min-h-[44px] bg-gray-900 border border-emerald-500/20 rounded px-3 py-2 text-base text-white';
   return (
     <main className="min-h-screen bg-black text-white flex items-center justify-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-3 bg-gray-950 border border-emerald-500/15 rounded-lg p-5">
@@ -33,7 +35,7 @@ export function ConferenceRoomLogin() {
           value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input className={input} type="password" autoComplete="current-password" placeholder="Password"
           value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <button disabled={busy} className="w-full px-4 py-2 rounded bg-emerald-600 text-white text-sm disabled:opacity-50">
+        <button disabled={busy} className="w-full min-h-[44px] px-4 py-2 rounded bg-emerald-600 text-white text-sm disabled:opacity-50">
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
@@ -51,7 +53,7 @@ export function ConferenceRoomPage() {
     <main className="min-h-screen bg-black text-white">
       <div className="flex items-center justify-between px-4 pt-4 max-w-screen-xl mx-auto">
         <span className="text-sm text-gray-400">GreenScape Lux</span>
-        <button onClick={signOut} className="text-sm text-red-400 hover:text-red-300">Sign out</button>
+        <button onClick={signOut} className="inline-flex min-h-[44px] items-center px-2 text-sm text-red-400 hover:text-red-300">Sign out</button>
       </div>
       <div className="max-w-screen-xl mx-auto"><InternalBoardPanel /></div>
     </main>
