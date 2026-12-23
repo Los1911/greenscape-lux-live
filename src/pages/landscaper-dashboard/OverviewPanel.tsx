@@ -683,7 +683,7 @@ useEffect(() => {
   const displayName = profile?.first_name || user?.email?.split('@')[0] || 'Pro';
 
   return (
-    <div className="py-6 space-y-6">
+    <div className="py-6 space-y-8">
 
       {/* ═══════════════════════════════════════════════════════════════════════
           SECTION 0: GREETING + TODAY'S SUMMARY

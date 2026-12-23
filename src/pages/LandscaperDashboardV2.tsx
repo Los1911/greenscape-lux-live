@@ -12,6 +12,7 @@ import JobsPanel from './landscaper-dashboard/JobsPanel';
 import EarningsPanel from './landscaper-dashboard/EarningsPanel';
 import ProfilePanel from './landscaper-dashboard/ProfilePanel';
 import { vendorDashboardTitle, normalizeSpecialties, VENDOR_TRADES } from '@/lib/vendorTrades';
+import { Menu, X, LogOut } from 'lucide-react';
 
 
 const log = (msg: string, data?: any) => {
@@ -315,7 +316,7 @@ export default function LandscaperDashboardV2() {
             onToggleAvailability={handleToggleAvailability}
             onLogout={() => signOutAndRedirect(supabase, '/')}
           />
-          <DashboardTabs currentTab={getCurrentTab()} onTabClick={handleTabClick} />
+          <DashboardTabs currentTab={getCurrentTab()} onTabClick={handleTabClick} onLogout={() => signOutAndRedirect(supabase, '/')} />
           <Routes>
             <Route path="overview" element={<OverviewPanel profile={profile} isAvailable={isAvailable} />} />
             <Route path="jobs" element={<JobsPanel />} />
@@ -367,34 +368,60 @@ function DashboardHeader({ profile, profileLoading, isAvailable, onToggleAvailab
   );
 }
 
-function DashboardTabs({ currentTab, onTabClick }: { currentTab: string; onTabClick: (path: string) => void }) {
+function DashboardTabs({ currentTab, onTabClick, onLogout }: { currentTab: string; onTabClick: (path: string) => void; onLogout?: () => void }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const tabs = [
     { key: 'overview', label: 'Overview', path: '/landscaper-dashboard/overview' },
     { key: 'jobs', label: 'Jobs', path: '/landscaper-dashboard/jobs' },
     { key: 'earnings', label: 'Earnings', path: '/landscaper-dashboard/earnings' },
     { key: 'profile', label: 'Profile', path: '/landscaper-dashboard/profile' },
   ];
+  const currentLabel = tabs.find(t => t.key === currentTab)?.label ?? 'Overview';
+  const go = (path: string) => { setMenuOpen(false); onTabClick(path); };
   return (
-    <div className="mb-4 sm:mb-6">
-
-      <div className="bg-black/40 rounded-xl sm:rounded-2xl p-1 border border-emerald-500/25">
-        {/* Desktop: 4-column grid */}
-        <div className="hidden sm:grid sm:grid-cols-4 gap-1">
+    <div className="sticky top-0 z-40 -mx-4 px-4 sm:mx-0 sm:px-0 bg-black/85 backdrop-blur border-b border-emerald-500/15 py-2 mb-4 sm:mb-6">
+      {/* Mobile: hamburger menu replaces the small 4-button grid, so dashboard
+          navigation collapses into one clear bar instead of a run-on scroll. */}
+      <div className="sm:hidden">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(o => !o)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <span className="text-base font-semibold text-emerald-100">{currentLabel}</span>
+        </div>
+        {menuOpen && (
+          <nav aria-label="Dashboard" className="mt-2 rounded-xl border border-emerald-500/25 bg-black/60 p-1">
+            {tabs.map((tab) => (
+              <button key={tab.key} onClick={() => go(tab.path)}
+                className={`flex min-h-[44px] w-full items-center rounded-lg px-4 text-left text-base font-medium transition ${
+                  currentTab === tab.key ? 'bg-emerald-500/20 text-emerald-100' : 'text-emerald-200/80 hover:bg-black/30 hover:text-emerald-100'
+                }`}>{tab.label}</button>
+            ))}
+            {onLogout && (
+              <>
+                <div className="my-1 border-t border-emerald-500/15" />
+                <button onClick={() => { setMenuOpen(false); onLogout(); }}
+                  className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-4 text-left text-base font-medium text-red-300 transition hover:bg-red-500/10">
+                  <LogOut className="h-4 w-4" /> Logout
+                </button>
+              </>
+            )}
+          </nav>
+        )}
+      </div>
+      {/* Tablet and up: 4-column tab grid, unchanged */}
+      <div className="hidden sm:block bg-black/40 rounded-2xl p-1 border border-emerald-500/25">
+        <div className="grid sm:grid-cols-4 gap-1">
           {tabs.map((tab) => (
             <button key={tab.key} onClick={() => onTabClick(tab.path)}
               className={`px-4 py-3 rounded-xl text-sm font-medium transition ${
                 currentTab === tab.key ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/50' : 'text-emerald-300/70 hover:text-emerald-200 hover:bg-black/20'
-              }`}>{tab.label}</button>
-          ))}
-        </div>
-        {/* Mobile: 4-column grid with equal width, smaller text/padding */}
-        <div className="sm:hidden grid grid-cols-4 gap-0.5">
-          {tabs.map((tab) => (
-            <button key={tab.key} onClick={() => onTabClick(tab.path)}
-              className={`px-1 py-3 rounded-lg text-sm font-medium transition text-center ${
-                currentTab === tab.key 
-                  ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/50' 
-                  : 'text-emerald-300/70 hover:text-emerald-200 hover:bg-black/20'
               }`}>{tab.label}</button>
           ))}
         </div>

@@ -37,8 +37,17 @@ assert.match(chrome, /isDashboard \? \(\s*children/, 'dashboard variant must ren
 const landscaper = read('src/pages/LandscaperDashboardV2.tsx');
 assert.match(landscaper, /max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8/, 'landscaper dashboard container must match client dashboard width');
 assert.match(landscaper, /text-xl sm:text-2xl font-bold text-emerald-300/, 'vendor header name must be text-xl on phones');
-assert.match(landscaper, /py-3 rounded-lg text-sm font-medium/, 'mobile tabs must be text-sm, not text-xs');
+assert.match(landscaper, /px-4 py-3 rounded-xl text-sm font-medium/, 'tablet/desktop tabs must stay text-sm');
 const overview = read('src/pages/landscaper-dashboard/OverviewPanel.tsx');
 assert.match(overview, /text-2xl sm:text-3xl font-bold text-white tracking-tight/, 'greeting must be text-2xl on phones');
+
+// Landscaper mobile structure: sticky nav bar + hamburger menu with 44px
+// targets (Carlos, Dec 22, 2026: run-on page, wants a hamburger menu).
+assert.match(landscaper, /sticky top-0 z-40/, 'landscaper tab bar must be sticky');
+assert.match(landscaper, /aria-label=\{menuOpen \? 'Close dashboard menu' : 'Open dashboard menu'\}/, 'hamburger toggle must exist with an accessible label');
+assert.match(landscaper, /min-h-\[44px\] min-w-\[44px\]/, 'hamburger button must be a 44px target');
+assert.match(landscaper, /min-h-\[44px\] w-full items-center rounded-lg px-4 text-left text-base/, 'menu rows must be 44px full-width targets');
+assert.match(landscaper, /<LogOut className="h-4 w-4" \/> Logout/, 'mobile menu must include Logout');
+assert.match(overview, /py-6 space-y-8/, 'overview sections need 32px separation, not 24px');
 
 console.log('dashboard-nav-leak.test.mjs: all assertions passed');
