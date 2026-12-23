@@ -5,9 +5,17 @@ import AnimatedBackground from './AnimatedBackground';
 
 interface SiteChromeProps {
   children: React.ReactNode;
+  /**
+   * 'site' (default): public pages, renders the marketing Header + Footer.
+   * 'dashboard': authenticated dashboards (landscaper, partner). Dashboards
+   * carry their own chrome (title, tabs, logout), so the public marketing
+   * header/nav and footer must NOT render there (lane leak, Dec 22, 2026).
+   */
+  variant?: 'site' | 'dashboard';
 }
 
-const SiteChrome: React.FC<SiteChromeProps> = ({ children }) => {
+const SiteChrome: React.FC<SiteChromeProps> = ({ children, variant = 'site' }) => {
+  const isDashboard = variant === 'dashboard';
   return (
     <div
       className="bg-black flex flex-col relative overflow-hidden w-full"
@@ -19,7 +27,7 @@ const SiteChrome: React.FC<SiteChromeProps> = ({ children }) => {
     >
       <AnimatedBackground />
 
-      <Header />
+      {!isDashboard && <Header />}
       
       <main className="flex-1 relative z-10">
         <div className="container mx-auto px-4 py-8">
@@ -27,7 +35,7 @@ const SiteChrome: React.FC<SiteChromeProps> = ({ children }) => {
         </div>
       </main>
       
-      <Footer />
+      {!isDashboard && <Footer />}
     </div>
   );
 };

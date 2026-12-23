@@ -304,7 +304,7 @@ export default function LandscaperDashboardV2() {
   }
 
   return (
-    <SiteChrome>
+    <SiteChrome variant="dashboard">
       {/* Removed pb-20 - no bottom nav on mobile anymore */}
       <div className="min-h-screen bg-gradient-to-br from-black via-[#020b06] to-black text-white w-full overflow-x-hidden overflow-y-auto overscroll-contain">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

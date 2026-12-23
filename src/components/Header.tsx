@@ -12,6 +12,10 @@ const focusRing =
 const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   const [user, setUser] = useState<any>(null);
   const { pathname } = useLocation();
+  // Authenticated dashboards have their own chrome. The public lane nav
+  // (Realtors & PMs / Landscapers) must never leak onto them.
+  const isDashboardRoute = /^(\/landscaper-dashboard|\/client-dashboard|\/partner-dashboard|\/admin-dashboard|\/admin|\/conference-room)(\/|$)/.test(pathname);
+  const showLaneNav = showNavigation && !isDashboardRoute;
   const partnersActive = pathname === '/partners' || pathname === '/realtors-property-managers';
   const landscapersActive = pathname === '/professionals';
   const navClass = (active: boolean) => active
@@ -46,12 +50,12 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
             </span>
           </Link>
 
-          {showNavigation && !user && (
+          {showLaneNav && !user && (
             <Link to="/portal-login" className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-2 text-sm text-slate-400 transition-colors hover:text-slate-200 sm:hidden ${focusRing}`}>
               Sign In
             </Link>
           )}
-          {showNavigation && (
+          {showLaneNav && (
             <nav aria-label="Primary" className="order-3 flex w-full items-center justify-center gap-1 border-t border-emerald-500/10 pt-1 sm:order-none sm:w-auto sm:justify-end sm:border-0 sm:pt-0 sm:gap-2">
               {/* Realtors & PMs pill stays visible on mobile, no hamburger. */}
               <Link
