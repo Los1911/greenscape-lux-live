@@ -30,9 +30,13 @@ const SiteChrome: React.FC<SiteChromeProps> = ({ children, variant = 'site' }) =
       {!isDashboard && <Header />}
       
       <main className="flex-1 relative z-10">
-        <div className="container mx-auto px-4 py-8">
-          {children}
-        </div>
+        {isDashboard ? (
+          children
+        ) : (
+          <div className="container mx-auto px-4 py-8">
+            {children}
+          </div>
+        )}
       </main>
       
       {!isDashboard && <Footer />}

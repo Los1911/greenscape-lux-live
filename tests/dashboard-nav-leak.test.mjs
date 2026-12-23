@@ -27,4 +27,18 @@ assert.match(header, /showLaneNav = showNavigation && !isDashboardRoute/, 'lane 
 assert.match(header, /Realtors &amp; PMs/, 'public header keeps the Realtors & PMs link on public pages');
 assert.match(header, />\s*Landscapers\s*<\/Link>/, 'public header keeps the Landscapers link on public pages');
 
+// Dashboard variant must not stack the site container wrapper on top of each
+// dashboard's own container (double 16px/side phone inset made the landscaper
+// dashboard look small/narrow, Dec 22, 2026).
+assert.match(chrome, /isDashboard \? \(\s*children/, 'dashboard variant must render children without the site container wrapper');
+
+// Landscaper dashboard uses the same full-width container and phone type
+// scale as the client dashboard.
+const landscaper = read('src/pages/LandscaperDashboardV2.tsx');
+assert.match(landscaper, /max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8/, 'landscaper dashboard container must match client dashboard width');
+assert.match(landscaper, /text-xl sm:text-2xl font-bold text-emerald-300/, 'vendor header name must be text-xl on phones');
+assert.match(landscaper, /py-3 rounded-lg text-sm font-medium/, 'mobile tabs must be text-sm, not text-xs');
+const overview = read('src/pages/landscaper-dashboard/OverviewPanel.tsx');
+assert.match(overview, /text-2xl sm:text-3xl font-bold text-white tracking-tight/, 'greeting must be text-2xl on phones');
+
 console.log('dashboard-nav-leak.test.mjs: all assertions passed');
