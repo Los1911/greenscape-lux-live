@@ -43,14 +43,14 @@ const UnifiedPortalAuth: React.FC = () => {
   const { role: userRole, loading: authLoading, roleResolved, user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
-  const [roleIntent, setRoleIntent] = useState<'client' | 'landscaper'>('client');
+  const [roleIntent, setRoleIntent] = useState<'client' | 'landscaper' | 'partner'>('client');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [socialAuthError, setSocialAuthError] = useState('');
   const [formData, setFormData] = useState({
     email: '', password: '', confirmPassword: '',
-    firstName: '', lastName: '', phone: ''
+    firstName: '', lastName: '', phone: '', company: '', partnerType: 'Realtor'
   });
   const redirectAttemptedRef = useRef(false);
   
@@ -71,7 +71,11 @@ const UnifiedPortalAuth: React.FC = () => {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const referralCode = capturePendingReferralCode(params.get('ref'));
-    if (params.get('mode') === 'signup' || referralCode) {
+    const roleParam = params.get('role');
+    if (roleParam === 'partner' || roleParam === 'landscaper' || roleParam === 'client') {
+      setRoleIntent(roleParam);
+      if (params.get('mode') === 'signup') setActiveTab('signup');
+    } else if (params.get('mode') === 'signup' || referralCode) {
       setActiveTab('signup');
       setRoleIntent('client');
     }
@@ -107,16 +111,20 @@ const UnifiedPortalAuth: React.FC = () => {
       redirectAttemptedRef.current = true;
 
       const path =
-        userRole === 'admin'
+        userRole === 'admin' && roleIntent === 'partner'
+          ? '/partner-dashboard'
+          : userRole === 'admin'
           ? '/admin-dashboard'
           : userRole === 'landscaper'
           ? '/landscaper-dashboard'
+          : userRole === 'partner'
+          ? '/partner-dashboard'
           : '/client-dashboard';
 
       log('AUTH_WATCH', '✅ Final role detected, navigating to:', path);
       navigate(path, { replace: true });
     }
-  }, [userRole, authLoading, roleResolved, user, navigate]);
+  }, [userRole, authLoading, roleResolved, user, navigate, roleIntent]);
 
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -207,6 +215,8 @@ const UnifiedPortalAuth: React.FC = () => {
             first_name: formData.firstName,
             last_name: formData.lastName,
             phone: formData.phone,
+            company: roleIntent === 'partner' ? formData.company : null,
+            partner_type: roleIntent === 'partner' ? formData.partnerType : null,
             referral_code: roleIntent === 'client' ? readPendingReferralCode() : null
           } 
         }
@@ -229,6 +239,14 @@ const UnifiedPortalAuth: React.FC = () => {
             email: formData.email, phone: formData.phone
           });
           await claimPendingReferralAttribution();
+        } else if (roleIntent === 'partner') {
+          const { error: partnerError } = await supabase.rpc('gsl_ensure_partner_profile', {
+            p_full_name: `${formData.firstName} ${formData.lastName}`.trim(),
+            p_company: formData.company || null,
+            p_partner_type: formData.partnerType,
+            p_phone: formData.phone || null,
+          });
+          if (partnerError) log('SIGNUP', 'Partner profile deferred until email verification:', partnerError.message);
         } else if (roleIntent === 'landscaper') {
           // Import is at top of file — create landscaper record immediately
           // so role resolution finds it on first login
@@ -464,7 +482,9 @@ const UnifiedPortalAuth: React.FC = () => {
               </div>
             </div>
             <h1 className="text-3xl font-bold text-emerald-400 mb-2">GreenScape Lux Portal</h1>
-            <p className="text-gray-300">Secure access for all users</p>
+            <p className="text-gray-300">{roleIntent === 'partner' ? 'Account for realtors and property managers' : roleIntent === 'landscaper' ? 'Landscaper account' : roleIntent === 'client' ? 'Homeowner account' : 'Secure access'}</p>
+            {roleIntent === 'partner' && <p className="text-emerald-300 text-sm mt-2">Create your account or sign in. After sign in you go to Your Properties.</p>}
+            {roleIntent === 'landscaper' && <p className="text-emerald-300 text-sm mt-2">Create your landscaper account or sign in. Paperwork is checked before dispatch.</p>}
           </div>
           {/* Login Card — COMPOSITING-SAFE for all iPhones:
               - isolation: isolate → creates stacking context so internal semi-transparent
@@ -517,7 +537,7 @@ const UnifiedPortalAuth: React.FC = () => {
                       disabled={loading} 
                       className="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold"
                     >
-                      {loading ? 'Signing In...' : 'Sign In'}
+                      {loading ? 'Signing In...' : 'Sign in'}
                     </Button>
                   </form>
                   
@@ -540,7 +560,7 @@ const UnifiedPortalAuth: React.FC = () => {
                   
                   <SocialAuthButtons 
                     variant="lux"
-                    roleIntent="client"
+                    roleIntent={roleIntent}
                     onError={handleSocialAuthError}
                     onLoading={handleSocialAuthLoading}
                     disabled={loading}
@@ -558,7 +578,7 @@ const UnifiedPortalAuth: React.FC = () => {
                         onClick={() => setRoleIntent('client')} 
                         className={roleIntent === 'client' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}
                       >
-                        Client
+                        Homeowner
                       </Button>
                       <Button 
                         type="button" 
@@ -566,9 +586,20 @@ const UnifiedPortalAuth: React.FC = () => {
                         onClick={() => setRoleIntent('landscaper')} 
                         className={roleIntent === 'landscaper' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}
                       >
-                        Professional
+                        Landscaper
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={roleIntent === 'partner' ? 'default' : 'outline'}
+                        onClick={() => setRoleIntent('partner')}
+                        className={`col-span-2 ${roleIntent === 'partner' ? 'bg-emerald-500 text-black' : 'border-emerald-500/30 text-emerald-400'}`}
+                      >
+                        Realtor or PM
                       </Button>
                     </div>
+                    {roleIntent === 'partner' && (
+                      <p className="text-xs text-gray-400 mt-2">Create your account now. Requests sent with this email appear in Your Properties once verified.</p>
+                    )}
                   </div>
                   
                   <form onSubmit={handleSignUp} className="space-y-4">
@@ -592,6 +623,12 @@ const UnifiedPortalAuth: React.FC = () => {
                         className="bg-gray-800/50 border-emerald-500/30 text-white" 
                       />
                     </div>
+                    {roleIntent === 'partner' && (<>
+                      <Input type="text" name="company" placeholder="Company / brokerage" value={formData.company} onChange={handleInputChange} className="bg-gray-800/50 border-emerald-500/30 text-white" />
+                      <select name="partnerType" value={formData.partnerType} onChange={(e)=>setFormData(prev=>({...prev,partnerType:e.target.value}))} className="w-full rounded-md bg-gray-800/50 border border-emerald-500/30 px-3 py-2 text-white">
+                        {['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'].map(r=><option key={r}>{r}</option>)}
+                      </select>
+                    </>)}
                     <Input 
                       type="email" 
                       name="email" 

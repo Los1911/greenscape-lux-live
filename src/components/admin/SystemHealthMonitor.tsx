@@ -15,12 +15,18 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
+// Honest health states (2026-12-22 fix): a surface with no real check behind
+// it is labelled 'not_monitored' or 'unknown' — never a fabricated 'healthy'.
+// Previously this panel invented webhook statuses with Math.random(),
+// hardcoded Stripe 'healthy', and derived a fake uptime percentage.
+type HealthStatus = 'healthy' | 'warning' | 'critical' | 'not_monitored' | 'unknown';
+
 interface SystemHealth {
-  database: 'healthy' | 'warning' | 'critical';
-  webhooks: 'healthy' | 'warning' | 'critical';
-  stripe: 'healthy' | 'warning' | 'critical';
-  edgeFunctions: 'healthy' | 'warning' | 'critical';
-  uptime: number;
+  database: HealthStatus;
+  webhooks: HealthStatus;
+  stripe: HealthStatus;
+  edgeFunctions: HealthStatus;
+  uptime: number | null; // null = not monitored (no uptime source exists)
   responseTime: number;
   errorRate: number;
 }
@@ -28,22 +34,48 @@ interface SystemHealth {
 interface WebhookStatus {
   endpoint: string;
   status: 'active' | 'inactive' | 'error';
-  lastSuccess: string;
+  lastSuccess: string | null;
   errorCount: number;
+}
+
+interface CronHealth {
+  jobname: string;
+  schedule: string;
+  active: boolean;
+  last_status: string | null;
+  last_run: string | null;
+  failures_24h: number;
+  successes_24h: number;
+}
+
+interface MonitoringAlert {
+  id: string;
+  fingerprint: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  service: string;
+  title: string;
+  evidence: Record<string, unknown>;
+  status: 'open' | 'acknowledged' | 'resolved';
+  occurrence_count: number;
+  first_seen_at: string;
+  last_seen_at: string;
 }
 
 export const SystemHealthMonitor: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
   const [systemHealth, setSystemHealth] = useState<SystemHealth>({
-    database: 'healthy',
-    webhooks: 'healthy',
-    stripe: 'healthy',
-    edgeFunctions: 'healthy',
-    uptime: 99.9,
-    responseTime: 150,
-    errorRate: 0.1,
+    database: 'unknown',
+    webhooks: 'unknown',
+    stripe: 'not_monitored',
+    edgeFunctions: 'unknown',
+    uptime: null,
+    responseTime: 0,
+    errorRate: 0,
   });
   const [webhookStatuses, setWebhookStatuses] = useState<WebhookStatus[]>([]);
+  const [cronHealth, setCronHealth] = useState<CronHealth[] | null>(null);
+  const [monitoringAlerts, setMonitoringAlerts] = useState<MonitoringAlert[]>([]);
+  const [ackingId, setAckingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [lastCheck, setLastCheck] = useState<Date>(new Date());
 
@@ -61,9 +93,11 @@ export const SystemHealthMonitor: React.FC = () => {
       setIsLoading(true);
 
       const dbStart = Date.now();
+      // API round-trip probe: payments has no `count` column, so select a
+      // real column. This measures a PostgREST round trip, not a raw DB ping.
       const { error: dbError } = await supabase
         .from('payments')
-        .select('count')
+        .select('id')
         .limit(1);
       const dbResponseTime = Date.now() - dbStart;
 
@@ -85,8 +119,9 @@ export const SystemHealthMonitor: React.FC = () => {
 
       const webhookErrors =
         webhookLogs?.filter((log) => log.status === 'error').length || 0;
-      const totalWebhooks = webhookLogs?.length || 1;
-      const webhookErrorRate = (webhookErrors / totalWebhooks) * 100;
+      const totalWebhooks = webhookLogs?.length || 0;
+      const webhookErrorRate =
+        totalWebhooks > 0 ? (webhookErrors / totalWebhooks) * 100 : 0;
       const functionErrorCount = functionErrors?.length || 0;
 
       setSystemHealth({
@@ -95,47 +130,92 @@ export const SystemHealthMonitor: React.FC = () => {
           : dbResponseTime > 1000
             ? 'warning'
             : 'healthy',
+        // No webhook events in the window means "no data", not "healthy".
         webhooks:
-          webhookErrorRate > 10
-            ? 'critical'
-            : webhookErrorRate > 5
-              ? 'warning'
-              : 'healthy',
-        stripe: 'healthy',
+          totalWebhooks === 0
+            ? 'unknown'
+            : webhookErrorRate > 10
+              ? 'critical'
+              : webhookErrorRate > 5
+                ? 'warning'
+                : 'healthy',
+        // No client-side Stripe health check exists. Do not fake one.
+        stripe: 'not_monitored',
+        // Zero telemetry rows means NOT MONITORED, not healthy: until a
+        // server-side writer records real rows, absence proves nothing.
         edgeFunctions:
-          functionErrorCount > 10
-            ? 'critical'
-            : functionErrorCount > 5
-              ? 'warning'
-              : 'healthy',
-        uptime: 99.9 - functionErrorCount * 0.1,
+          functionErrorCount === 0
+            ? 'not_monitored'
+            : functionErrorCount > 10
+              ? 'critical'
+              : functionErrorCount > 5
+                ? 'warning'
+                : 'healthy',
+        // No uptime monitoring source exists. Report it as not monitored.
+        uptime: null,
         responseTime: dbResponseTime,
         errorRate: webhookErrorRate,
       });
 
-      const webhookEndpoints = [
-        'stripe-webhook',
-        'payment-notifications',
-        'subscription-updates',
-      ];
-
-      const statuses = webhookEndpoints.map((endpoint) => ({
-        endpoint,
-        status: (Math.random() > 0.1 ? 'active' : 'error') as
-          | 'active'
-          | 'error',
-        lastSuccess: new Date(
-          Date.now() - Math.random() * 3600000
-        ).toISOString(),
-        errorCount: Math.floor(Math.random() * 5),
-      }));
+      // Webhook statuses are derived from the real webhook_logs rows above
+      // (grouped by event_type) — never generated. webhook_logs columns:
+      // event_type, status, error_message, created_at.
+      const byEvent = new Map<string, { lastSuccess: string | null; errorCount: number }>();
+      for (const log of webhookLogs || []) {
+        const key = (log as { event_type?: string }).event_type || 'unknown';
+        const entry = byEvent.get(key) || { lastSuccess: null, errorCount: 0 };
+        if ((log as { status?: string }).status === 'error') {
+          entry.errorCount += 1;
+        } else {
+          const ts = (log as { created_at?: string }).created_at;
+          if (ts && (!entry.lastSuccess || ts > entry.lastSuccess)) entry.lastSuccess = ts;
+        }
+        byEvent.set(key, entry);
+      }
+      const statuses: WebhookStatus[] = Array.from(byEvent.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([endpoint, v]) => ({
+          endpoint,
+          status: (v.lastSuccess ? 'active' : v.errorCount > 0 ? 'error' : 'inactive') as WebhookStatus['status'],
+          lastSuccess: v.lastSuccess,
+          errorCount: v.errorCount,
+        }));
 
       setWebhookStatuses(statuses);
+
+      // Scheduled jobs: real pg_cron history via the admin-only RPC.
+      const { data: cronRows, error: cronError } = await supabase.rpc('gsl_cron_health');
+      setCronHealth(cronError ? null : ((cronRows || []) as CronHealth[]));
+
+      // Open monitoring alerts (admin-read RLS). Acknowledge is the only
+      // action offered; alerts never trigger remediation from this panel.
+      const { data: alertRows } = await supabase
+        .from('monitoring_alerts')
+        .select('id, fingerprint, severity, service, title, evidence, status, occurrence_count, first_seen_at, last_seen_at')
+        .in('status', ['open', 'acknowledged'])
+        .order('first_seen_at', { ascending: false })
+        .limit(20);
+      setMonitoringAlerts((alertRows || []) as MonitoringAlert[]);
+
       setLastCheck(new Date());
     } catch (error) {
       console.error('Error checking system health:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const acknowledgeAlert = async (alertId: string) => {
+    try {
+      setAckingId(alertId);
+      const { error } = await supabase.rpc('gsl_ack_monitoring_alert', { p_alert_id: alertId });
+      if (error) {
+        console.error('Acknowledge failed:', error.message);
+        return;
+      }
+      await checkSystemHealth();
+    } finally {
+      setAckingId(null);
     }
   };
 
@@ -179,7 +259,7 @@ export const SystemHealthMonitor: React.FC = () => {
       title: 'Database',
       icon: Database,
       status: systemHealth.database,
-      detail: `Response: ${systemHealth.responseTime}ms`,
+      detail: `API round trip: ${systemHealth.responseTime}ms`,
     },
     {
       title: 'Webhooks',
@@ -191,13 +271,31 @@ export const SystemHealthMonitor: React.FC = () => {
       title: 'Stripe API',
       icon: Server,
       status: systemHealth.stripe,
-      detail: 'All systems operational',
+      detail: 'Not monitored — no live Stripe check in this panel',
     },
     {
       title: 'Edge Functions',
       icon: Activity,
       status: systemHealth.edgeFunctions,
-      detail: `Uptime: ${systemHealth.uptime.toFixed(1)}%`,
+      detail:
+        systemHealth.edgeFunctions === 'not_monitored'
+          ? 'No edge error telemetry recorded — not proof of health'
+          : 'Errors counted from edge_function_errors (24h)',
+    },
+    {
+      title: 'Scheduled Jobs',
+      icon: RefreshCw,
+      status: (cronHealth === null
+        ? 'unknown'
+        : cronHealth.some((j) => j.last_status === 'failed' && Number(j.failures_24h) >= 3)
+          ? 'critical'
+          : cronHealth.some((j) => Number(j.failures_24h) > 0)
+            ? 'warning'
+            : 'healthy') as HealthStatus,
+      detail:
+        cronHealth === null
+          ? 'Cron health unavailable'
+          : `${cronHealth.length} jobs · ${cronHealth.reduce((n, j) => n + Number(j.failures_24h), 0)} failures in 24h`,
     },
   ];
 
@@ -220,7 +318,7 @@ export const SystemHealthMonitor: React.FC = () => {
                 <div className="flex items-center gap-2">
                   {getHealthIcon(card.status)}
                   <Badge className={getHealthColor(card.status)}>
-                    {card.status}
+                    {card.status.replace('_', ' ')}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 truncate">
@@ -245,9 +343,11 @@ export const SystemHealthMonitor: React.FC = () => {
             <div>
               <div className="flex justify-between text-sm mb-2">
                 <span>Uptime</span>
-                <span>{systemHealth.uptime.toFixed(1)}%</span>
+                <span>{systemHealth.uptime === null ? 'Not monitored' : `${systemHealth.uptime.toFixed(1)}%`}</span>
               </div>
-              <Progress value={systemHealth.uptime} className="h-2" />
+              {systemHealth.uptime !== null && (
+                <Progress value={systemHealth.uptime} className="h-2" />
+              )}
             </div>
 
             <div>
@@ -294,6 +394,11 @@ export const SystemHealthMonitor: React.FC = () => {
           </CardHeader>
           <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
             <div className="space-y-3">
+              {webhookStatuses.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  No webhook events recorded in the last 24 hours — status unknown, not assumed healthy.
+                </p>
+              )}
               {webhookStatuses.map((webhook) => (
                 <div
                   key={webhook.endpoint}
@@ -305,7 +410,9 @@ export const SystemHealthMonitor: React.FC = () => {
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
                       Last success:{' '}
-                      {new Date(webhook.lastSuccess).toLocaleTimeString()}
+                      {webhook.lastSuccess
+                        ? new Date(webhook.lastSuccess).toLocaleTimeString()
+                        : 'none in last 24h'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -313,7 +420,9 @@ export const SystemHealthMonitor: React.FC = () => {
                       className={
                         webhook.status === 'active'
                           ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
+                          : webhook.status === 'error'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-gray-100 text-gray-800'
                       }
                     >
                       {webhook.status}
@@ -333,6 +442,73 @@ export const SystemHealthMonitor: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Open Monitoring Alerts — acknowledge only, never auto-remediation */}
+      <Card>
+        <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+          <CardTitle className="text-base sm:text-lg">Open Monitoring Alerts</CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+          <div className="space-y-3">
+            {monitoringAlerts.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No open alerts. The hourly scan opens an alert only when a real check finds a real failure.
+              </p>
+            )}
+            {monitoringAlerts.map((alert) => (
+              <div key={alert.id} className="flex flex-col gap-2 p-3 border rounded-lg sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="font-medium text-sm truncate">{alert.title}</div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {alert.service} · seen {alert.occurrence_count}x · first {new Date(alert.first_seen_at).toLocaleString()}
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    Evidence: {Object.entries(alert.evidence || {}).map(([k, v]) => `${k}: ${String(v)}`).join(' · ') || 'none'}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge className={alert.severity === 'critical' || alert.severity === 'high' ? 'bg-red-100 text-red-800' : alert.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'}>
+                    {alert.severity}
+                  </Badge>
+                  <Badge className="bg-gray-100 text-gray-800">{alert.status}</Badge>
+                  {alert.status === 'open' && (
+                    <Button size="sm" onClick={() => acknowledgeAlert(alert.id)} disabled={ackingId === alert.id} className="h-9">
+                      {ackingId === alert.id ? 'Saving...' : 'Acknowledge'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Scheduled Jobs detail */}
+      <Card>
+        <CardHeader className="px-3 sm:px-6 pt-3 sm:pt-6">
+          <CardTitle className="text-base sm:text-lg">Scheduled Jobs (pg_cron)</CardTitle>
+        </CardHeader>
+        <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
+          <div className="space-y-3">
+            {cronHealth === null && (
+              <p className="text-sm text-muted-foreground">Cron health unavailable — the admin RPC did not return data.</p>
+            )}
+            {(cronHealth || []).map((job) => (
+              <div key={job.jobname} className="flex flex-col gap-2 p-3 border rounded-lg sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="font-medium text-sm truncate">{job.jobname}</div>
+                  <div className="text-xs text-muted-foreground truncate">
+                    {job.schedule} · last run {job.last_run ? new Date(job.last_run).toLocaleString() : 'never'} · {job.successes_24h} ok / {job.failures_24h} failed in 24h
+                  </div>
+                </div>
+                <Badge className={job.last_status === 'failed' ? 'bg-red-100 text-red-800' : job.last_status === 'succeeded' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
+                  {job.last_status || 'unknown'}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

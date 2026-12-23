@@ -163,7 +163,7 @@ const App: React.FC = () => {
             <Route path="/landscaper-weekly" element={<Navigate to="/greenscape-weekly" replace />} />
             <Route path="/partners" element={<Partners />} />
             <Route path="/realtors-property-managers" element={<Navigate to="/partners" replace />} />
-            <Route path="/partner-dashboard" element={<PartnerDashboard />} />
+            <Route path="/partner-dashboard" element={<SimpleProtectedRoute requiredRole="partner"><PartnerDashboard /></SimpleProtectedRoute>} />
 
             {/* ROLE REDIRECT */}
             <Route path="/get-started" element={<RoleRouter />} />
@@ -357,9 +357,12 @@ const App: React.FC = () => {
               }
             />
 
-            {/* SETUP / DEBUG */}
-            <Route path="/setup" element={<SetupWizard onComplete={() => (window.location.href = '/')} />} />
-            <Route path="/status" element={<ProductionStatus />} />
+            {/* SETUP / DEBUG — admin-only (Fix-all C, Dec 22, 2026): these pages
+                expose environment/config diagnostics, so they sit behind the
+                same admin role gate as /admin-dashboard. Unauthenticated and
+                non-admin users are redirected by SimpleProtectedRoute. */}
+            <Route path="/setup" element={<SimpleProtectedRoute requiredRole="admin"><SetupWizard onComplete={() => (window.location.href = '/')} /></SimpleProtectedRoute>} />
+            <Route path="/status" element={<SimpleProtectedRoute requiredRole="admin"><ProductionStatus /></SimpleProtectedRoute>} />
 
 
             {/* SEARCH */}

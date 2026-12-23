@@ -82,6 +82,15 @@ export class IntelligentDashboardRouter {
         this.cacheRole(user.id, 'landscaper');
         return { role: 'landscaper', isAuthenticated: true, loading: false };
       }
+      const { data: partnerRecord } = await supabase.from('partner_profiles').select('id,status').eq('id', user.id).maybeSingle();
+      if (partnerRecord && partnerRecord.status !== 'suspended') {
+        this.cacheRole(user.id, 'partner');
+        return { role: 'partner', isAuthenticated: true, loading: false };
+      }
+      if (user.user_metadata?.role === 'partner') {
+        this.cacheRole(user.id, 'partner');
+        return { role: 'partner', isAuthenticated: true, loading: false };
+      }
 
       if (profileError) {
         console.error('Profile query error:', profileError.message);
@@ -127,6 +136,7 @@ export class IntelligentDashboardRouter {
     const routeMap: Record<string, string> = {
       'admin': '/admin-dashboard',
       'landscaper': '/landscaper-dashboard',
+      'partner': '/partner-dashboard',
       'client': '/client-dashboard'
     };
 
@@ -207,6 +217,7 @@ export class IntelligentDashboardRouter {
       '/landscaper-jobs': ['landscaper'],
       '/landscaper-earnings': ['landscaper'],
       '/landscaper-payouts': ['landscaper'],
+      '/partner-dashboard': ['partner'],
       '/client-dashboard': ['client'],
       '/client-profile': ['client'],
       '/dashboard': ['client']

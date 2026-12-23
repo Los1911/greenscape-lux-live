@@ -1,125 +1,56 @@
-import React from 'react';
-import AppLayout from '../components/AppLayout';
-import { Card } from '../components/ui/card';
+import React, { useEffect } from 'react';
+import SiteChrome from '@/components/SiteChrome';
+import { trackAnalyticsEvent } from '@/lib/analytics';
 
-const Professionals: React.FC = () => {
+const surface = 'bg-gradient-to-br from-teal-950/60 via-emerald-950/40 to-slate-950/60 border border-teal-400/25 rounded-2xl backdrop-blur shadow-[0_0_40px_rgba(20,184,166,0.08)]';
+const primary = 'inline-flex min-h-[52px] flex-1 items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+const outline = 'inline-flex min-h-[52px] flex-1 items-center justify-center border-2 border-emerald-400 text-emerald-300 hover:bg-emerald-500/10 font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+
+const steps = [
+  ['Create your landscaper account', 'Tell us your trade, service ZIPs, and weekly capacity. No volume is promised.'],
+  ['Paperwork checked before dispatch', 'Vendor agreement, insurance certificate where your trade requires it, license where required, and Stripe payouts must be verified first.'],
+  ['Accept prepaid, scoped jobs', 'Clients prepay before scheduling. You see clear scope and price before you accept, then send before and after proof photos.'],
+] as const;
+
+const trades = ['Lawn care', 'Mulch and pine straw', 'Hedges', 'Leaf cleanup', 'Sod', 'Pressure washing', 'Trash-out and cleanout', 'Recurring property care'];
+
+export default function Professionals() {
+  useEffect(() => { trackAnalyticsEvent('lane_click', { lane: 'landscaper', source: 'join_page' }); }, []);
   return (
-    <AppLayout>
-      <div className="min-h-screen bg-black text-white py-12 pb-6">
-        <div className="max-w-6xl mx-auto px-4">
-          {/* Header Section */}
-          <div className="text-center mb-16">
-            <h1 className="text-3xl md:text-5xl font-bold mb-6">
-              🔍 <span className="text-white">Find a</span>{' '}
-              <span className="text-green-400 glow-text">Landscaping Professional</span>{' '}
-              <br />
-              <span className="text-white">You Can Trust</span>
-            </h1>
-            <h2 className="text-lg md:text-xl text-white mb-6">
-              Connecting You With Charlotte's Most Trusted Landscape Experts
-            </h2>
-            <p className="text-gray-300 text-base max-w-3xl mx-auto leading-relaxed">
-              GreenScape Lux partners with certified, vetted landscapers who take pride in delivering premium outdoor results. Whether you need a one time service or a full landscape renovation, our platform connects you with professionals ready to exceed your expectations.
-            </p>
+    <SiteChrome>
+      <div className="py-5 px-4 sm:py-10 sm:px-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-8">
+                  <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux for Landscapers</p>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">Charlotte landscaper looking for prepaid jobs?</h1>
+            <p className="text-slate-300 text-base sm:text-lg">Join the GreenScape Lux bench. Prepaid jobs, clear scope, payout after proof. Coverage and capacity are confirmed by ZIP before any job is offered.</p>
+            <section aria-label="Landscaper account" className={`mt-5 ${surface} p-5 sm:p-6 text-center`}>
+              <h2 className="text-2xl font-bold text-white mb-2">Ready to join the bench?</h2>
+              <p className="text-slate-300 mb-5">Create your landscaper account, or sign in if you already have one. Paperwork is checked before dispatch, and no job volume is promised.</p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <a className={primary} href="/portal-login?mode=signup&role=landscaper">Create landscaper account</a>
+                <a className={outline} href="/portal-login?role=landscaper">Sign in</a>
+              </div>
+              <p className="text-slate-400 text-sm mt-3">Prefer to talk first? Call or text 980-746-3836.</p>
+            </section>
           </div>
-
-          {/* How It Works Section */}
-          <div className="mb-16">
-            <h2 className="text-2xl md:text-3xl font-bold text-center mb-12">
-              💼 <span className="text-green-400 glow-text">How It Works</span>
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <Card className="bg-gray-900/50 border-green-500/30 p-8 text-center hover:border-green-400/50 transition-all duration-300 hover:shadow-[0_0_15px_rgba(74,222,128,0.2)] h-full flex flex-col">
-                <div className="text-green-400 text-4xl mb-4">1️⃣</div>
-                <h3 className="text-white font-bold text-xl mb-4">Request an Estimate</h3>
-                <p className="text-gray-300 text-sm flex-1">Fill out our estimate request form with details about your property, needs, and timeline.</p>
-              </Card>
-
-
-              <Card className="bg-gray-900/50 border-green-500/30 p-8 text-center hover:border-green-400/50 transition-all duration-300 hover:shadow-[0_0_15px_rgba(74,222,128,0.2)] h-full flex flex-col">
-                <div className="text-green-400 text-4xl mb-4">2️⃣</div>
-                <h3 className="text-white font-bold text-xl mb-4">Get Matched</h3>
-                <p className="text-gray-300 text-sm flex-1">We assign your request to a top-rated landscaper in our network based on location, availability, and service type.</p>
-              </Card>
-
-              <Card className="bg-gray-900/50 border-green-500/30 p-8 text-center hover:border-green-400/50 transition-all duration-300 hover:shadow-[0_0_15px_rgba(74,222,128,0.2)] h-full flex flex-col">
-                <div className="text-green-400 text-4xl mb-4">3️⃣</div>
-                <h3 className="text-white font-bold text-xl mb-4">Review and Approve</h3>
-                <p className="text-gray-300 text-sm flex-1">You receive a detailed quote, schedule a consultation, and approve the job when ready.</p>
-              </Card>
-            </div>
+          <div className="grid md:grid-cols-3 gap-4 mb-8">
+            {steps.map(([title, body], i) => (
+              <div key={title} className={`${surface} p-5`}>
+              <p className="text-emerald-400 font-bold mb-2">{i + 1}. {title}</p>
+                <p className="text-slate-300 text-sm">{body}</p>
+              </div>
+            ))}
           </div>
-
-          {/* Services & Benefits Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
-            {/* Left Column - Services Offered */}
-            <Card className="bg-gray-900/50 border-green-500/30 p-8 hover:border-green-400/50 transition-all duration-300 h-full">
-              <h3 className="text-xl font-bold mb-6">
-                🛠️ <span className="text-green-400 glow-text">Services Offered</span>
-              </h3>
-              <ul className="space-y-3 text-gray-300">
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Lawn Maintenance</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Mulch and Rock Installation</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Seasonal Cleanups</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Hardscaping and Custom Features</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Tree and Shrub Care</span>
-                </li>
-              </ul>
-            </Card>
-
-
-            {/* Right Column - Why Choose */}
-            <Card className="bg-gray-900/50 border-green-500/30 p-8 hover:border-green-400/50 transition-all duration-300 h-full">
-              <h3 className="text-xl font-bold mb-6">
-                🌟 <span className="text-green-400 glow-text">Why Choose Our Professionals?</span>
-              </h3>
-              <ul className="space-y-3 text-gray-300">
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Verified skills and local reputation</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Licensed and insured</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Fast response times</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>High-end results with no stress</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Competitive pricing</span>
-                </li>
-                <li className="flex items-center">
-                  <span className="text-green-400 mr-3 text-lg">•</span>
-                  <span>Quality guarantee on all work</span>
-                </li>
-              </ul>
-            </Card>
+          <div className={`${surface} p-6 mb-8`}>
+            <h2 className="text-2xl font-bold text-white mb-3">Which trades fit your crew?</h2>
+            <ul className="grid sm:grid-cols-2 gap-2 text-slate-300">
+              {trades.map((t) => <li key={t}><span className="text-emerald-400 mr-2" aria-hidden="true">•</span>{t}</li>)}
+            </ul>
           </div>
+          <p className="text-center text-slate-300">What ZIPs does your crew already cover?</p>
         </div>
       </div>
-    </AppLayout>
+    </SiteChrome>
   );
-};
-
-export default Professionals;
+}

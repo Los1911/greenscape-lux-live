@@ -130,6 +130,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return 'landscaper';
       }
 
+      const { data: partnerRecord, error: partnerError } = await supabase
+        .from('partner_profiles')
+        .select('id,status')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (partnerRecord && !partnerError && partnerRecord.status !== 'suspended') {
+        log('ROLE', 'Partner profile found - returning partner role');
+        return 'partner';
+      }
+      // Suspension wins over metadata: a suspended partner never resolves as partner.
+      if (partnerRecord?.status === 'suspended') return 'client';
+      if (user.user_metadata?.role === 'partner') return 'partner';
+
       if (profileError) {
         log('ROLE', `Profile query error, no landscaper record: ${profileError.message}`);
       }
@@ -263,8 +276,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           try {
             const ensureResult = await ensureUserRecords({ 
-              role: (userMetaRole === 'landscaper' || userMetaRole === 'admin')
-                ? userMetaRole as 'landscaper' | 'admin'
+              role: (userMetaRole === 'landscaper' || userMetaRole === 'admin' || userMetaRole === 'partner')
+                ? userMetaRole as 'landscaper' | 'admin' | 'partner'
                 : 'client',
               firstName: sess.user.user_metadata?.first_name,
               lastName: sess.user.user_metadata?.last_name,

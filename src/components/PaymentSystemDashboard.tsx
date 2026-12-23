@@ -77,7 +77,7 @@ export default function PaymentSystemDashboard() {
       <header className="bg-black/60 backdrop-blur border-b border-emerald-500/30">
         <div className="container mx-auto padding-responsive">
           <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold text-emerald-400 glow-text">
+            <h1 className="text-3xl font-bold text-emerald-400">
               GreenScape Lux Payment System
             </h1>
             <Badge variant="outline" className="pill-button bg-emerald-500/20 text-emerald-300 border-emerald-500/50">

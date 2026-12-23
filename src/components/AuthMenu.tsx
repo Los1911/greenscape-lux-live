@@ -7,6 +7,7 @@ export default function AuthMenu() {
   const [open, setOpen] = useState(false);
   const [hasClient, setHasClient] = useState(false);
   const [hasPro, setHasPro] = useState(false);
+  const [hasPartner, setHasPartner] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -56,9 +57,11 @@ export default function AuthMenu() {
     if (user && role) {
       setHasClient(role === 'client' || role === 'admin');
       setHasPro(role === 'landscaper' || role === 'admin');
+      setHasPartner(role === 'partner' || role === 'admin');
     } else {
       setHasClient(false);
       setHasPro(false);
+      setHasPartner(false);
     }
   }, [user, role]);
 
@@ -138,7 +141,17 @@ export default function AuthMenu() {
             </button>
           )}
           
-          {(hasClient || hasPro) && (
+          {hasPartner && (
+            <button
+              className="w-full text-left px-4 py-3 rounded-xl text-emerald-300 hover:bg-emerald-500/10 hover:shadow-[0_0_15px_rgba(52,211,153,0.1)] transition-all duration-200"
+              onClick={() => { setOpen(false); navigate('/partner-dashboard'); }}
+              role="menuitem"
+            >
+              Your Properties
+            </button>
+          )}
+
+          {(hasClient || hasPro || hasPartner) && (
             <div className="my-2 h-px bg-emerald-500/20" />
           )}
           

@@ -26,7 +26,9 @@ const ADMIN_EMAILS = [
 ];
 
 export interface EnsureUserRecordsInput {
-  role?: 'client' | 'landscaper' | 'admin';
+  role?: 'client' | 'landscaper' | 'admin' | 'partner';
+  company?: string;
+  partnerType?: string;
   firstName?: string;
   lastName?: string;
   phone?: string;
@@ -92,6 +94,20 @@ export async function ensureUserRecords(
       firstName: input.firstName,
       lastName: input.lastName
     });
+
+    if (role === 'partner') {
+      const { data, error } = await supabase.rpc('gsl_ensure_partner_profile', {
+        p_full_name: [input.firstName || user.user_metadata?.first_name, input.lastName || user.user_metadata?.last_name].filter(Boolean).join(' ') || null,
+        p_company: input.company || user.user_metadata?.company || null,
+        p_partner_type: input.partnerType || user.user_metadata?.partner_type || 'Other partner',
+        p_phone: input.phone || user.user_metadata?.phone || null,
+      });
+      return {
+        success: !error, userId: user.id, role: 'partner',
+        usersCreated: false, clientsCreated: false, landscapersCreated: false,
+        error: error?.message,
+      };
+    }
 
     // Call the server-side RPC function
     const { data, error: rpcError } = await supabase.rpc('ensure_user_records', {

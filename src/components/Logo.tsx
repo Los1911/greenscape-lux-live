@@ -16,7 +16,8 @@ const Logo: React.FC<LogoProps> = ({ size = 'medium', className = '' }) => {
     <img
       src="https://d64gsuwffb70l.cloudfront.net/68366206d4e44998c9b3046b_1753842719826_a8c02e0b.png"
       alt="GreenScape Lux Logo"
-      className={`${sizeClasses[size]} drop-shadow-[0_0_20px_rgba(34,197,94,0.5)] hover:drop-shadow-[0_0_30px_rgba(34,197,94,0.7)] transition-all duration-300 ${className}`}
+      className={`${sizeClasses[size]} aspect-square shrink-0 object-contain drop-shadow-[0_0_20px_rgba(34,197,94,0.5)] hover:drop-shadow-[0_0_30px_rgba(34,197,94,0.7)] transition-all duration-300 ${className}`}
+      draggable={false}
     />
   );
 };

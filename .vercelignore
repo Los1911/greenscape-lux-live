@@ -16,7 +16,8 @@ playwright.staging.config.ts
 docs/
 
 # Scripts
-scripts/
+scripts/*
+!scripts/prerender-public.mjs
 
 # Git
 .git

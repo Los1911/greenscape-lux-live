@@ -9,8 +9,8 @@ import {
 
 interface SimpleProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'client' | 'landscaper' | 'admin' | 'conference_room';
-  allowedRoles?: Array<'client' | 'landscaper' | 'admin' | 'conference_room'>;
+  requiredRole?: 'client' | 'landscaper' | 'admin' | 'partner' | 'conference_room';
+  allowedRoles?: Array<'client' | 'landscaper' | 'admin' | 'partner' | 'conference_room'>;
 }
 
 /**
@@ -69,6 +69,12 @@ export default function SimpleProtectedRoute({
     }
   }, [loading, user, roleResolved, roleTimeout]);
 
+  // Owner preview: an admin may view the Realtors & PM dashboard
+  // (Your Properties) with their existing admin login. This is the only
+  // cross-role allowance; every other mismatch still redirects, and RLS
+  // plus the dashboard's own-id request filter keep partner data scoped.
+  const isOwnerPartnerPreview = requiredRole === 'partner' && role === 'admin';
+
   // Handle role mismatch redirect — only after role is authoritatively resolved
   useEffect(() => {
     if (
@@ -78,6 +84,7 @@ export default function SimpleProtectedRoute({
       role &&
       requiredRole &&
       roles && !roles.includes(role as never) &&
+      !isOwnerPartnerPreview &&
       !hasRedirected.current &&
       !passwordResetRequired
     ) {
@@ -86,7 +93,7 @@ export default function SimpleProtectedRoute({
       if (role === 'conference_room') navigate('/conference-room', { replace: true });
       else dashboardRouter.navigateToRoleDashboard(navigate, { replace: true });
     }
-  }, [loading, roleResolved, user, role, requiredRole, navigate, passwordResetRequired]);
+  }, [loading, roleResolved, user, role, requiredRole, navigate, passwordResetRequired, isOwnerPartnerPreview]);
 
   // Loading state - show spinner with consistent styling
   if (loading) {
@@ -138,6 +145,11 @@ export default function SimpleProtectedRoute({
       // sessionStorage unavailable
     }
 
+    // Owner preview timeout fallback: cached admin may view Your Properties
+    if (cachedRole === 'admin' && requiredRole === 'partner') {
+      return <>{children}</>;
+    }
+
     // If cached role matches required role, allow through
     if (cachedRole && roles && roles.includes(cachedRole as never)) {
       console.log(`[SimpleProtectedRoute] Timeout fallback — cached role "${cachedRole}" matches required "${requiredRole}", allowing`);
@@ -151,18 +163,19 @@ export default function SimpleProtectedRoute({
         admin: '/admin-dashboard',
         conference_room: '/conference-room',
         landscaper: '/landscaper-dashboard',
+        partner: '/partner-dashboard',
         client: '/client-dashboard',
       };
       return <Navigate to={routeMap[cachedRole] || '/client-dashboard'} replace />;
     }
 
-    // No cached role at all — render children and hope for the best
-    console.warn('[SimpleProtectedRoute] Timeout with no cached role — rendering children');
-    return <>{children}</>;
+    // No cached role: fail closed for partner/admin, never render protected children unverified.
+    console.warn('[SimpleProtectedRoute] Timeout with no cached role — failing closed');
+    return <Navigate to="/portal-login" replace />;
   }
 
   // Role mismatch - show redirect message (the useEffect above will navigate)
-  if (roles && role && !roles.includes(role as never)) {
+  if (roles && role && !roles.includes(role as never) && !isOwnerPartnerPreview) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-[#020b06] to-black">
         <div className="text-center">

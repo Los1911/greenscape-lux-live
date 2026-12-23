@@ -1,0 +1,11 @@
+import assert from 'node:assert'; import { readFileSync } from 'node:fs';
+const r=(p)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const idx=r('index.html'), robots=r('public/robots.txt'), sm=r('public/sitemap.xml'), llms=r('public/llms.txt');
+for (const bad of ['NC & FL','free quote','Florida landscaping','aggregateRating']) assert(!idx.includes(bad), 'stale/unsafe: '+bad);
+for (const good of ['LocalBusiness','980-746-3836','twitter:card','Charlotte']) assert(idx.includes(good), 'missing '+good);
+for (const bot of ['GPTBot','ClaudeBot','PerplexityBot','Google-Extended']) assert(robots.includes(bot), bot);
+assert(robots.includes('Disallow: /partner-dashboard'));
+for (const route of ['/get-quote','/partners','/professionals','/greenscape-weekly']) assert(sm.includes(route), route);
+assert(!sm.includes('/partner-dashboard') && !sm.includes('2025-01-23'));
+assert(llms.includes('Do not claim') && llms.includes('trash-out'));
+console.log('seo-preview tests passed');

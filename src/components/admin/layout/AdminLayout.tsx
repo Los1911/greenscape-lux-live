@@ -42,6 +42,7 @@ import { RecurringJobsPanel } from '@/components/admin/RecurringJobsPanel';
 import { WorkflowExceptionsPanel } from '@/components/admin/WorkflowExceptionsPanel';
 import { JobExceptionsPanel } from '@/components/admin/JobExceptionsPanel';
 import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
+import { AdminPartnerRequestsPanel } from '@/components/admin/AdminPartnerRequestsPanel';
 import { AdminReferralOverviewPanel } from '@/components/admin/AdminReferralOverviewPanel';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
@@ -99,6 +100,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'lifecycle-ops', label: 'Operations', icon: Activity },
       { id: 'client-growth', label: 'Client Growth', icon: Target },
+      { id: 'partner-requests', label: 'Partner Requests', icon: Briefcase },
       { id: 'referrals', label: 'Referral Overview', icon: Gift },
       { id: 'performance', label: 'Analytics', icon: BarChart3 },
     ],
@@ -390,6 +392,7 @@ export function AdminLayout() {
 
 
             {activeSection === 'client-growth' && <AdminClientGrowthPanel />}
+            {activeSection === 'partner-requests' && <AdminPartnerRequestsPanel />}
             {activeSection === 'referrals' && <AdminReferralOverviewPanel />}
             {activeSection === 'lifecycle-ops' && <><JobExceptionsPanel /><WorkflowExceptionsPanel /></>}
             {activeSection === 'lifecycle-ops' && (
