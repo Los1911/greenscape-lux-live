@@ -110,6 +110,7 @@ import EnvironmentStatus from './pages/EnvironmentStatus';
 // ROUTING HELPERS
 // =============================================================================
 import SimpleProtectedRoute from './components/auth/SimpleProtectedRoute';
+import { ConferenceRoomLogin, ConferenceRoomPage } from './pages/ConferenceRoom';
 import { FeatureGatedRoute } from './components/routing/FeatureGatedRoute';
 import RoleRouter from './router/RoleRouter';
 
@@ -172,6 +173,8 @@ const App: React.FC = () => {
             <Route path="/login" element={<Navigate to="/portal-login" replace />} />
             <Route path="/signup" element={<SignupRedirect />} />
             <Route path="/admin-login" element={<AdminLogin />} />
+            <Route path="/conference-room-login" element={<ConferenceRoomLogin />} />
+            <Route path="/conference-room" element={<SimpleProtectedRoute allowedRoles={['conference_room','admin']}><ConferenceRoomPage /></SimpleProtectedRoute>} />
 
             {/* QUOTES */}
             <Route path="/get-quote" element={<GetQuoteEnhanced />} />
