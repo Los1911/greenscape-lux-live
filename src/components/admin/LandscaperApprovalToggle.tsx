@@ -66,7 +66,7 @@ export function LandscaperApprovalToggle({
   };
 
   return (
-    <div className="border rounded-lg p-4 overflow-hidden">
+    <div className="border rounded-lg p-4 overflow-hidden w-full min-w-0 max-w-full">
       {/* ── Card body ──────────────────────────────────────
            Mobile (<lg): flex-col stacked
            Desktop (lg+): flex-row, items-center, justify-between */}
@@ -78,7 +78,7 @@ export function LandscaperApprovalToggle({
             {landscaper.first_name} {landscaper.last_name}
           </h3>
           <p className="text-sm text-gray-600 truncate">{landscaper.email}</p>
-        {!!landscaper.specialties?.length && <p className="text-xs text-gray-500 truncate">{landscaper.specialties.join(', ')}</p>}<p className={landscaper.vendor_terms_accepted?'text-xs text-green-600':'text-xs text-red-600'}>Vendor agreement: {landscaper.vendor_terms_accepted ? `Accepted ${landscaper.vendor_terms_accepted_at ? new Date(landscaper.vendor_terms_accepted_at).toLocaleDateString() : ''}` : 'Not accepted'}</p>
+        {!!landscaper.specialties?.length && <p className="text-xs text-gray-500 truncate">{landscaper.specialties.join(', ')}</p>}<p className={(landscaper.vendor_terms_accepted?'text-xs text-green-600':'text-xs text-red-600') + ' break-words whitespace-normal'}>Vendor agreement: {landscaper.vendor_terms_accepted ? `Accepted ${landscaper.vendor_terms_accepted_at ? new Date(landscaper.vendor_terms_accepted_at).toLocaleDateString() : ''}` : 'Not accepted'}</p>
         </div>
 
         {/* ── Right: Status badge ────────────────────────── */}
@@ -121,9 +121,9 @@ export function LandscaperApprovalToggle({
         {/* ── Toggle + warning ───────────────────────────── */}
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2 lg:shrink-0">
           {!hasRequiredDocuments && (
-            <div className="flex items-center text-amber-600 text-sm h-10">
-              <AlertCircle className="h-4 w-4 mr-1 shrink-0" />
-              {blockers.join('; ')}
+            <div className="flex items-start min-w-0 max-w-full text-amber-600 text-sm py-2">
+              <AlertCircle className="h-4 w-4 mr-1 mt-0.5 shrink-0" />
+              <span className="min-w-0 break-words whitespace-normal">{blockers.join('; ')}</span>
             </div>
           )}
           

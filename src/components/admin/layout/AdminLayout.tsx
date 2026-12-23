@@ -379,9 +379,9 @@ export function AdminLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 w-full overflow-x-hidden">
+        <main className="flex-1 w-full min-w-0 max-w-full overflow-x-hidden">
           {/* Responsive content wrapper: full-width on mobile, capped on ultrawide */}
-          <div className="w-full max-w-screen-xl mx-auto">
+          <div className="w-full min-w-0 max-w-screen-xl mx-auto">
             {/* Real-time payment notifications — visible across all sections */}
             <PaymentNotificationsFeed
               onNotificationClick={() => setActiveSection('payouts')}
