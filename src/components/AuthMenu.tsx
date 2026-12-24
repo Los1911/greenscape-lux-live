@@ -2,6 +2,9 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { globalLogout } from '@/utils/globalLogout';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/contexts/AuthContext';
+import { dashboardRouter } from '@/utils/intelligentDashboardRouter';
+import { dashboardRouteForRole } from '@/components/SignedInLaneCTA';
 
 export default function AuthMenu() {
   const [open, setOpen] = useState(false);
@@ -12,6 +15,18 @@ export default function AuthMenu() {
   const [role, setRole] = useState<string | null>(null);
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
+  // Authoritative role from AuthContext (the app's existing role resolution).
+  // The chip itself routes to that role's dashboard; the chevron next to it
+  // opens the account menu (portal switching / logout).
+  const { role: authRole } = useAuth();
+  const goToMyDashboard = () => {
+    setOpen(false);
+    if (authRole) {
+      navigate(dashboardRouteForRole(authRole));
+    } else {
+      void dashboardRouter.navigateToRoleDashboard(navigate, { replace: false });
+    }
+  };
 
   // Listen to auth state changes globally
   useEffect(() => {
@@ -97,18 +112,28 @@ export default function AuthMenu() {
 
   return (
     <div className="relative" ref={menuRef}>
-      <button
-        className="px-3 py-2 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 shadow-[0_0_20px_rgba(52,211,153,0.15)] ring-1 ring-emerald-500/30 transition-all duration-200 hover:shadow-[0_0_30px_rgba(52,211,153,0.25)] max-w-[200px] sm:max-w-none"
-        onClick={() => setOpen(v => !v)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        {/* Show full email on larger screens, truncated on mobile */}
-        <span className="hidden sm:inline">{user.email}</span>
-        <span className="sm:hidden">
-          {user.email.length > 15 ? `${user.email.substring(0, 12)}...` : user.email}
-        </span>
-      </button>
+      <div className="flex items-stretch overflow-hidden rounded-2xl bg-emerald-500/15 shadow-[0_0_20px_rgba(52,211,153,0.15)] ring-1 ring-emerald-500/30 transition-all duration-200 hover:shadow-[0_0_30px_rgba(52,211,153,0.25)]">
+        <button
+          className="min-h-[44px] px-3 py-2 text-left text-emerald-300 transition-colors hover:bg-emerald-500/25 max-w-[200px] sm:max-w-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          onClick={goToMyDashboard}
+          aria-label={`Go to your dashboard (${user.email})`}
+        >
+          {/* Show full email on larger screens, truncated on mobile */}
+          <span className="hidden sm:inline">{user.email}</span>
+          <span className="sm:hidden">
+            {user.email.length > 15 ? `${user.email.substring(0, 12)}...` : user.email}
+          </span>
+        </button>
+        <button
+          className="min-h-[44px] min-w-[44px] px-2 text-emerald-300 transition-colors hover:bg-emerald-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          onClick={() => setOpen(v => !v)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label="Account menu"
+        >
+          <span aria-hidden="true">▾</span>
+        </button>
+      </div>
       
       {open && (
         <div

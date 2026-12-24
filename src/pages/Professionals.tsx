@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import SiteChrome from '@/components/SiteChrome';
+import SignedInLaneCTA from '@/components/SignedInLaneCTA';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 
 const surface = 'bg-gradient-to-br from-teal-950/60 via-emerald-950/40 to-slate-950/60 border border-teal-400/25 rounded-2xl backdrop-blur shadow-[0_0_40px_rgba(20,184,166,0.08)]';
@@ -24,15 +25,17 @@ export default function Professionals() {
                   <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux for Landscapers</p>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">Charlotte landscaper looking for prepaid jobs?</h1>
             <p className="text-slate-300 text-base sm:text-lg">Join the GreenScape Lux bench. Prepaid jobs, clear scope, payout after proof. Coverage and capacity are confirmed by ZIP before any job is offered.</p>
-            <section aria-label="Landscaper account" className={`mt-5 ${surface} p-5 sm:p-6 text-center`}>
-              <h2 className="text-2xl font-bold text-white mb-2">Ready to join the bench?</h2>
-              <p className="text-slate-300 mb-5">Create your landscaper account, or sign in if you already have one. Paperwork is checked before dispatch, and no job volume is promised.</p>
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <a className={primary} href="/portal-login?mode=signup&role=landscaper">Create landscaper account</a>
-                <a className={outline} href="/portal-login?role=landscaper">Sign in</a>
-              </div>
-              <p className="text-slate-400 text-sm mt-3">Prefer to talk first? Call or text 980-746-3836.</p>
-            </section>
+            <SignedInLaneCTA lane="landscaper">
+              <section aria-label="Landscaper account" className={`mt-5 ${surface} p-5 sm:p-6 text-center`}>
+                <h2 className="text-2xl font-bold text-white mb-2">Ready to join the bench?</h2>
+                <p className="text-slate-300 mb-5">Create your landscaper account, or sign in if you already have one. Paperwork is checked before dispatch, and no job volume is promised.</p>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <a className={primary} href="/portal-login?mode=signup&role=landscaper">Create landscaper account</a>
+                  <a className={outline} href="/portal-login?role=landscaper">Sign in</a>
+                </div>
+                <p className="text-slate-400 text-sm mt-3">Prefer to talk first? Call or text 980-746-3836.</p>
+              </section>
+            </SignedInLaneCTA>
           </div>
           <div className="grid md:grid-cols-3 gap-4 mb-8">
             {steps.map(([title, body], i) => (
