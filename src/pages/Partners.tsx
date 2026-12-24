@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import SiteChrome from '@/components/SiteChrome';
+import SignedInLaneCTA from '@/components/SignedInLaneCTA';
 import { supabase } from '@/lib/supabase';
 import { trackAnalyticsEvent } from '@/lib/analytics';
 import { uploadPartnerPhotos } from '@/lib/partnerPhotoUpload';
@@ -67,16 +68,18 @@ export default function Partners() {
       <p className="text-emerald-400 font-semibold tracking-wide uppercase text-sm mb-3">GreenScape Lux for Realtors &amp; Property Managers</p>
       <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">Need a Charlotte yard ready before photos, tenants, or closing?</h1>
       <p className="text-slate-300 text-base sm:text-lg">Realtors and property managers can request a GreenScape Lux quote for listing prep, turnover cleanup, curb appeal, and recurring property care. Coverage is confirmed by ZIP code before a quote is approved, so include the property ZIP with your request.</p>
-      <section aria-label="Realtor and property manager account" className={`mt-5 ${surface} p-5 sm:p-6 text-center`}>
-        <h2 className="text-2xl font-bold text-white mb-2">Realtor or property manager?</h2>
-        <p className="text-slate-300 mb-5">Create your account now to track properties, quotes, proof, and introductions in one place. Requests sent with this email appear in your dashboard once verified. For realtors, property managers, HOA managers, landlords, and investors.</p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signup'})} href="/portal-login?mode=signup&role=partner">Create free account</a>
-          <a className="inline-flex min-h-[52px] flex-1 items-center justify-center border-2 border-emerald-400 text-emerald-300 hover:bg-emerald-500/10 font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signin'})} href="/portal-login?role=partner">Sign in</a>
-        </div>
-        <a className={`${linkCls} mt-3`} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_dashboard'})} href="/partner-dashboard">Go to your properties</a>
-        <p className="text-slate-400 text-sm mt-2">No account needed to request a quote below.</p>
-      </section>
+      <SignedInLaneCTA lane="partner">
+        <section aria-label="Realtor and property manager account" className={`mt-5 ${surface} p-5 sm:p-6 text-center`}>
+          <h2 className="text-2xl font-bold text-white mb-2">Realtor or property manager?</h2>
+          <p className="text-slate-300 mb-5">Create your account now to track properties, quotes, proof, and introductions in one place. Requests sent with this email appear in your dashboard once verified. For realtors, property managers, HOA managers, landlords, and investors.</p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <a className="inline-flex min-h-[52px] flex-1 items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signup'})} href="/portal-login?mode=signup&role=partner">Create free account</a>
+            <a className="inline-flex min-h-[52px] flex-1 items-center justify-center border-2 border-emerald-400 text-emerald-300 hover:bg-emerald-500/10 font-bold text-lg rounded-full px-6 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black" onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_signin'})} href="/portal-login?role=partner">Sign in</a>
+          </div>
+          <a className={`${linkCls} mt-3`} onClick={()=>trackAnalyticsEvent('partner_account_click',{source:'partners_dashboard'})} href="/partner-dashboard">Go to your properties</a>
+          <p className="text-slate-400 text-sm mt-2">No account needed to request a quote below.</p>
+        </section>
+      </SignedInLaneCTA>
       <div className={`mt-8 text-left ${surface} p-6`}>
         <h2 className="text-2xl font-bold text-white mb-2">Vacant property trash-out, cleanout, and curb appeal reset?</h2>
         <p className="text-slate-300">Send the property and timeline for a scoped quote. Before and after photo proof, clear price first, and prepay before scheduling. Operator capacity and insurance requirements are checked before approval, and scheduling is confirmed only after approval and prepay.</p>
