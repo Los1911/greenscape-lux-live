@@ -8,7 +8,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { ensureClientProfile } from '@/lib/clients';
 import { ensureLandscaperProfile } from '@/lib/landscaperProfile';
-import { EDGE_FN_PARTNER_SIGNUP } from '@/lib/edgeFns';
+import { EDGE_FN_PARTNER_SIGNUP, EDGE_FN_LANDSCAPER_SIGNUP } from '@/lib/edgeFns';
 
 import { useAuth } from '@/contexts/AuthContext';
 import AnimatedBackground from '@/components/AnimatedBackground';
@@ -251,6 +251,26 @@ const UnifiedPortalAuth: React.FC = () => {
           if (welcomeError) log('SIGNUP', 'Partner welcome email failed:', welcomeError.message);
         }).catch((welcomeErr: any) => {
           log('SIGNUP', 'Partner welcome email failed:', welcomeErr?.message);
+        });
+      }
+
+      // Landscaper welcome email (Dec 25, 2026): fire and forget, mirroring
+      // the partner welcome flow above. Sent once at account creation,
+      // whether or not email confirmation is still pending, and never
+      // blocks signup. Trade is not known yet at this point, so this send
+      // uses the generic template; the trade-catered version fires when the
+      // operator first saves trades in the Professional Setup wizard.
+      if (roleIntent === 'landscaper' && data.user) {
+        void supabase.functions.invoke(EDGE_FN_LANDSCAPER_SIGNUP, {
+          body: {
+            email: formData.email,
+            first_name: formData.firstName,
+            last_name: formData.lastName,
+          },
+        }).then(({ error: welcomeError }) => {
+          if (welcomeError) log('SIGNUP', 'Landscaper welcome email failed:', welcomeError.message);
+        }).catch((welcomeErr: any) => {
+          log('SIGNUP', 'Landscaper welcome email failed:', welcomeErr?.message);
         });
       }
 
