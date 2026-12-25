@@ -8,6 +8,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { ensureClientProfile } from '@/lib/clients';
 import { ensureLandscaperProfile } from '@/lib/landscaperProfile';
+import { EDGE_FN_PARTNER_SIGNUP } from '@/lib/edgeFns';
 
 import { useAuth } from '@/contexts/AuthContext';
 import AnimatedBackground from '@/components/AnimatedBackground';
@@ -234,7 +235,25 @@ const UnifiedPortalAuth: React.FC = () => {
         setErrorCode(parsed.code);
         return;
       }
-      
+
+      // Partner welcome email (Dec 25, 2026): fire and forget, mirroring the
+      // landscaper welcome flow. Sent once at account creation, whether or
+      // not email confirmation is still pending, and never blocks signup.
+      if (roleIntent === 'partner' && data.user) {
+        void supabase.functions.invoke(EDGE_FN_PARTNER_SIGNUP, {
+          body: {
+            email: formData.email,
+            first_name: formData.firstName,
+            last_name: formData.lastName,
+            company: formData.company || null,
+          },
+        }).then(({ error: welcomeError }) => {
+          if (welcomeError) log('SIGNUP', 'Partner welcome email failed:', welcomeError.message);
+        }).catch((welcomeErr: any) => {
+          log('SIGNUP', 'Partner welcome email failed:', welcomeErr?.message);
+        });
+      }
+
       // Email-confirmation signups return a user without an active session.
       // Auth triggers create their initial records, so authenticated profile RPCs
       // must wait until the user verifies their email and signs in.
