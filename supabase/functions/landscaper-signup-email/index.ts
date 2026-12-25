@@ -26,17 +26,23 @@ serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: cors(origin) });
 
   try {
-    const { email, first_name, last_name } = await req.json();
+    const { email, first_name, last_name, specialties } = await req.json();
     if (!email || !first_name || !last_name) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400, headers: cors(origin) });
     }
+    // Optional trade ids (landscapers.specialties values). When present, the
+    // welcome copy is catered to the operator's primary trade; when absent,
+    // the generic template is used. Unknown ids are ignored by the template.
+    const tradeIds = Array.isArray(specialties)
+      ? specialties.filter((x: unknown) => typeof x === 'string').slice(0, 20)
+      : undefined;
 
     const confirmationNumber = "GSL-PRO-" + Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
     const emailResult = await resend.emails.send({
       from: "GreenScape Lux <noreply@greenscapelux.com>",
       to: [email],
       subject: "Welcome to GreenScape Lux — You're In!",
-      html: landscaperWelcomeTemplate({ name: `${first_name} ${last_name}`, email, confirmationNumber })
+      html: landscaperWelcomeTemplate({ name: `${first_name} ${last_name}`, email, confirmationNumber, specialties: tradeIds })
     });
 
     if (emailResult.error) {

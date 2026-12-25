@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ProfilePhotoUpload } from './ProfilePhotoUpload';
 import { StripePaymentSetup } from './StripePaymentSetup';
 import { VENDOR_TRADES } from '@/lib/vendorTrades';
+import { EDGE_FN_LANDSCAPER_SIGNUP } from '@/lib/edgeFns';
 import { Checkbox } from '@/components/ui/checkbox';
 import { VendorTermsAcceptance } from './VendorTermsAcceptance';
 
@@ -237,12 +238,39 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
           specialties: formData.specialties,
           updated_at: new Date().toISOString(),
       };
+      // Trade-catered welcome (Dec 25, 2026): check whether trades were
+      // already on file before this save. The signup welcome used the
+      // generic template because no trade is known at account creation, so
+      // the catered version fires when trades are first saved here.
+      let hadSpecialties = false;
+      try {
+        const { data: existing } = await supabase
+          .from('landscapers')
+          .select('specialties')
+          .eq('user_id', userId)
+          .maybeSingle();
+        hadSpecialties = Array.isArray(existing?.specialties) && existing.specialties.length > 0;
+      } catch { /* non-fatal: worst case the catered welcome is skipped */ }
+
+      let specialtiesSaved = true;
       let { error: updateError } = await supabase.from('landscapers').upsert(payload, { onConflict: 'user_id' });
       if (updateError && /specialties/i.test(updateError.message || '')) {
+        specialtiesSaved = false;
         const { specialties, ...rest } = payload;
         ({ error: updateError } = await supabase.from('landscapers').upsert(rest, { onConflict: 'user_id' }));
       }
       if (updateError) throw updateError;
+
+      if (specialtiesSaved && !hadSpecialties && formData.specialties.length > 0 && email) {
+        void supabase.functions.invoke(EDGE_FN_LANDSCAPER_SIGNUP, {
+          body: {
+            email,
+            first_name: firstName,
+            last_name: lastName,
+            specialties: formData.specialties,
+          },
+        }).catch(() => { /* the welcome email never blocks the profile save */ });
+      }
 
       localStorage.removeItem(STORAGE_KEY);
       onComplete();
