@@ -27,6 +27,21 @@ Sends branded welcome email to new landscaper signups.
 }
 ```
 
+### partner-signup-email
+Sends branded welcome email to new partner (realtor and property manager) signups. Invoked by the portal signup flow when a partner account is created.
+
+**Endpoint:** `https://<PROJECT-REF>.functions.supabase.co/partner-signup-email`
+
+**Payload:**
+```json
+{
+  "email": "partner@example.com",
+  "first_name": "Jamie",
+  "last_name": "Realtor",
+  "company": "Example Realty"
+}
+```
+
 ## Deployment
 
 Deploy all functions:

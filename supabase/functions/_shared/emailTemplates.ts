@@ -251,7 +251,61 @@ export function landscaperWelcomeTemplate({ name, email, confirmationNumber }: {
     </html>
   `;
 }
-export function jobCompletionTemplate({ name, landscaperName, jobTitle, completionDate }: { 
+export function partnerWelcomeTemplate({ name, email, confirmationNumber, company }: { name: string; email: string; confirmationNumber: string; company?: string | null }): string {
+  const esc = (s: string) => s
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  const safeName = esc(name);
+  const safeEmail = esc(email);
+  const safeCompany = company ? esc(company) : '';
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Welcome to GreenScape Lux</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Welcome to GreenScape Lux</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${safeName},</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Your partner account is ready. Your dashboard is built for realtors and property managers who need a yard handled without chasing contractors.</p>
+          <div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid ${globalEmailStyles.borderColor};">
+            <p style="margin: 0; color: ${globalEmailStyles.textColor}; font-weight: bold;">Confirmation Number:</p>
+            <p style="margin: 10px 0 0 0; font-size: 20px; font-weight: bold; color: ${globalEmailStyles.textColor};">${confirmationNumber}</p>
+          </div>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;"><strong>What you can do in your dashboard:</strong></p>
+          <ul style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
+            <li>Submit a property in minutes, with photos</li>
+            <li>Have several closings or turnovers at once? Submit up to 25 properties in one go, one address per line</li>
+            <li>Track every request from submission to done, all in one place</li>
+          </ul>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;"><strong>How it works:</strong></p>
+          <ol style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
+            <li>You submit the property with photos</li>
+            <li>We review it and send the homeowner a photo quote with a clear price</li>
+            <li>The homeowner prepays, a vetted local operator does the work, and you get notified at each step</li>
+          </ol>
+          <div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid ${globalEmailStyles.borderColor};">
+            <p style="margin: 0 0 10px 0; color: ${globalEmailStyles.textColor}; font-weight: bold;">A closing gift for your buyers:</p>
+            <p style="margin: 0; font-size: 16px; line-height: 1.6;">The first cut is free for your buyer at closing, funded by GreenScape Lux. One per property, mowing only. It is a simple way to hand your buyer a yard that already looks cared for.</p>
+          </div>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="https://greenscapelux.com/partner-dashboard" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Open Your Partner Dashboard</a>
+          </div>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Questions? Call or text us at (980) 746-3836, or email cmatthews@greenscapelux.com and a real person will get back to you.</p>
+          ${safeCompany ? `<p style="font-size: 14px; color: ${globalEmailStyles.secondaryTextColor}; margin-top: 30px;">Company: ${safeCompany}</p>` : ''}
+          <p style="font-size: 14px; color: ${globalEmailStyles.secondaryTextColor}; margin-top: 10px;">Email: ${safeEmail}</p>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}
+export function jobCompletionTemplate({ name, landscaperName, jobTitle, completionDate }: {
   name: string; 
   landscaperName: string; 
   jobTitle: string; 
