@@ -217,7 +217,48 @@ export function contactFormTemplate({ name, email, phone, subject, message }: {
   `;
 }
 
-export function landscaperWelcomeTemplate({ name, email, confirmationNumber }: { name: string; email: string; confirmationNumber: string }): string {
+/**
+ * Trade-catered welcome copy (Dec 25, 2026). Keys are the canonical trade ids
+ * stored in landscapers.specialties (see src/lib/vendorTrades.ts). The first
+ * specialty is the operator's primary trade and drives the jobs line; the
+ * documentation note reflects that trade's insurance/credential gates from
+ * the vendor trade catalog. No coverage claims about GreenScape Lux itself,
+ * and no job-volume promises.
+ */
+const LANDSCAPER_TRADE_WELCOME: Record<string, { label: string; jobs: string; insurance: boolean; credential: boolean }> = {
+  landscaping: { label: 'Landscaping & Lawn Care', jobs: 'mowing, edging, trimming, and recurring lawn maintenance routes', insurance: false, credential: false },
+  mulch_pine_straw: { label: 'Mulch & Pine Straw', jobs: 'mulch, pine straw, and rock installation jobs', insurance: false, credential: false },
+  hedge_shrub: { label: 'Hedge & Shrub Trimming', jobs: 'hedge shaping and shrub trimming jobs', insurance: false, credential: false },
+  leaf_cleanup: { label: 'Leaf & Seasonal Cleanup', jobs: 'leaf removal and seasonal cleanup jobs', insurance: false, credential: false },
+  sod: { label: 'Sod Installation', jobs: 'sod installation jobs', insurance: true, credential: false },
+  aeration_overseed: { label: 'Aeration & Overseeding', jobs: 'aeration and overseeding jobs', insurance: false, credential: false },
+  irrigation: { label: 'Irrigation', jobs: 'irrigation installation and repair jobs through our partner lane', insurance: true, credential: true },
+  tree_partner: { label: 'Tree Work', jobs: 'tree trimming, removal, and stump grinding jobs through our partner lane', insurance: true, credential: true },
+  pressure_washing: { label: 'Pressure Washing', jobs: 'driveway, sidewalk, and siding soft wash jobs', insurance: true, credential: false },
+  trash_out_junk: { label: 'Trash-Out & Junk Hauling', jobs: 'trash-out and junk haul-off jobs, with lawful disposal and a dump receipt on every job', insurance: true, credential: false },
+  gutters: { label: 'Gutter Cleaning', jobs: 'gutter cleaning jobs', insurance: true, credential: false },
+  holiday_lighting: { label: 'Holiday Lighting', jobs: 'holiday lighting install and takedown jobs', insurance: true, credential: false },
+  commercial_hoa: { label: 'Commercial / HOA', jobs: 'multi-property and HOA contract work', insurance: true, credential: false },
+  property_flip: { label: 'Property Flip Cleanups', jobs: 'real-estate-ready property cleanup jobs', insurance: true, credential: false },
+  hardscape: { label: 'Hardscape & Pavers', jobs: 'paver patio, walkway, and retaining wall jobs', insurance: true, credential: false },
+  other: { label: 'Other Services', jobs: 'jobs matched to the services you offer, scoped per job after review', insurance: false, credential: false },
+};
+
+export function landscaperWelcomeTemplate({ name, email, confirmationNumber, specialties }: { name: string; email: string; confirmationNumber: string; specialties?: string[] | null }): string {
+  const esc = (s: string) => s
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  const known = (specialties || []).filter((id) => LANDSCAPER_TRADE_WELCOME[id]);
+  const primary = known.length ? LANDSCAPER_TRADE_WELCOME[known[0]] : null;
+  const tradeIntro = primary
+    ? `<p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">You signed up for <strong>${esc(known.map((id) => LANDSCAPER_TRADE_WELCOME[id].label).join(', '))}</strong>. Operators with your trade get matched first with ${esc(primary.jobs)}.</p>`
+    : '';
+  const docNote = primary && (primary.insurance || primary.credential)
+    ? `<p style="font-size: 14px; line-height: 1.6; margin-bottom: 20px;">For ${esc(primary.label)}${primary.insurance ? ', verified and unexpired insurance must be on file before assignments' : ''}${primary.insurance && primary.credential ? ', and ' : ''}${primary.credential ? 'your trade credentials are reviewed during approval' : ''}. Upload what you have in the wizard and we will tell you exactly what is still needed.</p>`
+    : '';
+  const finalStep = primary
+    ? `Start receiving ${esc(primary.label)} jobs`
+    : 'Start receiving premium landscaping jobs';
   return `
     <!DOCTYPE html>
     <html>
@@ -232,16 +273,18 @@ export function landscaperWelcomeTemplate({ name, email, confirmationNumber }: {
           <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Welcome to GreenScape Lux</h2>
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${name},</p>
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Welcome to the GreenScape Lux professional network! Your application has been received.</p>
+          ${tradeIntro}
           <div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid ${globalEmailStyles.borderColor};">
             <p style="margin: 0; color: ${globalEmailStyles.textColor}; font-weight: bold;">Confirmation Number:</p>
             <p style="margin: 10px 0 0 0; font-size: 20px; font-weight: bold; color: ${globalEmailStyles.textColor};">${confirmationNumber}</p>
           </div>
+          ${docNote}
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;"><strong>Next Steps:</strong></p>
           <ul style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
             <li>Set up your business details in the Professional Setup wizard</li>
             <li>Upload required documentation</li>
             <li>Wait for admin approval</li>
-            <li>Start receiving premium landscaping jobs</li>
+            <li>${finalStep}</li>
           </ul>
           <p style="font-size: 14px; color: ${globalEmailStyles.secondaryTextColor}; margin-top: 30px;">Email: ${email}</p>
         </div>
