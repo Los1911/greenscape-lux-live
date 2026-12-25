@@ -26,7 +26,7 @@ serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: cors(origin) });
 
   try {
-    const { email, first_name, last_name, company } = await req.json();
+    const { email, first_name, last_name, company, partner_type } = await req.json();
     if (!email || !first_name || !last_name) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400, headers: cors(origin) });
     }
@@ -36,7 +36,7 @@ serve(async (req) => {
       from: "GreenScape Lux <noreply@greenscapelux.com>",
       to: [email],
       subject: "Welcome to GreenScape Lux — Your Partner Dashboard Is Ready",
-      html: partnerWelcomeTemplate({ name: `${first_name} ${last_name}`, email, confirmationNumber, company: company || null })
+      html: partnerWelcomeTemplate({ name: `${first_name} ${last_name}`, email, confirmationNumber, company: company || null, partnerType: typeof partner_type === 'string' ? partner_type : null })
     });
 
     if (emailResult.error) {

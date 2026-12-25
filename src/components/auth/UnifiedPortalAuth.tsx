@@ -246,6 +246,10 @@ const UnifiedPortalAuth: React.FC = () => {
             first_name: formData.firstName,
             last_name: formData.lastName,
             company: formData.company || null,
+            // Chosen on this same signup form and stored on the partner
+            // profile by gsl_ensure_partner_profile, so the welcome can be
+            // catered to the type in this single send (Dec 25, 2026).
+            partner_type: formData.partnerType || null,
           },
         }).then(({ error: welcomeError }) => {
           if (welcomeError) log('SIGNUP', 'Partner welcome email failed:', welcomeError.message);
