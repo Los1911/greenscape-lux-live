@@ -13,14 +13,14 @@ Google Maps API is **fully configured** and production-ready for GreenScape Lux.
 
 ### 2. **Environment Variable** ✅
 - **Variable**: `VITE_GOOGLE_MAPS_API_KEY`
-- **Current Value**: `AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4`
+- **Current Value**: `your_google_maps_api_key_here`
 - **Validation**: Checks for "AIza" prefix, rejects placeholders
 - **Files**: `.env.local.template`, `.env.production.example`
 
 ### 3. **Console Logging** ✅ ADDED
 ```javascript
 console.log('✅ Google Maps API Loaded Successfully');
-console.log(`📍 API Key: AIzaSyDGAU...`);
+console.log(`📍 API Key: AIzaSyAbc123...`);
 console.log(`📚 Libraries: places, geometry`);
 ```
 
@@ -42,7 +42,7 @@ console.log(`📚 Libraries: places, geometry`);
 
 ### Vercel Environment Variables
 ```bash
-VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
 ### Google Cloud Console Setup

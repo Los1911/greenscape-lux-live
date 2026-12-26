@@ -51,7 +51,7 @@ export const FRONTEND_ENV_VARS: EnvVariable[] = [
     description: 'Google Maps API key',
     required: false,
     validator: (val) => val.startsWith('AIza') && val.length > 30,
-    example: 'AIzaSyDGAU0VsZYL67arpQfGy...',
+    example: 'AIzaSyAbc123...',
     placeholder: ['your_google_maps_api_key', 'AIzaSy']
   },
   {

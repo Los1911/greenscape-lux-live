@@ -5,7 +5,7 @@
 ### 1. Production Endpoint Configuration
 **Keep Only:** `greenscape-prod-webhook`
 - **URL:** `https://[your-project-ref].supabase.co/functions/v1/stripe-webhook`
-- **Signing Secret:** `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+- **Signing Secret:** `whsec_your_webhook_signing_secret_hereo`
 - **Events:** All payment-related events
 - **Status:** Active
 
@@ -28,7 +28,7 @@ Navigate to: https://dashboard.stripe.com/webhooks
 
 **Current Secret Status:**
 ```bash
-STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo
 ```
 
 **Verification Command:**
@@ -39,7 +39,7 @@ supabase secrets list --project-ref [your-project-ref]
 
 **Update if needed:**
 ```bash
-supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o --project-ref [your-project-ref]
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo --project-ref [your-project-ref]
 ```
 
 ### 4. Documentation Updates
@@ -97,12 +97,12 @@ supabase functions logs stripe-webhook --project-ref [your-project-ref]
 - **Active Endpoints:** 1
 - **Endpoint Name:** greenscape-prod-webhook
 - **Endpoint URL:** `https://[project-ref].supabase.co/functions/v1/stripe-webhook`
-- **Signing Secret:** `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+- **Signing Secret:** `whsec_your_webhook_signing_secret_hereo`
 - **Status:** ✅ Active
 
 ### Supabase Secrets
 ```
-STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo
 ```
 
 ### Edge Function
@@ -154,7 +154,7 @@ Monitor webhook health:
 
 ✅ **Matching Secrets**
 - Supabase STRIPE_WEBHOOK_SECRET matches greenscape-prod-webhook signing secret
-- Secret is whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+- Secret is whsec_your_webhook_signing_secret_hereo
 
 ✅ **Function Working**
 - Test events return 200 OK

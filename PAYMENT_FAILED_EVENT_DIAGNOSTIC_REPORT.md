@@ -193,7 +193,7 @@ supabase secrets list | grep STRIPE_WEBHOOK_SECRET
 
 Expected output:
 ```
-STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo
 ```
 
 #### Test Webhook Endpoint
@@ -279,4 +279,4 @@ If these are **test events** (most likely):
 
 **Report Generated**: 2025-10-01  
 **Webhook Endpoint**: `greenscape-prod-webhook`  
-**Webhook Secret**: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+**Webhook Secret**: `whsec_your_webhook_signing_secret_hereo`

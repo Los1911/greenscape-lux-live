@@ -14,7 +14,7 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-EXPECTED_SECRET="whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o"
+EXPECTED_SECRET="whsec_your_webhook_signing_secret_hereo"
 FUNCTION_URL="https://mwvcbedvnimabfwubazz.supabase.co/functions/v1/stripe-webhook"
 
 echo "Expected Secret: $EXPECTED_SECRET"

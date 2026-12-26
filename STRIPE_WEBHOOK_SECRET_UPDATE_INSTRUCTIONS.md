@@ -2,7 +2,7 @@
 
 ## Current Status
 - **Project ID**: mwvcbedvnimabfwubazz
-- **New Webhook Secret**: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+- **New Webhook Secret**: `whsec_your_webhook_signing_secret_hereo`
 - **Function**: stripe-webhook (already configured to use STRIPE_WEBHOOK_SECRET)
 
 ## Important Note
@@ -15,14 +15,14 @@ The stripe-webhook function is already properly configured to read `STRIPE_WEBHO
 3. Click on **Manage Secrets** or **Secrets** tab
 4. Find `STRIPE_WEBHOOK_SECRET` in the list
 5. Click **Edit** or the pencil icon
-6. Replace the value with: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+6. Replace the value with: `whsec_your_webhook_signing_secret_hereo`
 7. Click **Save** or **Update**
 
 ## Method 2: Update via Supabase CLI
 
 ```bash
 # Set the new webhook secret
-supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o --project-ref mwvcbedvnimabfwubazz
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo --project-ref mwvcbedvnimabfwubazz
 ```
 
 ## Verification
@@ -50,7 +50,7 @@ After updating the secret in Supabase, configure the webhook in Stripe:
    - `customer.subscription.created`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
-5. The webhook signing secret shown should match: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+5. The webhook signing secret shown should match: `whsec_your_webhook_signing_secret_hereo`
 
 ## Function Details
 

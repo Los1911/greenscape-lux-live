@@ -149,7 +149,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_EPF-r4VsfAE13EBn6SNwTQ_QS-5h6ex
 VITE_SUPABASE_URL=https://mwvcbedvnimabfwubazz.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_EPF-r4VsfAE13EBn6SNwTQ_QS-5h6ex
 VITE_STRIPE_PUBLISHABLE_KEY=pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85DNMYpexFeFMH5bCHdZjbtltPYXMcU5luEbz0SlB3ImUDAbifJspjtom0L00q27vIPCK
-VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
 ### GitHub Actions Secrets

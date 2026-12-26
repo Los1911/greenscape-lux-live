@@ -68,7 +68,7 @@
 ```bash
 VITE_SUPABASE_URL=https://mwvcbedvnimabfwubazz.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... ✅
-VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4 ✅
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here ✅
 ```
 
 ### ⚠️ NEEDS VERIFICATION

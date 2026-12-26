@@ -16,7 +16,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Configuration
-PRODUCTION_SECRET="whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o"
+PRODUCTION_SECRET="whsec_your_webhook_signing_secret_hereo"
 SUPABASE_PROJECT_REF="${SUPABASE_PROJECT_REF:-}"
 
 # Check if Supabase CLI is installed

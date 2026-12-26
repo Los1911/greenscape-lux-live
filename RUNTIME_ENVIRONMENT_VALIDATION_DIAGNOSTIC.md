@@ -45,7 +45,7 @@ VITE_STRIPE_PUBLISHABLE_KEY: 'pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85DNMYpexFeF
 
 ### Google Maps API Key
 - ✅ **Expected Format:** Starts with `AIza`
-- ✅ **Current:** `AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4`
+- ✅ **Current:** `your_google_maps_api_key_here`
 - **Validation:** Implemented in `src/lib/googleMaps.ts:52`
 
 ### Stripe Publishable Key
@@ -157,7 +157,7 @@ Add pre-build validation script that fails if:
 | `VITE_SUPABASE_URL` | `https://mwvc...` | ✅ VALID | All | None |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_EPF...` | ✅ VALID | All | None |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | `pk_live_51S1...` | ✅ VALID | Client, Admin | None |
-| `VITE_GOOGLE_MAPS_API_KEY` | `AIzaSyDGAU0...` | ✅ VALID | All (GPS/Maps) | None |
+| `VITE_GOOGLE_MAPS_API_KEY` | `AIzaSyAbc123...` | ✅ VALID | All (GPS/Maps) | None |
 | `VITE_RESEND_API_KEY` | Not Set | ⚠️ MISSING | Admin (Emails) | Add to GitHub Secrets |
 
 ---

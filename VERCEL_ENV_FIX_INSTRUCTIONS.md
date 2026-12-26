@@ -45,7 +45,7 @@ Add these variables with **Production**, **Preview**, and **Development** checke
 | `VITE_SUPABASE_URL` | `https://mwvcbedvnimabfwubazz.supabase.co` | From `.env.example` |
 | `VITE_SUPABASE_ANON_KEY` | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` | From `.env.example` |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | `pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85...` | From `.env.example` |
-| `VITE_GOOGLE_MAPS_API_KEY` | `AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4` | From `.env.example` |
+| `VITE_GOOGLE_MAPS_API_KEY` | `your_google_maps_api_key_here` | From `.env.example` |
 
 ### 2.3 Important Settings
 - ✅ Check **Production**
