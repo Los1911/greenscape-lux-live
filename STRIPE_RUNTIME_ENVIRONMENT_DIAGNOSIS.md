@@ -62,7 +62,7 @@ These are exposed to the browser and must be prefixed with `VITE_`:
 VITE_SUPABASE_URL=https://mwvcbedvnimabfwubazz.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 VITE_STRIPE_PUBLISHABLE_KEY=pk_live_... # Safe for client exposure
-VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 ```
 
 ### Server-Side Variables (NO VITE_ prefix)
@@ -90,7 +90,7 @@ vercel env add VITE_STRIPE_PUBLISHABLE_KEY production
 # Enter your Stripe publishable key (pk_live_...)
 
 vercel env add VITE_GOOGLE_MAPS_API_KEY production
-# Enter: AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
+# Enter: your_google_maps_api_key_here
 ```
 
 ### Set Server Variables (Secure)
