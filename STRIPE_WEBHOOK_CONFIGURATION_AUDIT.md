@@ -15,7 +15,7 @@ The `stripe-webhook` Edge Function is **correctly configured** to use the centra
 
 ### Expected Secret Value
 ```
-STRIPE_WEBHOOK_SECRET = whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+STRIPE_WEBHOOK_SECRET = whsec_your_webhook_signing_secret_hereo
 ```
 
 ### Verification Command
@@ -27,7 +27,7 @@ supabase secrets list --project-ref mwvcbedvnimabfwubazz
 
 **What to look for:**
 - `STRIPE_WEBHOOK_SECRET` should be present in the list
-- Value should match: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+- Value should match: `whsec_your_webhook_signing_secret_hereo`
 
 ---
 
@@ -92,7 +92,7 @@ https://mwvcbedvnimabfwubazz.supabase.co/functions/v1/stripe-webhook
 1. Go to: https://dashboard.stripe.com/webhooks
 2. Find webhook: `greenscape-prod-webhook`
 3. Confirm endpoint URL matches above
-4. Confirm signing secret matches: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+4. Confirm signing secret matches: `whsec_your_webhook_signing_secret_hereo`
 
 ---
 
@@ -119,7 +119,7 @@ supabase secrets list --project-ref mwvcbedvnimabfwubazz
 
 Expected output should include:
 ```
-STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo
 ```
 
 ### Step 2: Test Webhook Signature
@@ -156,7 +156,7 @@ supabase secrets list --project-ref mwvcbedvnimabfwubazz
 
 If the secret is missing or incorrect, set it with:
 ```bash
-supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o --project-ref mwvcbedvnimabfwubazz
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo --project-ref mwvcbedvnimabfwubazz
 ```
 
 ---
@@ -176,7 +176,7 @@ serverConfig.stripeWebhookSecret
     ↓
 Deno.env.get("STRIPE_WEBHOOK_SECRET")
     ↓
-whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o (from Supabase secrets)
+whsec_your_webhook_signing_secret_hereo (from Supabase secrets)
 ```
 
 ---
