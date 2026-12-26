@@ -41,6 +41,7 @@ interface Landscaper {
   blockers: string[];
   dispatch_blockers: string[];
   specialties?: string[];
+  weekly_capacity?: number | null;
   welcome_ref?: string;
   vendor_terms_accepted?: boolean;
   vendor_terms_accepted_at?: string;
@@ -158,6 +159,7 @@ export function LandscaperApprovalPanel() {
           insurance_file: l.insurance_verified ? 'verified' : '',
           license_file: (l as any).certifications || '',
           specialties: (l as any).specialties || [],
+          weekly_capacity: (l as any).weekly_capacity ?? null,
           welcome_ref: (l as any).welcome_ref || '',
           vendor_terms_accepted: termsMap.has(l.user_id),
           vendor_terms_accepted_at: termsMap.get(l.user_id)?.accepted_at || '',
@@ -299,6 +301,7 @@ export function LandscaperApprovalPanel() {
           <p className={(landscaper.dispatch_blockers.length===0 ? 'text-xs text-emerald-300 px-1' : 'text-xs text-amber-300 px-1') + ' break-words whitespace-normal max-w-full min-w-0'}>
             {landscaper.dispatch_blockers.length===0 ? 'Dispatch-ready' : `Not dispatch-ready: ${landscaper.dispatch_blockers.join(', ')}`}
           </p>
+          <p className="text-xs text-gray-400 px-1">Weekly capacity: {landscaper.weekly_capacity && landscaper.weekly_capacity > 0 ? `${landscaper.weekly_capacity} jobs/week` : 'Not set'}</p>
           {landscaper.welcome_ref ? <p className="text-xs text-gray-400 px-1">Welcome ref: {landscaper.welcome_ref}</p> : null}
           </div>
         ))}

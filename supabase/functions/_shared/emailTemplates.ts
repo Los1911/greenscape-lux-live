@@ -469,3 +469,67 @@ export function appointmentReminderTemplate({ name, landscaperName, jobTitle, ap
     </html>
   `;
 }
+/**
+ * Operator onboarding checklist email (Dec 26, 2026). The items are the REAL
+ * computed checklist (supabase/functions/_shared/onboardingChecklist.ts)
+ * rendered at send time by onboarding-checklist-email: checkmarks on done
+ * items, the specific reason on missing items, and one button per missing
+ * item deep-linking to the dashboard step that completes it. Hrefs arrive
+ * absolute. No job-volume or slot promises, no licensed/insured claims
+ * about GreenScape Lux; completing the checklist is paperwork completion,
+ * and the copy says approval is a separate step.
+ */
+export interface OnboardingChecklistEmailItem {
+  label: string;
+  done: boolean;
+  reason: string | null;
+  detail: string | null;
+  href: string;
+}
+
+export function onboardingChecklistTemplate({ name, items, doneCount, totalCount }: {
+  name: string;
+  items: OnboardingChecklistEmailItem[];
+  doneCount: number;
+  totalCount: number;
+}): string {
+  const esc = (s: string) => s
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+  const rows = items.map((item) => {
+    if (item.done) {
+      return `
+          <div style="padding: 14px 16px; border: 1px solid ${globalEmailStyles.borderColor}; border-radius: 8px; margin-bottom: 10px; background: #181818;">
+            <p style="margin: 0; font-size: 16px; color: ${globalEmailStyles.textColor};">&#10003; ${esc(item.label)}${item.detail ? ` <span style="color: ${globalEmailStyles.secondaryTextColor}; font-size: 14px;">— ${esc(item.detail)}</span>` : ''}</p>
+          </div>`;
+    }
+    return `
+          <div style="padding: 14px 16px; border: 1px solid #7f1d1d; border-radius: 8px; margin-bottom: 10px; background: #181818;">
+            <p style="margin: 0 0 4px 0; font-size: 16px; color: #f87171;">&#9675; ${esc(item.label)}</p>
+            ${item.reason ? `<p style="margin: 0 0 10px 0; font-size: 14px; color: ${globalEmailStyles.secondaryTextColor}; line-height: 1.5;">${esc(item.reason)}</p>` : ''}
+            <a href="${esc(item.href)}" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px;">Complete this step</a>
+          </div>`;
+  }).join('');
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Finish Your GreenScape Lux Setup</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Finish Your Setup</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${esc(name)},</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Your GreenScape Lux operator checklist is <strong>${doneCount} of ${totalCount} complete</strong>. This list is pulled from your account as it stands right now — finish the open steps below and your paperwork is complete. Account approval by our team is a separate final step after that.</p>
+          ${rows}
+          <p style="font-size: 14px; line-height: 1.6; color: ${globalEmailStyles.secondaryTextColor}; margin-top: 24px;">Questions? Call or text us at (980) 746-3836 and we will walk you through any step.</p>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}

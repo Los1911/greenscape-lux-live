@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { ConnectAccountStatus } from '@/components/landscaper/ConnectAccountStatus';
@@ -22,6 +23,12 @@ function Panel({ children }: { children: React.ReactNode }) {
 export default function ProfilePanel() {
   const supabase = useSupabaseClient();
   const { user: authUser, loading: authLoading } = useAuth();
+  // Checklist deep links (Dec 26, 2026): the dashboard checklist card and
+  // the drip emails link here as /landscaper-dashboard/profile?setup=<step>
+  // to open the setup wizard on the exact step that completes the item.
+  const [searchParams] = useSearchParams();
+  const setupParam = parseInt(searchParams.get('setup') || '', 10);
+  const setupStep = setupParam >= 1 && setupParam <= 7 ? setupParam : undefined;
   
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +39,10 @@ export default function ProfilePanel() {
   const [stripeError, setStripeError] = useState<string>('');
   const [stripeConnected, setStripeConnected] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
+
+  useEffect(() => {
+    if (setupStep) setShowWizard(true);
+  }, [setupStep]);
   const [showTemplateManager, setShowTemplateManager] = useState(false);
 
   // Message templates hook
@@ -140,7 +151,7 @@ export default function ProfilePanel() {
   }
 
   if (showWizard && userId) {
-    return <div className="px-4 sm:px-6 lg:px-8 py-6"><ProfileCompletionWizard userId={userId} onComplete={() => window.location.reload()} /></div>;
+    return <div className="px-4 sm:px-6 lg:px-8 py-6"><ProfileCompletionWizard userId={userId} initialStep={setupStep} onComplete={() => window.location.reload()} /></div>;
   }
 
   if (!profile) {
