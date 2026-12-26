@@ -20,7 +20,7 @@ echo "📝 Step 1: Updating Supabase Secret"
 echo "-----------------------------------"
 echo ""
 
-WEBHOOK_SECRET="whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o"
+WEBHOOK_SECRET="whsec_your_webhook_signing_secret_hereo"
 
 echo "Setting STRIPE_WEBHOOK_SECRET in Supabase..."
 supabase secrets set STRIPE_WEBHOOK_SECRET=$WEBHOOK_SECRET
