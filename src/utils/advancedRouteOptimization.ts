@@ -20,6 +20,44 @@ export interface RouteAnalysis {
   savings: number; // percentage
 }
 
+// ── Coordinate guard (Dec 26, 2026) ─────────────────────────────────────
+// A job without real coordinates must NEVER be optimized. The old code
+// silently substituted 0,0 (a point in the ocean off West Africa), which
+// produced zero distances and a meaningless stop order that Apply would
+// happily write back onto real jobs. These helpers make missing
+// coordinates a hard stop instead of a silent corruption.
+export function hasValidCoordinates(
+  point: { latitude?: unknown; longitude?: unknown }
+): boolean {
+  const lat = point?.latitude;
+  const lng = point?.longitude;
+  if (typeof lat !== 'number' || typeof lng !== 'number') return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
+  // 0,0 is the missing-data sentinel, not a real job location.
+  if (lat === 0 && lng === 0) return false;
+  return true;
+}
+
+export function pointsMissingCoordinates(points: RoutePoint[]): RoutePoint[] {
+  return points.filter((p) => !hasValidCoordinates(p));
+}
+
+export class RouteOptimizationError extends Error {
+  missing: RoutePoint[];
+  constructor(missing: RoutePoint[]) {
+    const names = missing
+      .map((p) => p.name || p.address || p.id)
+      .join(', ');
+    super(
+      `Route optimization refused: ${missing.length} job(s) are missing coordinates (${names}). ` +
+        'Geocode those jobs first; optimizing without coordinates would produce a meaningless stop order.'
+    );
+    this.name = 'RouteOptimizationError';
+    this.missing = missing;
+  }
+}
+
 // Haversine distance calculation in miles
 export function calculateDistance(
   point1: { latitude: number; longitude: number },
@@ -55,6 +93,10 @@ export function calculateRouteDistance(route: RoutePoint[]): number {
 
 // 2-opt algorithm for route optimization
 export function optimizeRoute2Opt(points: RoutePoint[]): RoutePoint[] {
+  const missing = pointsMissingCoordinates(points);
+  if (missing.length > 0) {
+    throw new RouteOptimizationError(missing);
+  }
   if (points.length <= 2) return points;
   
   let route = [...points];
@@ -85,11 +127,20 @@ function twoOptSwap(route: RoutePoint[], i: number, j: number): RoutePoint[] {
   return newRoute;
 }
 
-// Analyze and optimize route
+// Analyze and optimize route.
+// Throws RouteOptimizationError when ANY point lacks valid coordinates —
+// there is no silent 0,0 fallback anywhere in this path.
 export function analyzeAndOptimizeRoute(
   jobs: RoutePoint[],
   startLocation?: { latitude: number; longitude: number }
 ): RouteAnalysis {
+  const missing = pointsMissingCoordinates(jobs);
+  if (missing.length > 0) {
+    throw new RouteOptimizationError(missing);
+  }
+  if (startLocation && !hasValidCoordinates(startLocation)) {
+    throw new Error('Route optimization refused: the supplied start location has no valid coordinates.');
+  }
   const originalRoute = [...jobs];
   const originalDistance = calculateRouteDistance(originalRoute);
   
