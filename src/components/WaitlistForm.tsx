@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { getAttributionStamp } from '@/lib/sourceAttribution';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 
 export type WaitlistLane = 'homeowner' | 'operator';
@@ -57,6 +58,8 @@ export default function WaitlistForm({ initialLane = 'homeowner' }: WaitlistForm
         state,
         zip_code: zip.trim(),
         lane,
+        // Source attribution (Dec 26, 2026): first-touch UTMs/referrer.
+        ...getAttributionStamp(),
       });
       if (error) throw error;
       setSuccess(true);

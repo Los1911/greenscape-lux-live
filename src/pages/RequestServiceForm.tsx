@@ -29,6 +29,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { trackEvent, trackQuoteSubmission } from '@/lib/analytics';
+import { getAttributionStamp, HEARD_FROM_OPTIONS } from '@/lib/sourceAttribution';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { calculatePriceEstimate } from '@/utils/quoteEstimator';
@@ -139,6 +140,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
     otherService: '',
     date: '',
     comments: '',
+    heardFrom: '',
   });
 
   // UI state
@@ -521,6 +523,11 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
         sms_consent: smsConsent,
         sms_consent_at: smsConsent ? new Date().toISOString() : null,
         sms_consent_version: '2026-12-16-v1',
+        // Source attribution (Dec 26, 2026): first-touch UTMs/referrer
+        // captured on landing, plus the optional self-reported answer.
+        // Never required, never blocks submission.
+        heard_from: formData.heardFrom || null,
+        ...getAttributionStamp(formData.heardFrom || null),
         internal_estimate: internalEstimate,
         // Include user_id for client mode to link the request
         user_id: mode === 'client' && user ? user.id : null
@@ -664,6 +671,7 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
         otherService: '',
         date: '',
         comments: '',
+        heardFrom: '',
       });
       propertyPhotos.forEach(p => URL.revokeObjectURL(p.previewUrl));
       setPropertyPhotos([]);
@@ -1394,6 +1402,20 @@ export default function RequestServiceForm({ mode }: RequestServiceFormProps) {
                     className="mt-2 bg-white/[0.04] border-white/[0.08] text-white min-h-[120px] rounded-xl focus:border-emerald-500/50 transition-all duration-200 placeholder:text-white/30"
                     placeholder="Describe your project goals, any specific concerns, or questions for our team..."
                   />
+                </div>
+                <div>
+                  <Label htmlFor="heardFrom" className="text-white/70 font-medium text-sm">How did you hear about us? <span className="text-white/40 font-normal">(optional)</span></Label>
+                  <select
+                    id="heardFrom"
+                    value={formData.heardFrom}
+                    onChange={(e) => handleChange('heardFrom', e.target.value)}
+                    className="mt-2 w-full min-h-[44px] rounded-xl bg-[#0b1f1a] border border-white/[0.08] text-white px-3 py-2 focus:border-emerald-500/50 focus:outline-none transition-all duration-200"
+                  >
+                    <option value="">Select one…</option>
+                    {HEARD_FROM_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
