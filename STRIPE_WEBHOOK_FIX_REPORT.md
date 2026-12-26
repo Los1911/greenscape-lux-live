@@ -58,11 +58,11 @@ SUPABASE_PROJECT_REF=your-project-ref ./scripts/cleanup-stripe-webhooks.sh
 **Keep Only:**
 - **Name:** `greenscape-prod-webhook`
 - **URL:** `https://[your-project-ref].supabase.co/functions/v1/stripe-webhook`
-- **Secret:** `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+- **Secret:** `whsec_your_webhook_signing_secret_hereo`
 
 ### Step 2: Update Supabase Secret
 ```bash
-supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o \
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo \
   --project-ref [your-project-ref]
 ```
 
@@ -126,7 +126,7 @@ Active Endpoints: 1
 Endpoint Details:
   Name: greenscape-prod-webhook
   URL: https://[project-ref].supabase.co/functions/v1/stripe-webhook
-  Signing Secret: whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+  Signing Secret: whsec_your_webhook_signing_secret_hereo
   Status: Active
   Events:
     - payment_intent.succeeded
@@ -136,7 +136,7 @@ Endpoint Details:
 
 ### Supabase Secrets Configuration
 ```bash
-STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo
 ```
 
 ### Edge Function Status
