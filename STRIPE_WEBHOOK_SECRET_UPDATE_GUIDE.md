@@ -5,7 +5,7 @@ The `stripe-webhook` Edge Function is properly configured to use the `STRIPE_WEB
 
 ## New Webhook Secret
 ```
-whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+whsec_your_webhook_signing_secret_hereo
 ```
 
 ## Steps to Update
@@ -15,13 +15,13 @@ whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
 2. Select your project
 3. Navigate to **Edge Functions** → **Secrets**
 4. Find `STRIPE_WEBHOOK_SECRET`
-5. Click **Edit** and update the value to: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+5. Click **Edit** and update the value to: `whsec_your_webhook_signing_secret_hereo`
 6. Click **Save**
 7. The function will automatically use the new secret on next invocation
 
 ### Option 2: Supabase CLI
 ```bash
-supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo
 ```
 
 ## Verification
