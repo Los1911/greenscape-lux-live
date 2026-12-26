@@ -5,7 +5,6 @@ import { partnerWelcomeTemplate } from '../../supabase/functions/_shared/emailTe
 const base = {
   name: 'Jamie Partner',
   email: 'jamie@example.com',
-  confirmationNumber: 'GSL-PARTNER-123456',
   company: 'Example Realty',
 };
 
@@ -22,6 +21,14 @@ describe('partner welcome type branching (Dec 25, 2026)', () => {
     expect(html.split('A closing gift for your buyers').length - 1).toBe(1);
     expect(html).toContain('(980) 746-3836');
     expect(html).toContain('cmatthews@greenscapelux.com');
+  });
+
+  it('type variants also carry no confirmation number (backend only)', () => {
+    for (const partnerType of ['Realtor', 'Property manager']) {
+      const html = partnerWelcomeTemplate({ ...base, partnerType });
+      expect(html).not.toContain('Confirmation Number');
+      expect(html).not.toMatch(/GSL-PARTNER-\d{6}/);
+    }
   });
 
   it('property manager version leads with bulk submit and turnovers', () => {

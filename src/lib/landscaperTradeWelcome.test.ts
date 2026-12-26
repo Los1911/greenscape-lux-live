@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { landscaperWelcomeTemplate } from '../../supabase/functions/_shared/emailTemplates';
 import { VENDOR_TRADES, normalizeSpecialties } from './vendorTrades';
 
-const base = { name: 'Jamie Operator', email: 'jamie@example.com', confirmationNumber: 'GSL-PRO-123456' };
+const base = { name: 'Jamie Operator', email: 'jamie@example.com' };
 
 describe('trade-catered landscaper welcome template', () => {
   it('falls back to the generic copy when no trade is set', () => {
@@ -22,6 +22,12 @@ describe('trade-catered landscaper welcome template', () => {
     expect(html).toContain('verified and unexpired insurance must be on file before assignments');
     expect(html).toContain('Start receiving Pressure Washing jobs');
     expect(html).not.toContain('Start receiving premium landscaping jobs');
+  });
+
+  it('trade variants also carry no confirmation number (backend only)', () => {
+    const html = landscaperWelcomeTemplate({ ...base, specialties: ['pressure_washing'] });
+    expect(html).not.toContain('Confirmation Number');
+    expect(html).not.toMatch(/GSL-PRO-\d{6}/);
   });
 
   it('caters to trash-out: haul-off line like the trash-out lane', () => {
