@@ -82,10 +82,10 @@ VITE_SUPABASE_FUNCTIONS_URL=https://mwvcbedvnimabfwubazz.functions.supabase.co
 VITE_STRIPE_PUBLIC_KEY=pk_live_51S1Ht0K6kWkUsxtpuhNk69fjZuVrP85...
 
 # Google Maps
-VITE_GOOGLE_MAPS_API_KEY=AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
+VITE_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 
 # Email
-VITE_RESEND_API_KEY=re_dTWTSNo5_L2o9dFGw2mwyy8VFvvXxTC6A
+VITE_RESEND_API_KEY=re_your_resend_api_key_here
 
 # Site Config
 VITE_SITE_URL=https://greenscapelux.com
