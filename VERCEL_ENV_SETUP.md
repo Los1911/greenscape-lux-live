@@ -43,12 +43,12 @@ GreenScape Lux
 
 ```
 VITE_RESEND_API_KEY
-re_dTWTSNo5_L2o9dFGw2mwyy8VFvvXxTC6A
+re_your_resend_api_key_here
 ```
 
 ```
 VITE_GOOGLE_MAPS_API_KEY
-AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4
+your_google_maps_api_key_here
 ```
 
 ### ⏳ To Be Added Later (When You Have Stripe Keys)
