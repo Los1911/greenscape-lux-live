@@ -41,6 +41,7 @@ interface Landscaper {
   blockers: string[];
   dispatch_blockers: string[];
   specialties?: string[];
+  welcome_ref?: string;
   vendor_terms_accepted?: boolean;
   vendor_terms_accepted_at?: string;
   work_areas?: WorkArea[];
@@ -68,7 +69,7 @@ export function LandscaperApprovalPanel() {
       // First, get landscaper records with their actual columns
       // NOTE: license_number column does not exist in the database - do not include it
       let { data: landscaperData, error: landscaperError } = await supabase.from('landscapers')
-        .select('id, user_id, business_name, approved, insurance_verified, insurance_file, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, certifications, specialties, trades, service_zip_codes, weekly_capacity, available, stripe_payouts_enabled, connect_payouts_enabled, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false });
+        .select('id, user_id, business_name, approved, insurance_verified, insurance_file, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, certifications, specialties, welcome_ref, trades, service_zip_codes, weekly_capacity, available, stripe_payouts_enabled, connect_payouts_enabled, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false });
       if (landscaperError) {
         // Fallback on ANY schema error so the list never blanks on a missing column
         ({ data: landscaperData, error: landscaperError } = await supabase.from('landscapers').select('id, user_id, business_name, approved, insurance_verified, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false }) as any);
@@ -157,6 +158,7 @@ export function LandscaperApprovalPanel() {
           insurance_file: l.insurance_verified ? 'verified' : '',
           license_file: (l as any).certifications || '',
           specialties: (l as any).specialties || [],
+          welcome_ref: (l as any).welcome_ref || '',
           vendor_terms_accepted: termsMap.has(l.user_id),
           vendor_terms_accepted_at: termsMap.get(l.user_id)?.accepted_at || '',
           blockers: approvalBlockers({...(l as any), vendor_terms_accepted: termsMap.has(l.user_id)}),
@@ -297,6 +299,7 @@ export function LandscaperApprovalPanel() {
           <p className={(landscaper.dispatch_blockers.length===0 ? 'text-xs text-emerald-300 px-1' : 'text-xs text-amber-300 px-1') + ' break-words whitespace-normal max-w-full min-w-0'}>
             {landscaper.dispatch_blockers.length===0 ? 'Dispatch-ready' : `Not dispatch-ready: ${landscaper.dispatch_blockers.join(', ')}`}
           </p>
+          {landscaper.welcome_ref ? <p className="text-xs text-gray-400 px-1">Welcome ref: {landscaper.welcome_ref}</p> : null}
           </div>
         ))}
 

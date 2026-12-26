@@ -20,6 +20,28 @@ function cors(origin?: string | null) {
 
 const resend = new Resend(serverConfig.resendApiKey);
 
+async function storedWelcomeRef(email: string): Promise<string | null> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = serverConfig.supabaseServiceRoleKey;
+  if (!url || !key || key.startsWith("__________")) return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(`${url}/rest/v1/partner_profiles?email=eq.${encodeURIComponent(email)}&select=welcome_ref`, {
+        headers: { Authorization: `Bearer ${key}`, apikey: key },
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length && rows[0].welcome_ref) return rows[0].welcome_ref as string;
+      }
+    } catch { /* best-effort: the ref is for logging/support, not the send */ }
+    // The profile record is created alongside this call at signup; one short
+    // retry covers the ordering race. If no record exists yet, it mints its
+    // own ref via the database trigger when it is created.
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+  }
+  return null;
+}
+
 serve(async (req) => {
   const origin = req.headers.get('origin');
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
@@ -31,12 +53,11 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400, headers: cors(origin) });
     }
 
-    const confirmationNumber = "GSL-PARTNER-" + Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
     const emailResult = await resend.emails.send({
       from: "GreenScape Lux <noreply@greenscapelux.com>",
       to: [email],
       subject: "Welcome to GreenScape Lux — Your Partner Dashboard Is Ready",
-      html: partnerWelcomeTemplate({ name: `${first_name} ${last_name}`, email, confirmationNumber, company: company || null, partnerType: typeof partner_type === 'string' ? partner_type : null })
+      html: partnerWelcomeTemplate({ name: `${first_name} ${last_name}`, email, company: company || null, partnerType: typeof partner_type === 'string' ? partner_type : null })
     });
 
     if (emailResult.error) {
@@ -44,7 +65,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Failed to send email" }), { status: 500, headers: cors(origin) });
     }
 
-    return new Response(JSON.stringify({ message: "sent", confirmationNumber }), { status: 200, headers: cors(origin) });
+    // Backend-only welcome reference (Dec 25, 2026): minted once by a
+    // database trigger when the partner profile is created and stored on
+    // that record as welcome_ref. This function only reads it back for the
+    // API response/log; it never generates one, and the email no longer
+    // carries it. A re-send returns the same stored ref.
+    const welcomeRef = await storedWelcomeRef(email);
+
+    return new Response(JSON.stringify({ message: "sent", welcomeRef }), { status: 200, headers: cors(origin) });
   } catch (error) {
     console.error("Function error:", error);
     return new Response(JSON.stringify({ error: "Internal server error" }), { status: 500, headers: cors(origin) });

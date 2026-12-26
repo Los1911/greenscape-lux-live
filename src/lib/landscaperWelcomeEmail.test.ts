@@ -5,17 +5,21 @@ import { landscaperWelcomeTemplate } from '../../supabase/functions/_shared/emai
 const html = landscaperWelcomeTemplate({
   name: 'Jamie Operator',
   email: 'jamie@example.com',
-  confirmationNumber: 'GSL-PRO-123456',
 });
 
 describe('landscaper welcome email template', () => {
-  it('includes the confirmation number and the signup next steps', () => {
-    expect(html).toContain('GSL-PRO-123456');
+  it('includes the signup next steps', () => {
     expect(html).toContain('Welcome to the GreenScape Lux professional network');
     expect(html).toContain('Professional Setup wizard');
     expect(html).toContain('Upload required documentation');
     expect(html).toContain('Wait for admin approval');
     expect(html).toContain('Start receiving premium landscaping jobs');
+  });
+
+  it('carries NO confirmation number: the welcome ref is backend only (Dec 25, 2026)', () => {
+    expect(html).not.toContain('Confirmation Number');
+    expect(html).not.toMatch(/GSL-PRO-\d{6}/);
+    expect(html.toLowerCase()).not.toContain('welcome_ref');
   });
 
   it('makes no licensed or insured claims and promises no job volume', () => {
@@ -34,10 +38,13 @@ describe('landscaper welcome wiring', () => {
     expect(src).toContain('supabase.functions.invoke(EDGE_FN_LANDSCAPER_SIGNUP');
   });
 
-  it('edge function keeps the approved subject and confirmation format', () => {
+  it('edge function keeps the approved subject and returns the STORED welcome_ref', () => {
     const fn = readFileSync('supabase/functions/landscaper-signup-email/index.ts', 'utf8');
     expect(fn).toContain("Welcome to GreenScape Lux — You're In!");
-    expect(fn).toContain('"GSL-PRO-"');
     expect(fn).toContain('landscaperWelcomeTemplate');
+    expect(fn).not.toContain('Math.random');
+    expect(fn).not.toContain('confirmationNumber');
+    expect(fn).toContain('welcome_ref');
+    expect(fn).toContain('welcomeRef');
   });
 });

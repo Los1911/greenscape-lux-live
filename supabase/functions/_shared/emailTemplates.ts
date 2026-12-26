@@ -244,7 +244,7 @@ const LANDSCAPER_TRADE_WELCOME: Record<string, { label: string; jobs: string; in
   other: { label: 'Other Services', jobs: 'jobs matched to the services you offer, scoped per job after review', insurance: false, credential: false },
 };
 
-export function landscaperWelcomeTemplate({ name, email, confirmationNumber, specialties }: { name: string; email: string; confirmationNumber: string; specialties?: string[] | null }): string {
+export function landscaperWelcomeTemplate({ name, email, specialties }: { name: string; email: string; specialties?: string[] | null }): string {
   const esc = (s: string) => s
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -274,10 +274,6 @@ export function landscaperWelcomeTemplate({ name, email, confirmationNumber, spe
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${name},</p>
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Welcome to the GreenScape Lux professional network! Your application has been received.</p>
           ${tradeIntro}
-          <div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid ${globalEmailStyles.borderColor};">
-            <p style="margin: 0; color: ${globalEmailStyles.textColor}; font-weight: bold;">Confirmation Number:</p>
-            <p style="margin: 10px 0 0 0; font-size: 20px; font-weight: bold; color: ${globalEmailStyles.textColor};">${confirmationNumber}</p>
-          </div>
           ${docNote}
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;"><strong>Next Steps:</strong></p>
           <ul style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
@@ -294,7 +290,7 @@ export function landscaperWelcomeTemplate({ name, email, confirmationNumber, spe
     </html>
   `;
 }
-export function partnerWelcomeTemplate({ name, email, confirmationNumber, company, partnerType }: { name: string; email: string; confirmationNumber: string; company?: string | null; partnerType?: string | null }): string {
+export function partnerWelcomeTemplate({ name, email, company, partnerType }: { name: string; email: string; company?: string | null; partnerType?: string | null }): string {
   const esc = (s: string) => s
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -352,10 +348,6 @@ export function partnerWelcomeTemplate({ name, email, confirmationNumber, compan
           <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Welcome to GreenScape Lux</h2>
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${safeName},</p>
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">${intro}</p>
-          <div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid ${globalEmailStyles.borderColor};">
-            <p style="margin: 0; color: ${globalEmailStyles.textColor}; font-weight: bold;">Confirmation Number:</p>
-            <p style="margin: 10px 0 0 0; font-size: 20px; font-weight: bold; color: ${globalEmailStyles.textColor};">${confirmationNumber}</p>
-          </div>
           ${leadBlock}
           <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;"><strong>What you can do in your dashboard:</strong></p>
           <ul style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">

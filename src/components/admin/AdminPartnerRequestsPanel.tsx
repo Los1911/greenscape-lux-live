@@ -15,6 +15,7 @@ export function AdminPartnerRequestsPanel() {
   const [drafts,setDrafts]=useState<Record<string,Row>>({});
   const [payDrafts,setPayDrafts]=useState<Record<string,Row>>({});
   const [photoUrls,setPhotoUrls]=useState<Record<string,string>>({});
+  const [welcomeRefs,setWelcomeRefs]=useState<Record<string,string>>({});
   const [statusFilter,setStatusFilter]=useState('all');
   const [query,setQuery]=useState('');
   const [busyId,setBusyId]=useState('');
@@ -27,6 +28,13 @@ export function AdminPartnerRequestsPanel() {
     else {
       const list=data||[];
       setRows(list);
+      // Backend-only welcome refs for claimed partner accounts (Dec 25, 2026):
+      // support reads the ref from the partner record, never from the email.
+      const profileIds=[...new Set(list.map((r:any)=>r.partner_profile_id).filter(Boolean))];
+      if(profileIds.length){
+        const {data:profiles}=await supabase.from('partner_profiles').select('id,welcome_ref').in('id',profileIds);
+        setWelcomeRefs(Object.fromEntries((profiles||[]).filter((p:any)=>p.welcome_ref).map((p:any)=>[p.id,p.welcome_ref])));
+      } else setWelcomeRefs({});
       setDrafts(Object.fromEntries(list.map((r:any)=>[r.id,{...r,next_service_at:r.next_service_at?.slice(0,10)||'',scheduled_at:r.scheduled_at?.slice(0,10)||''}])));
       setPayDrafts(Object.fromEntries(list.map((r:any)=>[r.id,{payment_status:r.payment_status||'not_requested',payment_link:r.payment_link||'',payment_amount:r.payment_amount??''}])));
       // Partner-submitted photos live in the private quote-photos bucket;
@@ -125,7 +133,7 @@ export function AdminPartnerRequestsPanel() {
       <div className="flex flex-wrap justify-between gap-3">
         <div className="min-w-0">
           <p className="font-bold text-white break-words">{row.property}</p>
-          <p className="text-sm text-gray-400">{row.name} · {row.company||row.role||'Partner'} · <a className="text-emerald-300 underline" href={`mailto:${row.email}`}>{row.email}</a>{row.phone && <> · <a className="text-emerald-300 underline" href={`tel:${row.phone}`}>{row.phone}</a></>}</p>
+          <p className="text-sm text-gray-400">{row.name} · {row.company||row.role||'Partner'} · <a className="text-emerald-300 underline" href={`mailto:${row.email}`}>{row.email}</a>{row.phone && <> · <a className="text-emerald-300 underline" href={`tel:${row.phone}`}>{row.phone}</a></>}{row.partner_profile_id && welcomeRefs[row.partner_profile_id] && <> · Welcome ref: {welcomeRefs[row.partner_profile_id]}</>}</p>
           <p className="text-sm text-gray-400">{row.service} · {row.timeline||'No timeline'} · {new Date(row.created_at).toLocaleDateString()}</p>
           <p className="text-sm text-gray-500 mt-1">
             {row.partner_profile_id ? 'Claimed by a partner account' : 'Unclaimed guest request'}
