@@ -28,13 +28,14 @@ interface WizardData {
   stripeAccountId: string;
   stripeConnected: boolean;
   specialties: string[];
+  weeklyCapacity: string;
 }
 
 
 
 const STORAGE_KEY = 'landscaper_profile_wizard';
 
-export function ProfileCompletionWizard({ userId, onComplete }: { userId: string; onComplete: () => void }) {
+export function ProfileCompletionWizard({ userId, onComplete, initialStep }: { userId: string; onComplete: () => void; initialStep?: number }) {
   const supabase = useSupabaseClient();
   const [currentStep, setCurrentStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -58,23 +59,62 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
     stripeAccountId: '',
     stripeConnected: false,
     specialties: [],
+    weeklyCapacity: '',
   });
 
 
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
+    let hadDraft = false;
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setFormData({ specialties: [], ...parsed.data });
+        setFormData({ specialties: [], weeklyCapacity: '', ...parsed.data });
         setCurrentStep(parsed.step);
+        hadDraft = true;
       } catch (e) {
         console.error('Failed to load saved progress');
       }
     }
+    // Checklist deep link (Dec 26, 2026): open on the requested step when
+    // there is no in-progress draft to resume.
+    if (!hadDraft && initialStep && initialStep >= 1 && initialStep <= 7) {
+      setCurrentStep(initialStep);
+    }
+    if (!hadDraft) {
+      void prefillFromRecord();
+    }
     checkStripeStatus();
   }, []);
+
+  // Prefill from the saved landscaper record (Dec 26, 2026) so an operator
+  // who reopens the wizard to finish one checklist item does not have to
+  // re-enter — or accidentally blank — everything already on file. Only
+  // columns that exist in production are read (years_experience,
+  // insurance_policy_number, insurance_expiration, weekly_capacity).
+  const prefillFromRecord = async () => {
+    try {
+      const { data } = await supabase
+        .from('landscapers')
+        .select('business_name, years_experience, service_zip_codes, specialties, insurance_provider, insurance_policy_number, insurance_expiration, weekly_capacity, certifications')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!data) return;
+      setFormData(prev => ({
+        ...prev,
+        businessName: prev.businessName || data.business_name || '',
+        yearsInBusiness: prev.yearsInBusiness || (data.years_experience != null ? String(data.years_experience) : ''),
+        serviceZipCodes: prev.serviceZipCodes || data.service_zip_codes || '',
+        specialties: prev.specialties.length ? prev.specialties : (Array.isArray(data.specialties) ? data.specialties : []),
+        insuranceProvider: prev.insuranceProvider || data.insurance_provider || '',
+        policyNumber: prev.policyNumber || data.insurance_policy_number || '',
+        expirationDate: prev.expirationDate || (data.insurance_expiration ? String(data.insurance_expiration).slice(0, 10) : ''),
+        weeklyCapacity: prev.weeklyCapacity || (data.weekly_capacity != null ? String(data.weekly_capacity) : ''),
+        certifications: prev.certifications || (Array.isArray(data.certifications) ? data.certifications.join(', ') : ''),
+      }));
+    } catch { /* non-fatal: the wizard still works with blank fields */ }
+  };
 
   const checkStripeStatus = async () => {
     try {
@@ -127,7 +167,7 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
       case 2:
         return true; // Photo is optional
       case 3:
-        return !!formData.serviceZipCodes && !!formData.serviceRadius && formData.specialties.length > 0;
+        return !!formData.serviceZipCodes && !!formData.serviceRadius && formData.specialties.length > 0 && parseInt(formData.weeklyCapacity) > 0;
       case 4:
         return !!formData.licenseNumber;
       case 5:
@@ -215,6 +255,19 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
       // Store license info in certifications field instead if needed
       // USE UPSERT with onConflict: 'user_id' so this works even if
       // the landscaper record was not created during signup
+      //
+      // Dec 26, 2026 schema alignment: the payload previously sent five
+      // columns that do not exist in production (business_description,
+      // years_in_business, service_radius, policy_number,
+      // profile_photo_url) plus a plain string for the certifications
+      // text[] column, so a full wizard submit could not succeed against
+      // the live schema. Fields now map to the real columns
+      // (years_experience, insurance_policy_number, certifications[]),
+      // the form-only fields are no longer sent, and weekly_capacity —
+      // the column the onboarding checklist reads — is saved here.
+      const certificationsText = formData.licenseNumber
+        ? `License: ${formData.licenseNumber}${formData.certifications ? ', ' + formData.certifications : ''}`
+        : formData.certifications;
       const payload: Record<string, any> = {
           user_id: userId,
           // NOT NULL fields — required if this creates a new row
@@ -223,19 +276,14 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
           email: email,
           // Profile wizard fields
           business_name: formData.businessName,
-          business_description: formData.businessDescription,
-          years_in_business: parseInt(formData.yearsInBusiness),
+          years_experience: parseInt(formData.yearsInBusiness) || null,
           service_zip_codes: formData.serviceZipCodes,
-          service_radius: parseInt(formData.serviceRadius),
-          // license_number does not exist - store in certifications if needed
-          certifications: formData.licenseNumber 
-            ? `License: ${formData.licenseNumber}${formData.certifications ? ', ' + formData.certifications : ''}`
-            : formData.certifications,
+          certifications: certificationsText ? [certificationsText] : [],
           insurance_provider: formData.insuranceProvider,
-          policy_number: formData.policyNumber,
-          insurance_expiration: formData.expirationDate,
-          profile_photo_url: profilePhotoUrl || null,
+          insurance_policy_number: formData.policyNumber,
+          insurance_expiration: formData.expirationDate || null,
           specialties: formData.specialties,
+          weekly_capacity: parseInt(formData.weeklyCapacity) || null,
           updated_at: new Date().toISOString(),
       };
       // Trade-catered welcome (Dec 25, 2026): check whether trades were
@@ -396,6 +444,19 @@ export function ProfileCompletionWizard({ userId, onComplete }: { userId: string
                 onChange={(e) => updateField('serviceRadius', e.target.value)}
                 className="bg-black/40 border-emerald-500/30 text-emerald-100 w-full"
                 placeholder="25"
+              />
+            </div>
+            <div>
+              <Label className="text-emerald-300">Weekly Job Capacity *</Label>
+              <p className="text-xs text-emerald-200/50 mb-2">How many jobs can you finish in a typical week? We will not assign you more than this.</p>
+              <Input
+                type="number"
+                min="1"
+                inputMode="numeric"
+                value={formData.weeklyCapacity}
+                onChange={(e) => updateField('weeklyCapacity', e.target.value)}
+                className="bg-black/40 border-emerald-500/30 text-emerald-100 w-full min-h-[44px]"
+                placeholder="10"
               />
             </div>
           </>

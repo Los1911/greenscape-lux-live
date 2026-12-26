@@ -9,3 +9,4 @@
 // Other edge function names can be added here as needed
 export const EDGE_FN_LANDSCAPER_SIGNUP = "landscaper-signup-email";
 export const EDGE_FN_PARTNER_SIGNUP = "partner-signup-email";
+export const EDGE_FN_ONBOARDING_CHECKLIST = "onboarding-checklist-email";

@@ -5,6 +5,7 @@ import { realJobs, isCompletedOrReview, isActiveWork, landscaperEarnings, sumBy 
 import { useRealtimePatch, patchArray } from '@/hooks/useRealtimePatch';
 import { LiveLandscaperStats } from '@/components/landscaper/LiveLandscaperStats';
 import { StripeConnectOnboardingCard } from '@/components/landscaper/StripeConnectOnboardingCard';
+import { OnboardingChecklistCard } from '@/components/landscaper/OnboardingChecklistCard';
 import { LiveGPSTracker } from '@/components/tracking/LiveGPSTracker';
 import { BadgesSection } from '@/components/landscaper/BadgesSection';
 import { PerformanceInsightsCard } from '@/components/landscaper/PerformanceInsightsCard';
@@ -684,6 +685,10 @@ useEffect(() => {
 
   return (
     <div className="py-6 space-y-8">
+
+      {/* Real onboarding checklist (Dec 26, 2026): computed live from the
+          operator's record; sits above everything until paperwork is done. */}
+      <OnboardingChecklistCard profile={profile} />
 
       {/* ═══════════════════════════════════════════════════════════════════════
           SECTION 0: GREETING + TODAY'S SUMMARY
