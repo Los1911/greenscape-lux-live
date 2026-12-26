@@ -26,7 +26,11 @@ const FALLBACK_CONFIG: FallbackConfig = {
     publishableKey: ''
   },
   googleMaps: {
-    apiKey: 'AIzaSyDGAU0VsZYL67arpQfGy-1vWSANqe-mKo4'
+    // SECURITY FIX: Removed hardcoded Google Maps key - must be set via the
+    // VITE_GOOGLE_MAPS_API_KEY environment variable. Empty means "not
+    // configured": map features must check for a non-empty key and skip
+    // initialization gracefully instead of using a baked-in key.
+    apiKey: ''
   }
 };
 
@@ -55,7 +59,7 @@ export function getEnvironmentVariable(key: string): string {
 
     
     case 'VITE_GOOGLE_MAPS_API_KEY':
-      console.warn('⚠️ Using fallback Google Maps API key');
+      console.warn('⚠️ VITE_GOOGLE_MAPS_API_KEY is not set - Google Maps features will be disabled');
       return FALLBACK_CONFIG.googleMaps.apiKey;
     
     default:
