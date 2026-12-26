@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
+import SourceReport from './SourceReport';
 import { TrendingUp, Users, DollarSign, Calendar, BarChart3 } from 'lucide-react';
 
 interface AnalyticsData {
@@ -304,15 +305,10 @@ export default function AdvancedAnalytics() {
           <TabsContent value="customers">
             <Card>
               <CardHeader>
-                <CardTitle>Customer Acquisition</CardTitle>
+                <CardTitle>Customer Acquisition — Where Clients Come From</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-8">
-                  <p className="text-gray-500">Customer analytics visualization would go here</p>
-                  <p className="text-sm text-gray-400 mt-2">
-                    Total new customers: {data.customers.reduce((sum, item) => sum + item.new, 0)}
-                  </p>
-                </div>
+                <SourceReport days={parseInt(timeframe)} />
               </CardContent>
             </Card>
           </TabsContent>

@@ -11,12 +11,15 @@ interface BusinessMetrics {
   avgJobsPerCustomer: number;
   seasonalTrends: Array<{ month: string; jobs: number; revenue: number }>;
   pricingOptimization: Array<{ service: string; avgPrice: number; completionRate: number; demand: number }>;
-  growthMetrics: { monthlyGrowthRate: number; customerAcquisitionCost: number; revenuePerCustomer: number };
+  // customerAcquisitionCost stays null until real ad/lead spend is
+  // recorded somewhere. It was previously hardcoded to 45, a made-up
+  // figure presented as a measurement (removed Dec 26, 2026).
+  growthMetrics: { monthlyGrowthRate: number; customerAcquisitionCost: number | null; revenuePerCustomer: number };
 }
 
 const defaultMetrics: BusinessMetrics = {
   customerLifetimeValue: 0, customerRetentionRate: 0, avgJobsPerCustomer: 0, seasonalTrends: [], pricingOptimization: [],
-  growthMetrics: { monthlyGrowthRate: 0, customerAcquisitionCost: 0, revenuePerCustomer: 0 }
+  growthMetrics: { monthlyGrowthRate: 0, customerAcquisitionCost: null, revenuePerCustomer: 0 }
 };
 
 export default function BusinessIntelligence() {
@@ -79,7 +82,7 @@ export default function BusinessIntelligence() {
         setMetrics({
           customerLifetimeValue: clv, customerRetentionRate: retentionRate, avgJobsPerCustomer,
           seasonalTrends: Object.values(monthlyData).slice(-6), pricingOptimization,
-          growthMetrics: { monthlyGrowthRate, customerAcquisitionCost: 45, revenuePerCustomer: clv }
+          growthMetrics: { monthlyGrowthRate, customerAcquisitionCost: null, revenuePerCustomer: clv }
         });
       }
     } catch (err) {
@@ -138,6 +141,11 @@ export default function BusinessIntelligence() {
         <MetricCard title="Customer Lifetime Value" value={`$${metrics.customerLifetimeValue.toFixed(0)}`} icon={DollarSign} trend={12.5} />
         <MetricCard title="Customer Retention Rate" value={metrics.customerRetentionRate.toFixed(1)} suffix="%" icon={Users} trend={metrics.customerRetentionRate > 50 ? 8.2 : -3.1} />
         <MetricCard title="Monthly Growth Rate" value={metrics.growthMetrics.monthlyGrowthRate.toFixed(1)} suffix="%" icon={TrendingUp} trend={metrics.growthMetrics.monthlyGrowthRate} />
+        <MetricCard
+          title="Customer Acquisition Cost"
+          value={metrics.growthMetrics.customerAcquisitionCost == null ? 'Not tracked yet' : `$${metrics.growthMetrics.customerAcquisitionCost.toFixed(0)}`}
+          icon={Target}
+        />
       </div>
 
       <Card className="bg-black/60 backdrop-blur border border-green-500/25 p-6">

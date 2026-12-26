@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackPageView } from '@/lib/analytics';
+import { captureFirstTouch } from '@/lib/sourceAttribution';
 
 interface AnalyticsProps {
   children: React.ReactNode;
@@ -8,6 +9,13 @@ interface AnalyticsProps {
 
 export const AnalyticsProvider: React.FC<AnalyticsProps> = ({ children }) => {
   const location = useLocation();
+
+  // First-touch source attribution (Dec 26, 2026): capture the UTM tags
+  // and referrer of the visit that first brought this visitor here.
+  // captureFirstTouch never overwrites an existing first touch.
+  useEffect(() => {
+    captureFirstTouch();
+  }, []);
 
   useEffect(() => {
     // Track page views on route changes

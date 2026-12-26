@@ -548,6 +548,26 @@ Deno.serve(async (req)=>{
       });
     }
     const { name, email, phone, property_address, property_size, service_type, service_frequency, preferred_date, services, comments, internal_estimate, user_id: pid, photo_urls, sms_consent, sms_consent_at, sms_consent_version } = body;
+    // ── SOURCE ATTRIBUTION (Dec 26, 2026) ──────────────────────────────
+    // First-touch UTMs/referrer captured on landing + the optional
+    // self-reported heard_from answer. All optional: a missing or
+    // malformed value stores NULL and never blocks a quote. Values are
+    // length-capped plain strings; `source` is the derived channel label
+    // computed by the client (src/lib/sourceAttribution.ts) and is only
+    // accepted when it is one of the known labels.
+    const capStr = (v: unknown, max: number): string | null =>
+      typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
+    const SOURCE_LABELS = ['facebook', 'instagram', 'google', 'nextdoor', 'partner', 'referral', 'direct', 'other'];
+    const HEARD_FROM_VALUES = ['google_search', 'facebook', 'instagram', 'nextdoor', 'friend_neighbor', 'realtor_pm', 'saw_yard', 'other'];
+    const attribution = {
+      utm_source: capStr(body.utm_source, 200),
+      utm_medium: capStr(body.utm_medium, 200),
+      utm_campaign: capStr(body.utm_campaign, 200),
+      referrer: capStr(body.referrer, 500),
+      landing_page: capStr(body.landing_page, 500),
+      source: typeof body.source === 'string' && SOURCE_LABELS.includes(body.source) ? body.source : null,
+      heard_from: typeof body.heard_from === 'string' && HEARD_FROM_VALUES.includes(body.heard_from) ? body.heard_from : null
+    };
     // SMS consent evidence (PR #40 checkbox). Only an explicit true counts.
     // Timestamp: client submit time when sane, else server time. Version:
     // disclosure version shown at collection, defaulting to current.
@@ -652,7 +672,15 @@ Deno.serve(async (req)=>{
       needs_user_link: needsLink,
       sms_consent: smsConsent,
       sms_consent_at: smsConsentAt,
-      sms_consent_version: smsConsentVersion
+      sms_consent_version: smsConsentVersion,
+      // Source attribution (Dec 26, 2026)
+      utm_source: attribution.utm_source,
+      utm_medium: attribution.utm_medium,
+      utm_campaign: attribution.utm_campaign,
+      referrer: attribution.referrer,
+      landing_page: attribution.landing_page,
+      source: attribution.source,
+      heard_from: attribution.heard_from
     }).select().single();
     if (qe) {
       console.error('[quote] QUOTE INSERT FAIL', JSON.stringify({
@@ -712,7 +740,15 @@ Deno.serve(async (req)=>{
         payment_status: 'unpaid',
         sms_consent: smsConsent,
         sms_consent_at: smsConsentAt,
-        sms_consent_version: smsConsentVersion
+        sms_consent_version: smsConsentVersion,
+        // Source attribution carried through quote -> job (Dec 26, 2026)
+        utm_source: attribution.utm_source,
+        utm_medium: attribution.utm_medium,
+        utm_campaign: attribution.utm_campaign,
+        referrer: attribution.referrer,
+        landing_page: attribution.landing_page,
+        source: attribution.source,
+        heard_from: attribution.heard_from
       }).select().single();
       if (je) {
         console.error('[quote] JOB INSERT FAIL', JSON.stringify({

@@ -3,6 +3,7 @@ import SiteChrome from '@/components/SiteChrome';
 import SignedInLaneCTA from '@/components/SignedInLaneCTA';
 import { supabase } from '@/lib/supabase';
 import { trackAnalyticsEvent } from '@/lib/analytics';
+import { getAttributionStamp } from '@/lib/sourceAttribution';
 import { uploadPartnerPhotos } from '@/lib/partnerPhotoUpload';
 
 const roles = ['Realtor','Property manager','HOA / community manager','Landlord / investor','Other'];
@@ -30,12 +31,17 @@ export default function Partners() {
     setState('sending');
     const extras = extraProperties.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,24);
     const allProperties = [f.property.trim(), ...extras];
+    // Source attribution (Dec 26, 2026): first-touch UTMs/referrer,
+    // stamped by the RPC onto the partner request (source column + UTMs).
+    const stamp = getAttributionStamp();
     const base = {
       p_name:f.name.trim(), p_company:f.company.trim(), p_role:f.role,
       p_email:f.email.trim(), p_phone:f.phone.trim(),
       p_service:f.service, p_timeline:f.timeline.trim(),
       p_properties:f.properties.trim() || String(allProperties.length),
       p_details:f.details.trim(), p_email_consent:f.emailConsent, p_sms_consent:f.smsConsent,
+      p_utm_source:stamp.utm_source, p_utm_medium:stamp.utm_medium, p_utm_campaign:stamp.utm_campaign,
+      p_referrer:stamp.referrer, p_landing_page:stamp.landing_page, p_source:stamp.source,
     };
     const { error } = await supabase.rpc('gsl_partner_quote_request', { ...base, p_property: allProperties[0] });
     trackAnalyticsEvent('partner_quote_submit', { role: f.role, service: f.service, outcome: error ? 'error' : 'success' });
