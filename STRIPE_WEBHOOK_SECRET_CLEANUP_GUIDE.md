@@ -1,7 +1,7 @@
 # Stripe Webhook Secret Cleanup Guide
 
 ## Project: mwvcbedvnimabfwubazz
-## New Secret: whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+## New Secret: whsec_your_webhook_signing_secret_hereo
 
 ---
 
@@ -41,12 +41,12 @@ supabase secrets unset STRIPE_WEBHOOK_SECRET --project-ref mwvcbedvnimabfwubazz
 **Via Supabase Dashboard:**
 1. Go to **Settings** → **Edge Functions**
 2. Find or add `STRIPE_WEBHOOK_SECRET`
-3. Set value to: `whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o`
+3. Set value to: `whsec_your_webhook_signing_secret_hereo`
 4. Click **Save**
 
 **Via Supabase CLI:**
 ```bash
-supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o --project-ref mwvcbedvnimabfwubazz
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_your_webhook_signing_secret_hereo --project-ref mwvcbedvnimabfwubazz
 ```
 
 ---
@@ -148,6 +148,6 @@ const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
 - Cleaner configuration
 - Better security posture
 
-🔒 **New Secret:** whsec_rD6sorHSdQtfe50Lukotr3zwlK4faY7o
+🔒 **New Secret:** whsec_your_webhook_signing_secret_hereo
 📍 **Location:** Edge Function Secrets only
 🚀 **Status:** Ready to use immediately
