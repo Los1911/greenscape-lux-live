@@ -29,6 +29,7 @@ import {
   Repeat,
   Gift,
   MessagesSquare,
+  Inbox,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -65,6 +66,7 @@ import { EnvironmentVariablesDashboard } from '@/components/admin/EnvironmentVar
 import { SystemHealthMonitor } from '@/components/admin/SystemHealthMonitor';
 import TestUserManager from '@/components/admin/TestUserManager';
 import { InternalBoardPanel } from '@/components/admin/InternalBoardPanel';
+import { CommsBoardPanel } from '@/components/admin/CommsBoardPanel';
 
 
 /* ─── Types ──────────────────────────────────────────────── */
@@ -91,6 +93,7 @@ const NAV_GROUPS: NavGroup[] = [
     icon: MessagesSquare,
     items: [
       { id: 'conference-room', label: 'GSL Conference Room', icon: MessagesSquare },
+      { id: 'comms-board', label: 'Comms Board', icon: Inbox },
     ],
   },
   {
@@ -420,6 +423,7 @@ export function AdminLayout() {
             {activeSection === 'health' && <SystemHealthMonitor />}
             {activeSection === 'test-users' && <TestUserManager />}
             {activeSection === 'conference-room' && <InternalBoardPanel />}
+            {activeSection === 'comms-board' && <CommsBoardPanel />}
           </div>
         </main>
 
