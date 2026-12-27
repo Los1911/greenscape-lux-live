@@ -25,6 +25,21 @@ serve(async (req) => {
     }
 
     if (email && serverConfig.resendApiKey) {
+      // Address rule (Dec 27, 2026): reply_to follows the recipient's
+      // audience — operators (landscapers) reply to the operator inbox
+      // (support.team@); everyone else replies to customer support
+      // (support@). Role comes from the recipient's profile when a
+      // userId was supplied; default is the client audience, matching
+      // this function's noreply@ From.
+      let replyTo = 'support@greenscapelux.com'
+      if (userId) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', userId)
+          .maybeSingle()
+        if (profile?.role === 'landscaper') replyTo = 'support.team@greenscapelux.com'
+      }
       await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -33,7 +48,7 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           from: 'noreply@greenscapelux.com',
-          reply_to: 'support.team@greenscapelux.com',
+          reply_to: replyTo,
           to: [email],
           subject: title,
           html: `<p>${message}</p>`,

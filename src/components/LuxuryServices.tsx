@@ -73,7 +73,7 @@ const LuxuryServices: React.FC = () => {
           {cta}
         </div>
       </div>
-    <footer className="text-center pt-4 pb-8"><a href="mailto:support.team@greenscapelux.com?subject=Report%20an%20issue" className="text-sm text-gray-400 hover:text-emerald-400 underline underline-offset-4">Report an issue</a></footer>
+    <footer className="text-center pt-4 pb-8"><a href="mailto:support@greenscapelux.com?subject=Report%20an%20issue" className="text-sm text-gray-400 hover:text-emerald-400 underline underline-offset-4">Report an issue</a></footer>
     </section>
   );
 };

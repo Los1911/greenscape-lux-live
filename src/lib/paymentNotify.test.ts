@@ -120,8 +120,9 @@ describe('wiring — the webhook actually uses the planner', () => {
     expect(webhook).toContain('`Bearer ${serverConfig.supabaseServiceRoleKey}`');
   });
 
-  it('sender standard: noreply From, support.team@ reply_to', () => {
+  it('sender standard: noreply From, support@ reply_to (Dec 27 address rule)', () => {
     expect(webhook).toContain('noreply@greenscapelux.com');
-    expect(webhook).toContain('support.team@greenscapelux.com');
+    expect(webhook).toContain("const REPLY_TO = 'support@greenscapelux.com'");
+    expect(webhook).not.toContain("const REPLY_TO = 'support.team@greenscapelux.com'");
   });
 });

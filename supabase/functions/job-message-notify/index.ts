@@ -32,8 +32,11 @@ import { serverConfig } from "../_shared/serverConfig.ts";
 //   - The other participant gets a short email: new message, job
 //     reference, 140-char preview, dashboard link. From follows the
 //     Dec 26 sender standard: noreply@ for clients (client-facing),
-//     support.team@ for landscapers (operator-facing), reply_to
-//     support.team@ for both.
+//     support.team@ for landscapers (operator-facing). Reply_to
+//     follows the recipient (address rule, Dec 27, 2026):
+//     support@greenscapelux.com for clients (customer support),
+//     support.team@ for landscapers (operator-facing). The admin
+//     alert keeps its existing reply_to.
 //   - The admin alert address (ADMIN_ALERT_EMAIL env, default
 //     admin.1@greenscapelux.com — the codebase's internal-notification
 //     address) gets an alert on every client/landscaper post.
@@ -56,6 +59,8 @@ const ADMIN_ALERT_EMAIL = Deno.env.get("ADMIN_ALERT_EMAIL") || "admin.1@greensca
 const FROM_NO_REPLY = "GreenScape Lux <noreply@greenscapelux.com>";
 const FROM_SUPPORT = "GreenScape Lux <support.team@greenscapelux.com>";
 const REPLY_TO = "support.team@greenscapelux.com";
+const REPLY_TO_CLIENT = "support@greenscapelux.com";
+const REPLY_TO_OPERATOR = "support.team@greenscapelux.com";
 const ADMIN_EMAIL_ALLOWLIST = new Set(["cmatthews@greenscapelux.com", "admin.1@greenscapelux.com"]);
 
 const ALLOW_ORIGINS = new Set(["https://greenscapelux.com", "http://localhost:5173"]);
@@ -119,6 +124,7 @@ async function sendEmail(opts: {
   kind: "participant" | "admin_alert";
   intendedTo: string;
   from: string;
+  replyTo: string;
   subject: string;
   html: string;
   test: boolean;
@@ -137,7 +143,7 @@ async function sendEmail(opts: {
   try {
     const result = await resend.emails.send({
       from: opts.from,
-      replyTo: REPLY_TO,
+      replyTo: opts.replyTo,
       to: [to],
       subject,
       html: opts.html,
@@ -246,6 +252,7 @@ async function processMessage(ctx: MessageContext, test: boolean) {
       kind: "participant",
       intendedTo: intended,
       from: role === "landscaper" ? FROM_SUPPORT : FROM_NO_REPLY,
+      replyTo: role === "landscaper" ? REPLY_TO_OPERATOR : REPLY_TO_CLIENT,
       subject,
       html: jobMessageNotificationTemplate({
         name: participantNameFor(role),
@@ -267,6 +274,7 @@ async function processMessage(ctx: MessageContext, test: boolean) {
       kind: "admin_alert",
       intendedTo: ADMIN_ALERT_EMAIL,
       from: FROM_NO_REPLY,
+      replyTo: REPLY_TO,
       subject,
       html: jobMessageAdminAlertTemplate({
         jobRef,

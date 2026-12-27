@@ -23,8 +23,10 @@ import { formatDollars } from "../_shared/paymentNotify.ts";
 // customer_id, or the job's client ids) or be an admin — checked
 // against the caller's JWT, never against a body-supplied user id.
 //
-// Sender standard (PR #91): From noreply@greenscapelux.com,
-// reply_to support.team@greenscapelux.com.
+// Sender standard (PR #91, address rule Dec 27, 2026): From
+// noreply@greenscapelux.com, reply_to support@greenscapelux.com
+// (this receipt goes to the client; customer support is support@'s
+// job, support.team@ is operator-facing only).
 //
 // TEST MODE: { mode:'test', transactionId } redirects the send to
 // cmatthews@greenscapelux.com with a [TEST] subject prefix and reports
@@ -39,7 +41,7 @@ const corsHeaders = {
 
 const TEST_EMAIL = "cmatthews@greenscapelux.com";
 const FROM_NO_REPLY = "GreenScape Lux <noreply@greenscapelux.com>";
-const REPLY_TO = "support.team@greenscapelux.com";
+const REPLY_TO = "support@greenscapelux.com";
 const SITE_URL = "https://greenscapelux.com";
 
 const supabase = createClient(

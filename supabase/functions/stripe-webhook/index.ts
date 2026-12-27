@@ -56,8 +56,10 @@ async function logEdgeError(error: any) {
 // redelivery never double-emails). A failed SEND deletes the claim so
 // a later redelivery can retry.
 //
-// Sender standard (PR #91): From noreply@greenscapelux.com (client-
-// facing), reply_to support.team@greenscapelux.com. Test jobs never
+// Sender standard (PR #91, address rule Dec 27, 2026): From
+// noreply@greenscapelux.com (client-facing), reply_to
+// support@greenscapelux.com — customer support is support@'s job;
+// support.team@ is operator-facing only. Test jobs never
 // email (planner rule, codebase convention).
 //
 // TEST MODE: a POST whose Authorization is exactly the service role
@@ -70,7 +72,7 @@ async function logEdgeError(error: any) {
 
 const TEST_EMAIL = 'cmatthews@greenscapelux.com'
 const FROM_NO_REPLY = 'GreenScape Lux <noreply@greenscapelux.com>'
-const REPLY_TO = 'support.team@greenscapelux.com'
+const REPLY_TO = 'support@greenscapelux.com'
 const SITE_URL = 'https://greenscapelux.com'
 
 interface PaymentJobFacts {

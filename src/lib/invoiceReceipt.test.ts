@@ -79,7 +79,8 @@ describe('wiring — generate-invoice is real and the page tells the truth', () 
 
   it('the function sends via the sender standard', () => {
     expect(fn).toContain('noreply@greenscapelux.com');
-    expect(fn).toContain('support.team@greenscapelux.com');
+    expect(fn).toContain('const REPLY_TO = "support@greenscapelux.com"');
+    expect(fn).not.toContain('support.team@greenscapelux.com');
     expect(fn).toContain('cmatthews@greenscapelux.com'); // test-mode lock
   });
 
