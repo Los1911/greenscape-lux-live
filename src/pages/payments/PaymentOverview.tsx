@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 
 import { supabase } from '@/lib/supabase';
-import { DollarSign, TrendingUp, Clock, CheckCircle, AlertCircle, CreditCard, Receipt, Download, RefreshCw } from 'lucide-react';
+import { DollarSign, TrendingUp, Clock, CheckCircle, AlertCircle, CreditCard, Receipt, Mail, RefreshCw } from 'lucide-react';
 
 interface PaymentStats {
   totalRevenue: number;
@@ -79,16 +79,19 @@ export default function PaymentOverview() {
   };
 
   const handleRefresh = async () => { setRefreshing(true); await fetchPaymentData(); setRefreshing(false); toast({ title: "Refreshed" }); };
-  const handleDownloadInvoice = async (transactionId: string) => {
+  // Emails the client a receipt summary for the payment via the
+  // generate-invoice Edge Function. (Dec 26, 2026: this used to invoke
+  // a function that had never existed and fake a PDF download from the
+  // error response. The function is real now, and the honest behavior
+  // is an emailed receipt — silent-failure audit fix.)
+  const handleEmailReceipt = async (transactionId: string) => {
     try {
-      const { data, error } = await supabase.functions.invoke('generate-invoice', { body: { transactionId, userId } });
+      const { data, error } = await supabase.functions.invoke('generate-invoice', { body: { transactionId } });
       if (error) throw error;
-      const blob = new Blob([data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `invoice-${transactionId}.pdf`; a.click();
-      toast({ title: "Success", description: "Invoice downloaded" });
+      if (!data?.emailed) throw new Error(data?.error || 'Receipt could not be sent');
+      toast({ title: "Receipt sent", description: "We emailed your receipt summary for this payment." });
     } catch (error) {
-      toast({ title: "Error", description: "Failed to download invoice", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to email receipt", variant: "destructive" });
     }
   };
 
@@ -168,7 +171,7 @@ export default function PaymentOverview() {
                     <div className="flex items-center gap-3">
                       <span className="font-semibold text-white">${((t?.amount || 0) / 100).toFixed(2)}</span>
                       {getStatusBadge(t?.status || 'pending')}
-                      <Button variant="outline" size="sm" onClick={() => t?.id && handleDownloadInvoice(t.id)} className="border-slate-600 text-white hover:bg-slate-600"><Download className="h-4 w-4" /></Button>
+                      <Button variant="outline" size="sm" title="Email me a receipt for this payment" onClick={() => t?.id && handleEmailReceipt(t.id)} className="border-slate-600 text-white hover:bg-slate-600"><Mail className="h-4 w-4" /></Button>
                     </div>
                   </div>
                 ))}
