@@ -614,3 +614,115 @@ export function jobMessageAdminAlertTemplate({ jobRef, senderName, senderRole, s
     </html>
   `;
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// PAYMENT NOTIFICATION TEMPLATES (Dec 26, 2026) — fired by the
+// stripe-webhook via _shared/paymentNotify.ts. Before this, a
+// successful payment and a failed payment both notified NOBODY: the
+// webhook only flipped database state (silent-failure audit, Dec 26).
+// ═══════════════════════════════════════════════════════════════════════
+
+export function paymentReceivedTemplate({ name, jobRef, serviceLabel, amountDisplay, dashboardUrl }: {
+  name: string;
+  jobRef: string;
+  serviceLabel?: string | null;
+  amountDisplay?: string | null;
+  dashboardUrl: string;
+}): string {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Payment Received - GreenScape Lux</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Payment Received</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${escHtml(name)},</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">We received your payment${amountDisplay ? ` of <strong>${escHtml(amountDisplay)}</strong>` : ''} for job <strong>${escHtml(jobRef)}</strong>${serviceLabel ? ` (${escHtml(serviceLabel)})` : ''}. Thank you!</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">What happens next: your job is confirmed and will be scheduled. We will let you know as soon as a landscaper is assigned and again when work is on the way. You can follow everything from your dashboard.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${escHtml(dashboardUrl)}" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">View Your Job</a>
+          </div>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+export function paymentFailedTemplate({ name, jobRef, serviceLabel, amountDisplay, dashboardUrl }: {
+  name: string;
+  jobRef: string;
+  serviceLabel?: string | null;
+  amountDisplay?: string | null;
+  dashboardUrl: string;
+}): string {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Payment Failed - GreenScape Lux</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Your Payment Did Not Go Through</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${escHtml(name)},</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">We tried to process your payment${amountDisplay ? ` of <strong>${escHtml(amountDisplay)}</strong>` : ''} for job <strong>${escHtml(jobRef)}</strong>${serviceLabel ? ` (${escHtml(serviceLabel)})` : ''}, but it was declined. Your booking is not confirmed yet.</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">How to fix it: open your dashboard, update your payment method, and retry the payment. If your bank declined the charge, you may need to approve it with them first. Questions? Just reply to this email.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${escHtml(dashboardUrl)}" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Update Payment Method</a>
+          </div>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+export function invoiceReceiptTemplate({ name, jobRef, lines, dashboardUrl }: {
+  name: string;
+  jobRef: string;
+  lines: Array<{ label: string; value: string }>;
+  dashboardUrl: string;
+}): string {
+  const rows = lines.map((l) => `
+          <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #222222;">
+            <span style="color: ${globalEmailStyles.secondaryTextColor}; font-size: 15px;">${escHtml(l.label)}</span>
+            <span style="font-size: 15px; font-weight: 600;">${escHtml(l.value)}</span>
+          </div>`).join('');
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Your Receipt - GreenScape Lux</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">Your Receipt</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${escHtml(name)},</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Here is the receipt summary for job <strong>${escHtml(jobRef)}</strong> that you requested from your payments page.</p>
+          <div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid ${globalEmailStyles.borderColor};">
+            ${rows}
+          </div>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${escHtml(dashboardUrl)}" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">View in Dashboard</a>
+          </div>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}

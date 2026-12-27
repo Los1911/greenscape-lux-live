@@ -114,8 +114,53 @@ const NewRequests: React.FC = () => {
 
       if (error) throw error;
 
+      // Notify via notify-job-event — the same function and payload
+      // job-execution's 'accept' action uses (event 'job_assigned'
+      // with per-recipient targets). This page accepts by direct DB
+      // update, so it must fire the notification itself. (Dec 26,
+      // 2026: this previously invoked 'job-acceptance-notification',
+      // a function that has never existed — every accept silently
+      // notified nobody. Silent-failure audit fix.)
       try {
-        await supabase.functions.invoke('job-acceptance-notification', { body: { jobId, landscaperId: user.id } });
+        const { data: acceptedJob } = await supabase
+          .from('jobs')
+          .select('client_id, client_user_id, user_id, customer_phone, service_name, service_type')
+          .eq('id', jobId)
+          .maybeSingle();
+
+        const serviceName = acceptedJob?.service_name || acceptedJob?.service_type || 'service';
+        const clientUserId = acceptedJob?.client_id || acceptedJob?.client_user_id || acceptedJob?.user_id || null;
+        const targets: Record<string, any>[] = [];
+
+        if (clientUserId) {
+          const clientTarget: Record<string, any> = {
+            user_id: clientUserId,
+            role: 'client',
+            title: 'Landscaper Assigned',
+            message: `Assigned to ${serviceName}`,
+            link: '/client-dashboard/jobs',
+            metadata: { job_id: jobId, landscaper_id: landscaperProfile?.id || user.id },
+          };
+          const phone = acceptedJob?.customer_phone?.trim();
+          if (phone && phone.length >= 7) {
+            clientTarget.phone = phone;
+            clientTarget.sms_message = `GreenScape Lux: Landscaper assigned to your ${serviceName} job.`;
+          }
+          targets.push(clientTarget);
+        }
+
+        targets.push({
+          user_id: user.id,
+          role: 'landscaper',
+          title: 'Job Accepted',
+          message: `You accepted: ${serviceName}`,
+          link: '/landscaper-dashboard/jobs',
+          metadata: { job_id: jobId },
+        });
+
+        await supabase.functions.invoke('notify-job-event', {
+          body: { event: 'job_assigned', job_id: jobId, metadata: { targets } },
+        });
       } catch (notificationError) {
         console.warn('[NEW REQUESTS] Notification failed:', notificationError);
       }

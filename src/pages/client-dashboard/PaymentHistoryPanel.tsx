@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CreditCard, Receipt, Download, Filter, Calendar, ChevronDown, Wallet, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, Sparkles, Plus, Trash2, Star, Shield, Lock } from 'lucide-react';
-import { supabase, getSupabaseAnonKeyForFetch } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
@@ -602,7 +602,6 @@ export const PaymentHistoryPanel: React.FC<{ refreshTrigger?: number }> = ({ ref
   });
   const [loading, setLoading] = useState(true);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [seedingTransaction, setSeedingTransaction] = useState(false);
 
 
   // ── Fetch on mount and when refreshTrigger changes (realtime) ──
@@ -767,82 +766,6 @@ export const PaymentHistoryPanel: React.FC<{ refreshTrigger?: number }> = ({ ref
   };
 
 
-  // ============================================
-  // DEV/TEST ONLY: Seed Test Billing Transaction
-  // Remove this function and button before production
-  // ============================================
-  const handleSeedTestTransaction = async () => {
-    if (!user) {
-      console.error('[DEV] No user logged in - cannot seed transaction');
-      toast({
-        title: "Error",
-        description: "You must be logged in to seed a test transaction",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setSeedingTransaction(true);
-    console.log('[DEV] Starting seed-billing-transaction call for user:', user.id);
-
-    try {
-      // Get the current session to retrieve the access token
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      
-      if (sessionError || !sessionData?.session?.access_token) {
-        throw new Error('Failed to get session access token');
-      }
-
-      const accessToken = sessionData.session.access_token;
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://mwvcbedvnimabfwubazz.supabase.co';
-
-      console.log('[DEV] Calling seed-billing-transaction edge function...');
-
-      // Get the anon key for the apikey header (required for Supabase edge functions)
-      const anonKey = getSupabaseAnonKeyForFetch();
-
-      const response = await fetch(`${supabaseUrl}/functions/v1/seed-billing-transaction`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`,
-          'apikey': anonKey,
-        },
-        body: JSON.stringify({
-          userId: user.id,
-        }),
-      });
-
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        console.error('[DEV] seed-billing-transaction error:', result);
-        throw new Error(result.error || result.message || 'Failed to seed transaction');
-      }
-
-      console.log('[DEV] seed-billing-transaction success:', result);
-      
-      toast({
-        title: "Test Transaction Seeded",
-        description: "A test billing transaction has been created. Refreshing data...",
-      });
-
-      // Refresh the payment data to show the new transaction
-      await fetchPaymentData();
-
-    } catch (error: any) {
-      console.error('[DEV] Error seeding test transaction:', error);
-      toast({
-        title: "Seed Failed",
-        description: error.message || 'Failed to seed test transaction',
-        variant: "destructive",
-      });
-    } finally {
-      setSeedingTransaction(false);
-    }
-  };
-
   // Filter transactions
   const filteredTransactions = selectedFilter === 'all'
     ? transactions
@@ -902,40 +825,6 @@ export const PaymentHistoryPanel: React.FC<{ refreshTrigger?: number }> = ({ ref
             </p>
           )}
         </div>
-
-        {/* ============================================ */}
-        {/* DEV/TEST ONLY: Seed Test Transaction Button */}
-        {/* Hidden in production via environment check  */}
-        {/* ============================================ */}
-        {import.meta.env.DEV && (
-          <div className="mt-8 p-4 rounded-xl border-2 border-dashed border-amber-500/30 bg-amber-500/5">
-            <div className="flex items-center gap-2 mb-3">
-              <AlertCircle className="h-5 w-5 text-amber-400" />
-              <span className="text-sm font-semibold text-amber-400 uppercase tracking-wider">Dev/Test Only</span>
-            </div>
-            <p className="text-xs text-gray-400 mb-3">
-              Click the button below to seed a test billing transaction for the current user. 
-              This calls the <code className="text-amber-300 bg-black/40 px-1 rounded">seed-billing-transaction</code> edge function.
-            </p>
-            <button
-              onClick={handleSeedTestTransaction}
-              disabled={seedingTransaction || !user}
-              className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 font-medium text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {seedingTransaction ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Seeding Transaction...</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" />
-                  <span>Seed Test Billing Transaction</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
 
       </div>
 
