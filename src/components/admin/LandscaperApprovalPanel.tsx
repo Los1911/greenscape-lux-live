@@ -9,6 +9,12 @@ import { AlertTriangle, CheckCircle, XCircle, FileText, Shield, RefreshCw, MapPi
 import { approvalBlockers } from '@/lib/vendorTrades';
 import { VENDOR_AGREEMENT_VERSION } from '@/lib/vendorTerms';
 import { dispatchBlockers } from '@/lib/dispatchReadiness';
+import {
+  PAYOUT_OVERRIDE_LANDSCAPER_ID,
+  isPayoutOverrideActive,
+  isPayoutOverrideExpired,
+} from '@/lib/payoutOverride';
+import { formatOverrideDate } from '@/lib/onboardingChecklist';
 
 interface WorkArea {
   id: string;
@@ -42,6 +48,10 @@ interface Landscaper {
   dispatch_blockers: string[];
   specialties?: string[];
   weekly_capacity?: number | null;
+  /** The landscaper record's own email (override identity), distinct from the profile email above. */
+  landscaper_email?: string;
+  payout_override?: boolean | null;
+  payout_override_expires_at?: string | null;
   welcome_ref?: string;
   vendor_terms_accepted?: boolean;
   vendor_terms_accepted_at?: string;
@@ -70,7 +80,7 @@ export function LandscaperApprovalPanel() {
       // First, get landscaper records with their actual columns
       // NOTE: license_number column does not exist in the database - do not include it
       let { data: landscaperData, error: landscaperError } = await supabase.from('landscapers')
-        .select('id, user_id, business_name, approved, insurance_verified, insurance_file, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, certifications, specialties, welcome_ref, trades, service_zip_codes, weekly_capacity, available, stripe_payouts_enabled, connect_payouts_enabled, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false });
+        .select('id, user_id, email, business_name, approved, insurance_verified, insurance_file, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, certifications, specialties, welcome_ref, trades, service_zip_codes, weekly_capacity, available, stripe_payouts_enabled, connect_payouts_enabled, stripe_connect_id, payout_override, payout_override_expires_at, created_at, updated_at').order('created_at', { ascending: false });
       if (landscaperError) {
         // Fallback on ANY schema error so the list never blanks on a missing column
         ({ data: landscaperData, error: landscaperError } = await supabase.from('landscapers').select('id, user_id, business_name, approved, insurance_verified, stripe_connect_id, created_at, updated_at').order('created_at', { ascending: false }) as any);
@@ -160,11 +170,14 @@ export function LandscaperApprovalPanel() {
           license_file: (l as any).certifications || '',
           specialties: (l as any).specialties || [],
           weekly_capacity: (l as any).weekly_capacity ?? null,
+          landscaper_email: (l as any).email || '',
+          payout_override: (l as any).payout_override ?? null,
+          payout_override_expires_at: (l as any).payout_override_expires_at ?? null,
           welcome_ref: (l as any).welcome_ref || '',
           vendor_terms_accepted: termsMap.has(l.user_id),
           vendor_terms_accepted_at: termsMap.get(l.user_id)?.accepted_at || '',
           blockers: approvalBlockers({...(l as any), vendor_terms_accepted: termsMap.has(l.user_id)}),
-          dispatch_blockers: dispatchBlockers({...(l as any), agreement_accepted: termsMap.has(l.user_id), service_areas: (workAreasMap.get(l.id)||[]).map((w:any)=>w.zip_code)}),
+          dispatch_blockers: dispatchBlockers({...(l as any), record_email: (l as any).email || null, agreement_accepted: termsMap.has(l.user_id), service_areas: (workAreasMap.get(l.id)||[]).map((w:any)=>w.zip_code)}),
           approval_date: l.updated_at || '',
           created_at: l.created_at || '',
           work_areas: workAreasMap.get(l.id) || [],
@@ -301,6 +314,20 @@ export function LandscaperApprovalPanel() {
           <p className={(landscaper.dispatch_blockers.length===0 ? 'text-xs text-emerald-300 px-1' : 'text-xs text-amber-300 px-1') + ' break-words whitespace-normal max-w-full min-w-0'}>
             {landscaper.dispatch_blockers.length===0 ? 'Dispatch-ready' : `Not dispatch-ready: ${landscaper.dispatch_blockers.join(', ')}`}
           </p>
+          {landscaper.id === PAYOUT_OVERRIDE_LANDSCAPER_ID && isPayoutOverrideActive({ email: landscaper.landscaper_email, payout_override: landscaper.payout_override, payout_override_expires_at: landscaper.payout_override_expires_at }) ? (
+            <p className="px-1">
+              <span className="inline-block text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                Payout override — manual settlement until {landscaper.payout_override_expires_at ? formatOverrideDate(landscaper.payout_override_expires_at) : ''}
+              </span>
+            </p>
+          ) : null}
+          {landscaper.id === PAYOUT_OVERRIDE_LANDSCAPER_ID && isPayoutOverrideExpired({ email: landscaper.landscaper_email, payout_override: landscaper.payout_override, payout_override_expires_at: landscaper.payout_override_expires_at }) ? (
+            <p className="px-1">
+              <span className="inline-block text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded bg-red-500/15 border border-red-400/50 text-red-300">
+                Payout override expired {landscaper.payout_override_expires_at ? formatOverrideDate(landscaper.payout_override_expires_at) : ''}
+              </span>
+            </p>
+          ) : null}
           <p className="text-xs text-gray-400 px-1">Weekly capacity: {landscaper.weekly_capacity && landscaper.weekly_capacity > 0 ? `${landscaper.weekly_capacity} jobs/week` : 'Not set'}</p>
           {landscaper.welcome_ref ? <p className="text-xs text-gray-400 px-1">Welcome ref: {landscaper.welcome_ref}</p> : null}
           </div>

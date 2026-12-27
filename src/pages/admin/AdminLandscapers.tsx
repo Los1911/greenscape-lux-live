@@ -9,6 +9,7 @@ import { AdminMobileAccordion } from '@/components/admin/layout/AdminMobileAccor
 import { AdminMobileSectionNav } from '@/components/admin/layout/AdminMobileSectionNav'
 
 import { LandscaperApprovalPanel } from '@/components/admin/LandscaperApprovalPanel'
+import { BradPayoutOverridePanel } from '@/components/admin/BradPayoutOverridePanel'
 import TierManagementPanel from '@/components/admin/TierManagementPanel'
 import PromotionQueuePanel from '@/components/admin/PromotionQueuePanel'
 import BadgeManagementPanel from '@/components/admin/BadgeManagementPanel'
@@ -203,6 +204,10 @@ export default function AdminLandscapers() {
       >
         <SafeAdminSection name="Landscaper Approvals">
           <LandscaperApprovalPanel />
+        </SafeAdminSection>
+
+        <SafeAdminSection name="Brad Payout Override">
+          <BradPayoutOverridePanel />
         </SafeAdminSection>
       </AdminMobileAccordion>
 

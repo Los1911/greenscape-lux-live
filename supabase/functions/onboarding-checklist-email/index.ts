@@ -72,7 +72,7 @@ const LANDSCAPER_FIELDS =
   "id, user_id, first_name, last_name, email, terms_accepted_at, stripe_payouts_enabled, " +
   "connect_payouts_enabled, stripe_connect_id, stripe_details_submitted, connect_details_submitted, " +
   "insurance_file, insurance_verified, insurance_expiration, insurance_expiry_date, " +
-  "service_zip_codes, specialties, weekly_capacity";
+  "service_zip_codes, specialties, weekly_capacity, payout_override, payout_override_expires_at";
 
 // Gather the live inputs for one landscaper record — the same fields the
 // dashboard card gathers — then run the shared computation.
@@ -109,6 +109,9 @@ async function gatherChecklist(landscaper: Record<string, unknown>) {
     workAreaZips: (areaRows || []).map((r) => r.zip_code as string),
     specialties: (landscaper.specialties as string[]) ?? null,
     weeklyCapacity: (landscaper.weekly_capacity as number) ?? null,
+    recordEmail: (landscaper.email as string) ?? null,
+    payoutOverride: (landscaper.payout_override as boolean) ?? null,
+    payoutOverrideExpiresAt: (landscaper.payout_override_expires_at as string) ?? null,
   };
   return computeOnboardingChecklist(input);
 }

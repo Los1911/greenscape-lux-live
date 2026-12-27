@@ -64,6 +64,9 @@ export function OnboardingChecklistCard({ profile }: { profile: any }) {
       workAreaZips,
       specialties: profile.specialties ?? null,
       weeklyCapacity: profile.weekly_capacity ?? null,
+      recordEmail: profile.email ?? null,
+      payoutOverride: profile.payout_override ?? null,
+      payoutOverrideExpiresAt: profile.payout_override_expires_at ?? null,
     });
   }, [profile, hasAgreementAcceptance, workAreaZips]);
 
@@ -119,6 +122,11 @@ export function OnboardingChecklistCard({ profile }: { profile: any }) {
             <div className="flex-1 min-w-0">
               <p className={`text-sm font-medium ${item.done ? 'text-emerald-200/60' : 'text-emerald-100'}`}>
                 {item.label}
+                {item.viaOverride ? (
+                  <span className="ml-2 align-middle text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                    Override
+                  </span>
+                ) : null}
                 {item.done && item.detail ? <span className="text-emerald-300/50 font-normal"> — {item.detail}</span> : null}
               </p>
               {!item.done && item.reason ? (
@@ -131,6 +139,15 @@ export function OnboardingChecklistCard({ profile }: { profile: any }) {
                 className="shrink-0 inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-200 text-sm font-medium hover:bg-emerald-500/30"
               >
                 Complete
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+            {item.done && item.viaOverride && (
+              <Link
+                to={item.href}
+                className="shrink-0 inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg bg-amber-500/15 border border-amber-400/50 text-amber-200 text-sm font-medium hover:bg-amber-500/25"
+              >
+                Finish Stripe setup
                 <ArrowRight className="w-4 h-4" />
               </Link>
             )}

@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { invokeEdgeFunction } from '@/lib/edgeFunctionClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { PAYOUT_RELEASABLE_STATUSES } from '@/lib/jobLifecycleContract';
+import { isPayoutOverrideActive } from '@/lib/payoutOverride';
+import { formatOverrideDate } from '@/lib/onboardingChecklist';
 import { 
   DollarSign, 
   CheckCircle, 
@@ -52,6 +54,11 @@ interface PayoutEligibleJob {
 
   payout_released_at: string | null;
   payout_released_by: string | null;
+
+  /** Brad payout-override job: settles manually via payout_override_ledger.
+   *  NEVER released through Stripe Connect. */
+  manual_settlement?: boolean;
+  override_expires_at?: string | null;
 }
 
 
@@ -86,6 +93,7 @@ export default function AdminPayoutQueue() {
   // LIFECYCLE ENFORCEMENT: Full payout eligibility check matching edge function.
   // ALL conditions must be true for the Release button to be enabled.
   const canReleasePayout = (job: PayoutEligibleJob) => {
+    if (job.manual_settlement) return false;
     if (!isReleasable(job.payout_status)) return false;
     if (!job.client_paid) return false;
     const amt = job.landscaper_payout || job.payout_amount || 0;
@@ -95,6 +103,9 @@ export default function AdminPayoutQueue() {
 
   // Returns the specific reason a payout can't be released (for UI display)
   const getBlockingReason = (job: PayoutEligibleJob): string | null => {
+    if (job.manual_settlement) {
+      return 'Payout override — this job settles manually through the Brad payout override ledger. Do not release via Stripe.';
+    }
     if (!isReleasable(job.payout_status)) {
       return `Payout status "${job.payout_status}" is not releasable. Must be: ${(PAYOUT_RELEASABLE_STATUSES as readonly string[]).join(', ')}`;
     }
@@ -170,8 +181,16 @@ export default function AdminPayoutQueue() {
       
       const { data: landscapersData } = await supabase
         .from('landscapers')
-        .select('id, user_id, business_name')
+        .select('id, user_id, business_name, email, payout_override, payout_override_expires_at')
         .in('id', landscaperIds);
+
+      // Manual-settlement jobs (Brad payout override): anything already in
+      // the override ledger, plus Brad's jobs while the override is active.
+      const { data: overrideLedgerData } = await supabase
+        .from('payout_override_ledger')
+        .select('job_id')
+        .in('job_id', jobIds);
+      const overrideLedgerJobIds = new Set((overrideLedgerData || []).map((r: any) => r.job_id));
 
       const userIds = (landscapersData || []).map(l => l.user_id).filter(Boolean);
       
@@ -254,6 +273,15 @@ export default function AdminPayoutQueue() {
               return null;
             })(),
             
+            manual_settlement:
+              overrideLedgerJobIds.has(job.id) ||
+              isPayoutOverrideActive({
+                email: (landscaper as any)?.email,
+                payout_override: (landscaper as any)?.payout_override,
+                payout_override_expires_at: (landscaper as any)?.payout_override_expires_at,
+              }),
+            override_expires_at: (landscaper as any)?.payout_override_expires_at || null,
+
             landscaper_id: job.landscaper_id,
             // Landscaper identity: full name > business_name > email. Never "Unknown".
             landscaper_name: (() => {
@@ -329,6 +357,10 @@ export default function AdminPayoutQueue() {
 
   const handleReleasePayout = async (job: PayoutEligibleJob) => {
     if (!user) return;
+    if (job.manual_settlement) {
+      alert('Payout override: this job settles manually through the Brad payout override ledger. It must not be released via Stripe.');
+      return;
+    }
     if (!job.client_paid) {
       alert('Cannot release payout: client has not paid for this job.');
       return;
@@ -576,6 +608,11 @@ export default function AdminPayoutQueue() {
                       {job.landscaper_business_name && (
                         <span className="text-gray-400 text-xs truncate block">{job.landscaper_business_name}</span>
                       )}
+                      {job.manual_settlement && (
+                        <span className="inline-block mt-1 text-[10px] font-bold tracking-wide uppercase px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                          Override — manual settlement{job.override_expires_at ? ` until ${formatOverrideDate(job.override_expires_at)}` : ''}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
@@ -597,7 +634,7 @@ export default function AdminPayoutQueue() {
                     <Eye className="w-4 h-4 mr-1" /> Details
                   </Button>
                   {isReleasable(job.payout_status) && (
-                    <Button size="sm" onClick={() => handleReleasePayout(job)} disabled={actionLoading === job.id || !job.client_paid} className="bg-emerald-600 hover:bg-emerald-700 flex-1 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <Button size="sm" onClick={() => handleReleasePayout(job)} disabled={actionLoading === job.id || !job.client_paid || !!job.manual_settlement} className="bg-emerald-600 hover:bg-emerald-700 flex-1 disabled:opacity-40 disabled:cursor-not-allowed">
                       {actionLoading === job.id ? <RefreshCw className="w-4 h-4 animate-spin" /> : <><DollarSign className="w-4 h-4 mr-1" />Release</>}
                     </Button>
                   )}
@@ -680,7 +717,7 @@ export default function AdminPayoutQueue() {
                             </Button>
                           )}
                           {isReleasable(job.payout_status) && (
-                            <Button size="sm" onClick={() => handleReleasePayout(job)} disabled={actionLoading === job.id || !job.client_paid} className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <Button size="sm" onClick={() => handleReleasePayout(job)} disabled={actionLoading === job.id || !job.client_paid || !!job.manual_settlement} className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed">
                               {actionLoading === job.id ? <RefreshCw className="w-4 h-4 animate-spin" /> : <><DollarSign className="w-4 h-4 mr-1" />Release</>}
                             </Button>
                           )}
