@@ -110,7 +110,7 @@ export function LiveChatModal({ isOpen, onClose }: LiveChatModalProps) {
               </div>
               <div className="flex items-center gap-1 text-green-300">
                 <Mail className="w-3 h-3" />
-                support@greenscape.com
+                support.team@greenscapelux.com
               </div>
             </div>
           </div>

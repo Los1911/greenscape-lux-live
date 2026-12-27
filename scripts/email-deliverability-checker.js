@@ -64,7 +64,7 @@ async function testEmailDeliverability() {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        from: 'support@greenscapelux.com', // Different from address
+        from: 'support.team@greenscapelux.com', // Different from address
         to: [TEST_EMAIL],
         subject: 'Authentication Test',
         html: '<p>Testing domain authentication with different from address.</p>'

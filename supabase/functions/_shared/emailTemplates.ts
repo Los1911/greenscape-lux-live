@@ -363,7 +363,7 @@ export function partnerWelcomeTemplate({ name, email, company, partnerType }: { 
           <div style="text-align: center; margin: 30px 0;">
             <a href="https://greenscapelux.com/partner-dashboard" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Open Your Partner Dashboard</a>
           </div>
-          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Questions? Call or text us at (980) 746-3836, or email cmatthews@greenscapelux.com and a real person will get back to you.</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Questions? Call or text us at (980) 746-3836, or email support.team@greenscapelux.com and a real person will get back to you.</p>
           ${safeCompany ? `<p style="font-size: 14px; color: ${globalEmailStyles.secondaryTextColor}; margin-top: 30px;">Company: ${safeCompany}</p>` : ''}
           <p style="font-size: 14px; color: ${globalEmailStyles.secondaryTextColor}; margin-top: 10px;">Email: ${safeEmail}</p>
         </div>

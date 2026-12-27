@@ -54,7 +54,8 @@ serve(async (req) => {
     }
 
     const emailResult = await resend.emails.send({
-      from: "GreenScape Lux <noreply@greenscapelux.com>",
+      from: "GreenScape Lux <support.team@greenscapelux.com>",
+      replyTo: "support.team@greenscapelux.com",
       to: [email],
       subject: "Welcome to GreenScape Lux — Your Partner Dashboard Is Ready",
       html: partnerWelcomeTemplate({ name: `${first_name} ${last_name}`, email, company: company || null, partnerType: typeof partner_type === 'string' ? partner_type : null })

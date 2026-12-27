@@ -27,6 +27,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         from: 'noreply@greenscapelux.com',
+        reply_to: 'support.team@greenscapelux.com',
         to: ['admin.1@greenscapelux.com'],
         subject: `Contact Form: ${subject || 'General Inquiry'}`,
         html: emailHtml,

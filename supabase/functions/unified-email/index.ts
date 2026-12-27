@@ -67,7 +67,7 @@ const stripeConnectTemplate = (d: any) => `
 
     <div style="border-top: 2px solid #e5e7eb; padding-top: 20px; margin-top: 30px; color: #6b7280; font-size: 14px;">
       <p style="margin: 0 0 10px 0;">Need help? Contact support:</p>
-      <p style="margin: 0;">Email: <a href="mailto:support@greenscapelux.com" style="color: #059669;">support@greenscapelux.com</a></p>
+      <p style="margin: 0;">Email: <a href="mailto:support.team@greenscapelux.com" style="color: #059669;">support.team@greenscapelux.com</a></p>
     </div>
   </div>`
 
@@ -91,6 +91,7 @@ serve(async (req) => {
     if (type === 'stripe_connect_status') {
       const emailResult = await sendEmail({
         from: 'noreply@greenscapelux.com',
+        reply_to: 'support.team@greenscapelux.com',
         to: [data.email],
         subject: data.subject,
         html: stripeConnectTemplate(data)

@@ -62,7 +62,7 @@ export function ReviewReferralPrompt() {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="rounded-lg border border-emerald-500/40 px-4 py-2 text-sm text-emerald-200" onClick={() => navigate('/client-dashboard/rewards')}>Open Rewards and referral code</button>
-        <a href="mailto:support@greenscapelux.com?subject=Tell%20us%20what%20went%20wrong" className="rounded-lg border border-white/20 px-4 py-2 text-sm text-gray-200">Tell us what went wrong</a>
+        <a href="mailto:support.team@greenscapelux.com?subject=Tell%20us%20what%20went%20wrong" className="rounded-lg border border-white/20 px-4 py-2 text-sm text-gray-200">Tell us what went wrong</a>
         <button className="rounded-lg px-4 py-2 text-sm text-emerald-100/70" onClick={dismiss}>Not now</button>
       </div>
     </section>

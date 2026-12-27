@@ -220,6 +220,7 @@ async function sendLifecycleEmail(to, subj, html, evt, jid) {
       },
       body: JSON.stringify({
         from: 'GreenScape Lux <noreply@greenscapelux.com>',
+        reply_to: 'support.team@greenscapelux.com',
         to: [
           to
         ],

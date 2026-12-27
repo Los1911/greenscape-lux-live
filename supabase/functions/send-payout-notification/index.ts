@@ -23,7 +23,8 @@ serve(async (req) => {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${serverConfig.resendApiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: 'GreenScape <noreply@greenscape.com>',
+          from: 'GreenScape Lux <support.team@greenscapelux.com>',
+          reply_to: 'support.team@greenscapelux.com',
           to: [email],
           subject: title,
           html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;"><h2 style="color: #16a34a;">${title}</h2><p>${message}</p>${data?.amount ? `<p><strong>Amount:</strong> $${data.amount}</p>` : ''}${data?.payout_id ? `<p><strong>Payout ID:</strong> ${data.payout_id}</p>` : ''}<hr style="margin: 20px 0;"><p style="color: #666; font-size: 14px;">You can manage your notification preferences in your dashboard settings.</p></div>`

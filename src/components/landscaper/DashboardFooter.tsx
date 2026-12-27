@@ -33,10 +33,10 @@ export default function DashboardFooter() {
         <p className="text-green-400/80 text-xs">
           Contact: 
           <a 
-            href="mailto:support@greenscapelux.com" 
+            href="mailto:support.team@greenscapelux.com" 
             className="text-green-400 hover:text-green-300 transition-colors duration-200 ml-1 hover:shadow-sm hover:shadow-green-400/50"
           >
-            support@greenscapelux.com
+            support.team@greenscapelux.com
           </a>
         </p>
       </div>
