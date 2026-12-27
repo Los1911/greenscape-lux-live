@@ -138,3 +138,116 @@ describe('mixed record progress', () => {
     for (const i of c.items) expect(i.href).toMatch(/^\/landscaper-dashboard\/profile\?setup=\d$/);
   });
 });
+
+describe('payout override (Brad-only manual settlement)', () => {
+  const BRAD = 'begreenlawnmaintenance@gmail.com';
+  const FUTURE = '2027-01-25T00:00:00Z'; // after NOW (2026-12-26)
+  const PAST = '2026-12-01T00:00:00Z'; // before NOW
+
+  it('active + unexpired override satisfies the stripe item for Brad only', () => {
+    const i = item(
+      { recordEmail: BRAD, payoutOverride: true, payoutOverrideExpiresAt: FUTURE },
+      'stripe',
+    );
+    expect(i.done).toBe(true);
+    expect(i.viaOverride).toBe(true);
+    expect(i.reason).toBe(null);
+    expect(i.detail).toMatch(/Manual settlement until Jan 25, 2027/);
+    expect(i.detail).toMatch(/finish Stripe payouts to switch to automatic payouts/);
+  });
+
+  it('expired override does NOT satisfy the stripe item', () => {
+    const i = item(
+      { recordEmail: BRAD, payoutOverride: true, payoutOverrideExpiresAt: PAST },
+      'stripe',
+    );
+    expect(i.done).toBe(false);
+    expect(i.viaOverride).toBeFalsy();
+    expect(i.reason).toMatch(/override has expired/i);
+  });
+
+  it('override with no expiry does NOT satisfy the stripe item', () => {
+    const i = item(
+      { recordEmail: BRAD, payoutOverride: true, payoutOverrideExpiresAt: null },
+      'stripe',
+    );
+    expect(i.done).toBe(false);
+  });
+
+  it('flag off does NOT satisfy the stripe item', () => {
+    const i = item(
+      { recordEmail: BRAD, payoutOverride: false, payoutOverrideExpiresAt: FUTURE },
+      'stripe',
+    );
+    expect(i.done).toBe(false);
+    expect(i.viaOverride).toBeFalsy();
+  });
+
+  it('any other record does NOT satisfy the stripe item even with the flag set', () => {
+    const i = item(
+      { recordEmail: 'someoneelse@example.com', payoutOverride: true, payoutOverrideExpiresAt: FUTURE },
+      'stripe',
+    );
+    expect(i.done).toBe(false);
+    expect(i.viaOverride).toBeFalsy();
+  });
+
+  it('email match is case-insensitive and trims whitespace', () => {
+    const i = item(
+      { recordEmail: '  BeGreenLawnMaintenance@Gmail.com ', payoutOverride: true, payoutOverrideExpiresAt: FUTURE },
+      'stripe',
+    );
+    expect(i.done).toBe(true);
+    expect(i.viaOverride).toBe(true);
+  });
+
+  it('real enabled payouts take precedence and are not marked viaOverride', () => {
+    const i = item(
+      {
+        recordEmail: BRAD,
+        payoutOverride: true,
+        payoutOverrideExpiresAt: FUTURE,
+        stripePayoutsEnabled: true,
+      },
+      'stripe',
+    );
+    expect(i.done).toBe(true);
+    expect(i.viaOverride).toBeFalsy();
+    expect(i.detail).toBe('Payouts enabled');
+  });
+
+  it('override does NOT waive capacity: Brad record with override on is 5 of 6, not complete', () => {
+    const c = computeOnboardingChecklist(
+      {
+        ...completeInput,
+        stripePayoutsEnabled: false,
+        connectPayoutsEnabled: false,
+        weeklyCapacity: null,
+        recordEmail: BRAD,
+        payoutOverride: true,
+        payoutOverrideExpiresAt: FUTURE,
+      },
+      NOW,
+    );
+    expect(c.doneCount).toBe(5);
+    expect(c.complete).toBe(false);
+    expect(c.items.find((i) => i.key === 'capacity')!.done).toBe(false);
+    expect(c.items.find((i) => i.key === 'stripe')!.done).toBe(true);
+  });
+
+  it('with capacity set and override active, Brad reaches 6 of 6', () => {
+    const c = computeOnboardingChecklist(
+      {
+        ...completeInput,
+        stripePayoutsEnabled: false,
+        connectPayoutsEnabled: false,
+        recordEmail: BRAD,
+        payoutOverride: true,
+        payoutOverrideExpiresAt: FUTURE,
+      },
+      NOW,
+    );
+    expect(c.doneCount).toBe(6);
+    expect(c.complete).toBe(true);
+  });
+});

@@ -1,10 +1,20 @@
 export const CURRENT_VENDOR_AGREEMENT_VERSION = '2026-12-15-v1';
 
+// Brad-only payout override (Dec 26, 2026): keep in sync with
+// PAYOUT_OVERRIDE_ELIGIBLE_EMAIL in src/lib/onboardingChecklist.ts and with
+// public.gsl_dispatch_blockers. A DB CHECK constraint pins the flag to
+// Brad's record; this email check is the fail-safe second gate.
+export const PAYOUT_OVERRIDE_ELIGIBLE_EMAIL = 'begreenlawnmaintenance@gmail.com';
+
 export type DispatchCandidate = {
   approved?: boolean | null;
   agreement_accepted?: boolean | null;
   stripe_payouts_enabled?: boolean | null;
   connect_payouts_enabled?: boolean | null;
+  /** landscapers.email of the candidate record (override identity check). */
+  record_email?: string | null;
+  payout_override?: boolean | null;
+  payout_override_expires_at?: string | null;
   insurance_file?: string | null;
   insurance_verified?: boolean | null;
   insurance_expiration?: string | null;
@@ -30,7 +40,14 @@ export function dispatchBlockers(c: DispatchCandidate): string[] {
   const b: string[] = [];
   if (!c.approved) b.push('not approved');
   if (!c.agreement_accepted) b.push('vendor agreement missing');
-  if (!(c.stripe_payouts_enabled || c.connect_payouts_enabled)) b.push('Stripe payouts not ready');
+  // Stripe blocker is the ONLY one the payout override waives, and only for
+  // Brad's record while the override is unexpired. Capacity etc. still apply.
+  const overrideActive =
+    String(c.record_email || '').trim().toLowerCase() === PAYOUT_OVERRIDE_ELIGIBLE_EMAIL &&
+    c.payout_override === true &&
+    !!c.payout_override_expires_at &&
+    new Date(c.payout_override_expires_at).getTime() > Date.now();
+  if (!(c.stripe_payouts_enabled || c.connect_payouts_enabled) && !overrideActive) b.push('Stripe payouts not ready');
   if (!((c.insurance_file || c.insurance_verified) && notExpired(c.insurance_expiration || c.insurance_expiry_date))) b.push('insurance not on file');
   const regulated = (c.trades || []).some((t) => REGULATED_TRADES.has(String(t).toLowerCase()));
   if (regulated && !((c.license_file || c.license_number) && notExpired(c.license_expiration))) b.push('license not on file');

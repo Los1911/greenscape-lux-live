@@ -610,6 +610,21 @@ export function LifecycleOperationsPanel({
   // sets stripe_transfer_id, inserts into payouts ledger, and sends email.
   const handleReleasePayout = async (jobId: string) => {
     if (!user) return;
+    // Payout-override guard (Dec 26, 2026): a job in the manual-settlement
+    // ledger (Brad's override jobs) must NEVER be released via Stripe.
+    const { data: overrideRow } = await supabase
+      .from('payout_override_ledger')
+      .select('id')
+      .eq('job_id', jobId)
+      .maybeSingle();
+    if (overrideRow) {
+      toast({
+        title: 'Payout override — manual settlement only',
+        description: 'This job is in the Brad payout override ledger. Settle it from Admin → Landscapers → Brad Green — Payout Override.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setPayoutLoading(jobId);
     try {
       const { data, error: fnError } = await invokeEdgeFunction('release-job-payout', {
