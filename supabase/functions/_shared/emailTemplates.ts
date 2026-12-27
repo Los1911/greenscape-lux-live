@@ -533,3 +533,84 @@ export function onboardingChecklistTemplate({ name, items, doneCount, totalCount
     </html>
   `;
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// JOB MESSAGE NOTIFICATIONS — Dec 26, 2026. Sent by the job-message-notify
+// Edge Function when a human posts in a job thread, so a message reaches
+// the other side by EMAIL instead of waiting for a sign-in. Short
+// notification only: job reference, who posted, a brief preview (the
+// same 140-char preview the in-app notification uses), and the link.
+// User-generated strings are escaped before interpolation.
+// ═══════════════════════════════════════════════════════════════════════
+
+const escHtml = (s: string) => s
+  .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+
+export function jobMessageNotificationTemplate({ name, senderName, jobRef, serviceLabel, excerpt, dashboardUrl }: {
+  name: string;
+  senderName: string;
+  jobRef: string;
+  serviceLabel?: string | null;
+  excerpt?: string | null;
+  dashboardUrl: string;
+}): string {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>New Job Message - GreenScape Lux</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">You Have a New Job Message</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Dear ${escHtml(name)},</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">${escHtml(senderName)} sent you a message about job <strong>${escHtml(jobRef)}</strong>${serviceLabel ? ` (${escHtml(serviceLabel)})` : ''}.</p>
+          ${excerpt ? `<div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid ${globalEmailStyles.borderColor};"><p style="margin: 0; font-size: 15px; line-height: 1.6; color: ${globalEmailStyles.secondaryTextColor};">&ldquo;${escHtml(excerpt)}&rdquo;</p></div>` : ''}
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">Open your dashboard to read the full message and reply.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${escHtml(dashboardUrl)}" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">View Message</a>
+          </div>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}
+
+export function jobMessageAdminAlertTemplate({ jobRef, senderName, senderRole, serviceLabel, excerpt, adminUrl }: {
+  jobRef: string;
+  senderName: string;
+  senderRole: string;
+  serviceLabel?: string | null;
+  excerpt?: string | null;
+  adminUrl: string;
+}): string {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>New Job Message (Admin Alert) - GreenScape Lux</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: ${globalEmailStyles.backgroundColor}; color: ${globalEmailStyles.textColor}; font-family: Arial, sans-serif;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+        ${createEmailHeader()}
+        <div style="background: ${globalEmailStyles.containerBg}; padding: 40px; border-radius: 12px; border: 1px solid ${globalEmailStyles.borderColor};">
+          <h2 style="color: ${globalEmailStyles.textColor}; font-size: 28px; margin: 0 0 20px 0; text-align: center;">New Job Message Posted</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 20px;">A ${escHtml(senderRole)} (${escHtml(senderName)}) just posted a message on job <strong>${escHtml(jobRef)}</strong>${serviceLabel ? ` (${escHtml(serviceLabel)})` : ''}. This alert exists so no client or landscaper thread can sit unseen.</p>
+          ${excerpt ? `<div style="background: #222222; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid ${globalEmailStyles.borderColor};"><p style="margin: 0; font-size: 15px; line-height: 1.6; color: ${globalEmailStyles.secondaryTextColor};">&ldquo;${escHtml(excerpt)}&rdquo;</p></div>` : ''}
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${escHtml(adminUrl)}" style="display: inline-block; background: ${globalEmailStyles.textColor}; color: #000000; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Open Admin Messages</a>
+          </div>
+        </div>
+        ${createEmailFooter()}
+      </div>
+    </body>
+    </html>
+  `;
+}
