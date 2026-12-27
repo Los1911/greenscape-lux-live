@@ -43,7 +43,7 @@ const Footer: React.FC = () => {
           <div>
             <h3 className="text-white font-semibold text-sm mb-4">Support</h3>
             <ul>
-              <li><a href="mailto:support.team@greenscapelux.com" className={linkCls}>Email Support</a></li>
+              <li><a href="mailto:support@greenscapelux.com" className={linkCls}>Email Support</a></li>
               <li><Link to="/privacy" className={linkCls}>Privacy Policy</Link></li>
               <li><Link to="/sms-consent" className={linkCls}>SMS Consent</Link></li>
             </ul>
@@ -55,7 +55,7 @@ const Footer: React.FC = () => {
             <div className="space-y-2 mb-4">
               <p className="text-slate-300 text-sm">info@greenscapelux.com</p>
               <p className="text-slate-300 text-sm"><a href="tel:+19807463836" className={linkCls}>(980) 746-3836</a></p>
-              <p className="text-slate-300 text-sm">support.team@greenscapelux.com</p>
+              <p className="text-slate-300 text-sm">support@greenscapelux.com</p>
             </div>
             
             {/* Social Media */}

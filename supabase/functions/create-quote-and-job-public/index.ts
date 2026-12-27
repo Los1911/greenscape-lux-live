@@ -220,7 +220,10 @@ async function sendLifecycleEmail(to, subj, html, evt, jid) {
       },
       body: JSON.stringify({
         from: 'GreenScape Lux <noreply@greenscapelux.com>',
-        reply_to: 'support.team@greenscapelux.com',
+        // Address rule (Dec 27, 2026): this helper's only send is the
+        // customer quote confirmation below, so replies route to
+        // customer support (support@), never the operator inbox.
+        reply_to: 'support@greenscapelux.com',
         to: [
           to
         ],

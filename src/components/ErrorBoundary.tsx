@@ -327,10 +327,10 @@ export class ErrorBoundary extends Component<Props, State> {
                 <p className="text-xs text-gray-500 text-center">
                   If this problem persists, please contact{' '}
                   <a 
-                    href="mailto:support.team@greenscapelux.com" 
+                    href="mailto:support@greenscapelux.com" 
                     className="text-emerald-400 hover:text-emerald-300 underline"
                   >
-                    support.team@greenscapelux.com
+                    support@greenscapelux.com
                   </a>
                 </p>
               </div>

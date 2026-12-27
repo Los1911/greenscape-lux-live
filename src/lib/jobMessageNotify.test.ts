@@ -193,5 +193,10 @@ describe('job message alert wiring', () => {
     expect(src).toContain('jobMessageAdminAlertTemplate');
     expect(src).toContain('cmatthews@greenscapelux.com');
     expect(src).toContain('support.team@greenscapelux.com');
+    // Dec 27, 2026 address rule: participant reply_to follows the
+    // recipient — support@ for clients, support.team@ for landscapers.
+    expect(src).toContain('REPLY_TO_CLIENT = "support@greenscapelux.com"');
+    expect(src).toContain('REPLY_TO_OPERATOR = "support.team@greenscapelux.com"');
+    expect(src).toContain('replyTo: role === "landscaper" ? REPLY_TO_OPERATOR : REPLY_TO_CLIENT');
   });
 });
