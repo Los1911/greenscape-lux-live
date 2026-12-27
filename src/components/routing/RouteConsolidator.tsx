@@ -81,7 +81,7 @@ export const RoleSelector: React.FC = () => {
 
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-500">
-            Need help? <a href="mailto:support@greenscapelux.com" className="text-emerald-600 hover:underline">Contact us</a>
+            Need help? <a href="mailto:support.team@greenscapelux.com" className="text-emerald-600 hover:underline">Contact us</a>
           </p>
         </div>
       </div>

@@ -60,7 +60,8 @@ serve(async (req) => {
       : undefined;
 
     const emailResult = await resend.emails.send({
-      from: "GreenScape Lux <noreply@greenscapelux.com>",
+      from: "GreenScape Lux <support.team@greenscapelux.com>",
+      replyTo: "support.team@greenscapelux.com",
       to: [email],
       subject: "Welcome to GreenScape Lux — You're In!",
       html: landscaperWelcomeTemplate({ name: `${first_name} ${last_name}`, email, specialties: tradeIds })

@@ -39,7 +39,8 @@ import { serverConfig } from "../_shared/serverConfig.ts";
 
 const SITE_URL = "https://greenscapelux.com";
 const TEST_EMAIL = "cmatthews@greenscapelux.com";
-const FROM = "GreenScape Lux <noreply@greenscapelux.com>";
+const FROM = "GreenScape Lux <support.team@greenscapelux.com>";
+const REPLY_TO = "support.team@greenscapelux.com";
 const DAY_MS = 86400000;
 const STAGES = [
   { n: 1, column: "stage1_sent_at", afterDays: 2 },
@@ -122,6 +123,7 @@ async function sendChecklistEmail(opts: {
   const subject = `${opts.test ? "[TEST] " : ""}Finish your GreenScape Lux setup — ${opts.checklist.doneCount} of ${opts.checklist.totalCount} steps done`;
   const result = await resend.emails.send({
     from: FROM,
+    replyTo: REPLY_TO,
     to: [opts.to],
     subject,
     html: onboardingChecklistTemplate({

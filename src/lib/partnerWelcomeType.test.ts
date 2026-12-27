@@ -20,7 +20,7 @@ describe('partner welcome type branching (Dec 25, 2026)', () => {
     // And it is not duplicated later.
     expect(html.split('A closing gift for your buyers').length - 1).toBe(1);
     expect(html).toContain('(980) 746-3836');
-    expect(html).toContain('cmatthews@greenscapelux.com');
+    expect(html).toContain('support.team@greenscapelux.com');
   });
 
   it('type variants also carry no confirmation number (backend only)', () => {

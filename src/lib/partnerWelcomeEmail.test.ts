@@ -12,7 +12,7 @@ describe('partner welcome email template', () => {
   it('includes the dashboard link and support contacts', () => {
     expect(html).toContain('https://greenscapelux.com/partner-dashboard');
     expect(html).toContain('(980) 746-3836');
-    expect(html).toContain('cmatthews@greenscapelux.com');
+    expect(html).toContain('support.team@greenscapelux.com');
     expect(html).toContain('Example Realty');
   });
 

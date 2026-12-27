@@ -67,7 +67,7 @@ async function sendResendEmail(
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, html }),
+      body: JSON.stringify({ from, reply_to: 'support.team@greenscapelux.com', to: [to], subject, html }),
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return { ok: false, error: `Resend ${r.status}: ${d?.message || 'send failed'}` };
@@ -119,7 +119,7 @@ serve(async (req) => {
   const { data: rows, error: rowsError } = await query;
   if (rowsError) return json({ error: rowsError.message }, 500);
 
-  const from = Deno.env.get('PARTNER_NOTIFY_FROM') || 'GreenScape Lux <noreply@greenscapelux.com>';
+  const from = Deno.env.get('PARTNER_NOTIFY_FROM') || 'GreenScape Lux <support.team@greenscapelux.com>';
   const adminRecipient = Deno.env.get('PARTNER_ADMIN_EMAIL') || 'admin.1@greenscapelux.com';
   const results: Array<{ id: string; channel: string; status: string }> = [];
 
