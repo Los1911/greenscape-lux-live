@@ -48,6 +48,7 @@ import { AdminReferralOverviewPanel } from '@/components/admin/AdminReferralOver
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
 import { LandscaperApprovalPanel } from '@/components/admin/LandscaperApprovalPanel';
+import { BradPayoutOverridePanel } from '@/components/admin/BradPayoutOverridePanel';
 // DEPRECATED: AdminJobPricingPanel — all pricing is now handled by LifecycleOperationsPanel (Operations Control Center)
 // import { AdminJobPricingPanel } from '@/components/admin/AdminJobPricingPanel';
 import { AdminJobsPanel } from '@/components/admin/AdminJobsPanel';
@@ -404,7 +405,14 @@ export function AdminLayout() {
               />
             )}
             {activeSection === 'performance' && <PerformanceAnalyticsDashboard />}
-            {activeSection === 'landscaper-list' && <LandscaperApprovalPanel />}
+            {activeSection === 'landscaper-list' && (
+              <>
+                <LandscaperApprovalPanel />
+                <div className="mt-6">
+                  <BradPayoutOverridePanel />
+                </div>
+              </>
+            )}
             {/* DEPRECATED: Job Pricing page removed — Operations handles all pricing */}
 
             {activeSection === 'jobs' && <AdminJobsPanel />}
