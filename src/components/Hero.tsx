@@ -14,7 +14,7 @@ const Hero: React.FC = () => {
         GreenScape Lux
       </p>
       <h1 className="mb-4 text-4xl font-extrabold text-white md:text-6xl md:text-emerald-400">
-        Does your Charlotte yard need help?
+        Does your Charlotte yard need lawn care?
       </h1>
       <p className="mb-6 max-w-2xl text-lg leading-relaxed text-slate-300 md:text-xl">
         Send photos, get a clear price before work begins, prepay securely, and receive before and after proof photos.
