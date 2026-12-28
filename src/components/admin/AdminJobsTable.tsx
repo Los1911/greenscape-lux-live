@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Briefcase,
   CheckCircle,
@@ -11,6 +23,7 @@ import {
   ChevronDown,
   Eye,
   User,
+  Ban,
 } from 'lucide-react';
 import {
   type AdminBucket,
@@ -30,6 +43,8 @@ interface Job {
   lifecycle: AdminBucket;
   status: string;
   payment_status?: string | null;
+  is_test_data?: boolean | null;
+  test_payment_override_at?: string | null;
   assigned_to?: string | null;
   landscaper_id?: string | null;
   landscaper_email?: string | null;
@@ -108,7 +123,43 @@ const truncate = (text?: string | null, maxLength = 20) => {
    Component
 ---------------------------------------- */
 
+const REVIEW_STATUSES = ['completed_pending_review', 'pending_review'];
+const NON_CANCELLABLE_STATUSES = ['completed', 'cancelled', ...REVIEW_STATUSES];
+
 export function AdminJobsTable({ jobs, onJobClick, onJobUpdated }: AdminJobsTableProps) {
+  const { toast } = useToast();
+  const [cancelTarget, setCancelTarget] = useState<Job | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+
+  // Job cancel/close: persist status='cancelled' on the jobs row (the record
+  // is never deleted). Only offered for jobs that are not completed,
+  // already cancelled, or sitting in the completion-review flow.
+  const handleConfirmCancelJob = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      const { error: cancelError } = await supabase
+        .from('jobs')
+        .update({ status: 'cancelled' })
+        .eq('id', cancelTarget.id);
+      if (cancelError) throw cancelError;
+      toast({
+        title: 'Job Cancelled',
+        description: 'The job has been cancelled. The record was kept for history.',
+      });
+      setCancelTarget(null);
+      onJobUpdated?.();
+    } catch (e: any) {
+      console.error('[AdminJobsTable] Job cancel failed:', e);
+      toast({
+        title: 'Cancel Failed',
+        description: e?.message || 'Could not cancel the job. It has not been changed.',
+        variant: 'destructive',
+      });
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const [columns, setColumns] = useState<ColumnConfig[]>([
     { id: 'service', label: 'Service', visible: true, minWidth: '180px' },
@@ -200,11 +251,15 @@ export function AdminJobsTable({ jobs, onJobClick, onJobUpdated }: AdminJobsTabl
 
       {/* Mobile Card View — visible below lg breakpoint */}
       <div className="lg:hidden space-y-2">
-        {jobs.map(job => (
-          <button
+        {jobs.map(job => {
+          const isReview = REVIEW_STATUSES.includes(job.status);
+          const canCancel = !NON_CANCELLABLE_STATUSES.includes(job.status);
+          return (
+          <div
             key={job.id}
-            onClick={() => onJobClick?.(job)}
-            className="w-full text-left p-3 rounded-lg border border-emerald-500/15 bg-black/40 hover:bg-emerald-500/5 hover:border-emerald-500/30 transition-colors min-w-0"
+            onClick={isReview ? () => onJobClick?.(job) : undefined}
+            role={isReview ? 'button' : undefined}
+            className={`w-full text-left p-3 rounded-lg border border-emerald-500/15 bg-black/40 transition-colors min-w-0 ${isReview ? 'hover:bg-emerald-500/5 hover:border-emerald-500/30 cursor-pointer' : ''}`}
           >
             <div className="flex items-start justify-between gap-2 mb-2">
               <span className="font-medium text-white text-sm truncate flex-1 min-w-0">
@@ -238,9 +293,24 @@ export function AdminJobsTable({ jobs, onJobClick, onJobUpdated }: AdminJobsTabl
                   <span className="text-xs text-gray-600">No price</span>
                 )}
               </div>
+              {canCancel && (
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={(e) => { e.stopPropagation(); setCancelTarget(job); }}
+                    className="h-11 px-3 text-xs border-red-500/40 text-red-300 hover:bg-red-500/10"
+                  >
+                    <Ban className="w-3.5 h-3.5 mr-1.5" />
+                    Cancel Job
+                  </Button>
+                </div>
+              )}
             </div>
-          </button>
-        ))}
+          </div>
+          );
+        })}
       </div>
 
       {/* Desktop Table — visible at lg and above */}
@@ -259,14 +329,20 @@ export function AdminJobsTable({ jobs, onJobClick, onJobUpdated }: AdminJobsTabl
                     {col.label}
                   </th>
                 ))}
+                <th className="text-left py-3 px-4 text-sm font-medium text-gray-400" style={{ minWidth: '130px' }}>
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
-              {jobs.map(job => (
+              {jobs.map(job => {
+                const isReview = REVIEW_STATUSES.includes(job.status);
+                const canCancel = !NON_CANCELLABLE_STATUSES.includes(job.status);
+                return (
                 <tr
                   key={job.id}
-                  onClick={() => onJobClick?.(job)}
-                  className="border-b border-emerald-500/10 hover:bg-emerald-500/5 cursor-pointer transition-colors"
+                  onClick={isReview ? () => onJobClick?.(job) : undefined}
+                  className={`border-b border-emerald-500/10 transition-colors ${isReview ? 'hover:bg-emerald-500/5 cursor-pointer' : ''}`}
                 >
                   {visibleColumns.some(c => c.id === 'service') && (
                     <td className="py-3 px-4 text-white">
@@ -291,6 +367,8 @@ export function AdminJobsTable({ jobs, onJobClick, onJobUpdated }: AdminJobsTabl
                         <LandscaperAssignmentDropdown
                           jobId={job.id}
                           jobStatus={job.status}
+                          paymentStatus={job.payment_status}
+                          testPaymentOverride={job.is_test_data === true && !!job.test_payment_override_at}
                           currentLandscaperId={job.landscaper_id}
                           onAssigned={onJobUpdated}
                           compact
@@ -319,12 +397,56 @@ export function AdminJobsTable({ jobs, onJobClick, onJobUpdated }: AdminJobsTabl
                       {formatDate(job.created_at)}
                     </td>
                   )}
+
+                  <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                    {canCancel ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setCancelTarget(job)}
+                        className="h-9 px-3 text-xs border-red-500/40 text-red-300 hover:bg-red-500/10 whitespace-nowrap"
+                      >
+                        <Ban className="w-3.5 h-3.5 mr-1.5" />
+                        Cancel Job
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-gray-600">—</span>
+                    )}
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Cancel-job confirmation */}
+      <AlertDialog open={!!cancelTarget} onOpenChange={(open) => { if (!open) setCancelTarget(null); }}>
+        <AlertDialogContent className="bg-[#0B0F14] border-red-500/30 text-white max-w-[calc(100vw-2rem)] sm:max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this job?</AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-400">
+              {cancelTarget
+                ? `The ${cancelTarget.service_type || cancelTarget.service_name || 'job'} for ${cancelTarget.client_email || 'this client'} will be marked cancelled. The record is kept for history and nothing is deleted. This does not refund any payment.`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
+            <AlertDialogCancel className="min-h-[44px] border-gray-600 text-gray-300 hover:bg-gray-700/40 mt-0">
+              Keep Job
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); void handleConfirmCancelJob(); }}
+              disabled={cancelling}
+              className="min-h-[44px] bg-red-600 hover:bg-red-500 text-white"
+            >
+              {cancelling ? 'Cancelling...' : 'Yes, Cancel Job'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   MapPin
 } from 'lucide-react';
 import { JobPhoto } from '@/types/jobPhoto';
+import { useToast } from '@/hooks/use-toast';
 
 interface PhotoLightboxProps {
   photos: JobPhoto[];
@@ -31,6 +32,7 @@ export default function PhotoLightbox({
   onClose,
   showMetadata = true
 }: PhotoLightboxProps) {
+  const { toast } = useToast();
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -107,6 +109,7 @@ export default function PhotoLightbox({
     
     try {
       const response = await fetch(currentPhoto.file_url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -116,8 +119,13 @@ export default function PhotoLightbox({
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to download photo:', error);
+      toast({
+        title: 'Download Failed',
+        description: error?.message || 'The photo could not be downloaded. Check your connection and try again.',
+        variant: 'destructive',
+      });
     }
   };
 

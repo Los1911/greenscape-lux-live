@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/lib/supabase';
 import { invokeEdgeFunction } from '@/lib/edgeFunctionClient';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 import { PAYOUT_RELEASABLE_STATUSES } from '@/lib/jobLifecycleContract';
 import { isPayoutOverrideActive } from '@/lib/payoutOverride';
 import { formatOverrideDate } from '@/lib/onboardingChecklist';
@@ -72,6 +73,7 @@ interface PayoutStats {
 
 export default function AdminPayoutQueue() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [jobs, setJobs] = useState<PayoutEligibleJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -151,6 +153,11 @@ export default function AdminPayoutQueue() {
 
       if (jobsError) {
         console.error('Error fetching jobs:', jobsError);
+        toast({
+          title: 'Payout Queue Failed to Load',
+          description: jobsError.message || 'The payout queue could not be refreshed. The list below may be out of date.',
+          variant: 'destructive',
+        });
         setLoading(false);
         return;
       }
@@ -344,12 +351,17 @@ export default function AdminPayoutQueue() {
 
 
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching payout queue:', error);
+      toast({
+        title: 'Payout Queue Failed to Load',
+        description: error?.message || 'The payout queue could not be refreshed. The list below may be out of date.',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, toast]);
 
   useEffect(() => {
     fetchPayoutQueue();
@@ -419,9 +431,14 @@ export default function AdminPayoutQueue() {
 
       await fetchPayoutQueue();
       setSelectedJob(null);
-      
-    } catch (error) {
+
+    } catch (error: any) {
       console.error('Error holding payout:', error);
+      toast({
+        title: 'Hold Failed',
+        description: error?.message || 'Could not hold this payout. Its status has not been changed.',
+        variant: 'destructive',
+      });
     } finally {
       setActionLoading(null);
     }
@@ -448,9 +465,14 @@ export default function AdminPayoutQueue() {
       }
 
       await fetchPayoutQueue();
-      
-    } catch (error) {
+
+    } catch (error: any) {
       console.error('Error marking ready:', error);
+      toast({
+        title: 'Mark Ready Failed',
+        description: error?.message || 'Could not mark this payout ready. Its status has not been changed.',
+        variant: 'destructive',
+      });
     } finally {
       setActionLoading(null);
     }

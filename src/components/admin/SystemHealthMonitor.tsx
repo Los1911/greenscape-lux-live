@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 import {
   Activity,
   Server,
@@ -63,6 +64,7 @@ interface MonitoringAlert {
 
 export const SystemHealthMonitor: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
   const [systemHealth, setSystemHealth] = useState<SystemHealth>({
     database: 'unknown',
     webhooks: 'unknown',
@@ -211,9 +213,21 @@ export const SystemHealthMonitor: React.FC = () => {
       const { error } = await supabase.rpc('gsl_ack_monitoring_alert', { p_alert_id: alertId });
       if (error) {
         console.error('Acknowledge failed:', error.message);
+        toast({
+          title: 'Acknowledge Failed',
+          description: error.message || 'The alert could not be acknowledged. It is still open.',
+          variant: 'destructive',
+        });
         return;
       }
       await checkSystemHealth();
+    } catch (err: any) {
+      console.error('Acknowledge failed:', err);
+      toast({
+        title: 'Acknowledge Failed',
+        description: err?.message || 'The alert could not be acknowledged. It is still open.',
+        variant: 'destructive',
+      });
     } finally {
       setAckingId(null);
     }

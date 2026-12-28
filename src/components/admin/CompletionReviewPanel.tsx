@@ -319,7 +319,7 @@ export default function CompletionReviewPanel({
     setError(null);
 
     try {
-      await invokeJobExecution({
+      await callJobExecution({
         action: 'admin_approve',
         jobId: job.id,
       });
@@ -356,7 +356,7 @@ export default function CompletionReviewPanel({
         return;
       }
 
-      await invokeJobExecution({
+      await callJobExecution({
         action: 'admin_reject',
         jobId: job.id,
         rejectionReason: reason,

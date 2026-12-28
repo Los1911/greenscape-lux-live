@@ -3,6 +3,7 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/use-toast';
 import { CheckCircle, Clock, FileText, AlertCircle } from 'lucide-react';
 
 interface LandscaperApprovalToggleProps {
@@ -21,10 +22,11 @@ interface LandscaperApprovalToggleProps {
   onApprovalChange: (landscaperId: string, approved: boolean) => void;
 }
 
-export function LandscaperApprovalToggle({ 
-  landscaper, 
-  onApprovalChange 
+export function LandscaperApprovalToggle({
+  landscaper,
+  onApprovalChange
 }: LandscaperApprovalToggleProps) {
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   
   const blockers = landscaper.blockers ?? ((landscaper.insurance_file && landscaper.license_file) ? [] : ['Missing documents']);
@@ -58,8 +60,13 @@ export function LandscaperApprovalToggle({
         });
 
       onApprovalChange(landscaper.id, newApprovalStatus);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating approval status:', error);
+      toast({
+        title: 'Approval Update Failed',
+        description: error?.message || 'The approval change could not be saved. The landscaper\'s status has not been changed.',
+        variant: 'destructive',
+      });
     } finally {
       setIsLoading(false);
     }

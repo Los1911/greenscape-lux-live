@@ -151,8 +151,11 @@ export class EnvKeySyncer {
     value: string,
     config: PlatformConfig
   ): Promise<void> {
-    // DeployPad-specific sync logic
-    console.log(`Syncing ${key} to DeployPad`);
+    // DeployPad sync is NOT implemented. This previously only wrote a
+    // console.log and returned successfully, which caused a fake 'success'
+    // row to be recorded in environment_variables for a sync that never
+    // happened. Throw so the caller logs an honest error and surfaces it.
+    throw new Error('DeployPad sync is not implemented');
   }
 
   private async encryptForGitHub(value: string, publicKey: string): Promise<string> {
