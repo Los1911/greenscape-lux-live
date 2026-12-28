@@ -66,7 +66,6 @@ const LuxuryServices: React.FC = () => {
         <div className="text-center space-y-3">
           <h2 className="text-2xl md:text-4xl font-bold text-white"><span className="md:hidden">Now Serving Charlotte, NC</span><span className="hidden md:inline">Now serving Charlotte and surrounding areas</span></h2>
           <p className="text-gray-300 md:hidden">Expanding soon to additional markets.</p>
-          <div className="pt-2">{cta}</div>
         </div>
         <div className="text-center space-y-4 pb-4">
           <h2 className="text-2xl md:text-4xl font-bold text-white"><span className="md:hidden">Ready to Get Started?</span><span className="hidden md:inline">Ready to Take Care of Your Property?</span></h2>
