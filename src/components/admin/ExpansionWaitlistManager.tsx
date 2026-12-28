@@ -23,6 +23,7 @@ export function ExpansionWaitlistManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activating, setActivating] = useState<string | null>(null);
+  const [activateConfirmZip, setActivateConfirmZip] = useState<string | null>(null);
   const [serviceFilter, setServiceFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
 
@@ -52,6 +53,7 @@ export function ExpansionWaitlistManager() {
       const { data, error } = await supabase.functions.invoke('activate-waitlist-area', { body: { zipCode } });
       if (error) throw error;
       alert(`Notified ${data?.notified || 0} members in ${zipCode}`);
+      setActivateConfirmZip(null);
       loadWaitlistStats();
     } catch (err) {
       console.error('[WAITLIST_ADMIN] Activation error:', err);
@@ -123,6 +125,45 @@ export function ExpansionWaitlistManager() {
           {filteredStats.slice(0, 24).map(stat => (<div key={stat.zip_code} className={`${getHeatmapColor(stat.total_count)} rounded-lg p-4 text-center`}><div className="text-lg font-bold text-emerald-900">{stat.zip_code}</div><div className="text-2xl font-bold text-emerald-700">{stat.total_count}</div></div>))}
         </div>
       </CardContent></Card>
+
+      {!loading && filteredStats.length > 0 && (
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><Send className="w-5 h-5 text-emerald-600" />Areas</CardTitle></CardHeader><CardContent>
+          <div className="space-y-2">
+            {filteredStats.map(stat => (
+              <div key={stat.zip_code} className="flex flex-col gap-2 rounded-lg border border-gray-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <span className="font-semibold text-emerald-900">{stat.zip_code}</span>
+                  <span className="ml-2 text-sm text-gray-600">{stat.total_count} waiting · {stat.notified_count} notified · {stat.converted_count} converted</span>
+                </div>
+                {activateConfirmZip === stat.zip_code ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      disabled={activating === stat.zip_code}
+                      onClick={() => activateArea(stat.zip_code)}
+                      className="min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white sm:min-h-0"
+                    >
+                      {activating === stat.zip_code ? 'Activating...' : `Confirm: notify ${stat.total_count} in ${stat.zip_code}`}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setActivateConfirmZip(null)} className="min-h-[44px] sm:min-h-0">
+                      Keep Waiting
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setActivateConfirmZip(stat.zip_code)}
+                    className="min-h-[44px] gap-2 border-emerald-600/40 text-emerald-700 sm:min-h-0"
+                  >
+                    <Send className="w-4 h-4" />Activate &amp; Notify
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </CardContent></Card>
+      )}
 
       {loading && <div className="text-center py-12"><RefreshCw className="inline-block h-8 w-8 text-emerald-600 animate-spin" /></div>}
       {!loading && filteredStats.length === 0 && <Card><CardContent className="py-12 text-center text-gray-500">No waitlist entries found</CardContent></Card>}

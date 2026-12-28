@@ -20,6 +20,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/use-toast';
 import { JobPhoto, groupPhotosByType } from '@/types/jobPhoto';
 import BeforeAfterComparison from '@/components/photos/BeforeAfterComparison';
 import PhotoLightbox from '@/components/photos/PhotoLightbox';
@@ -48,6 +49,7 @@ interface AdminJobPhotoReviewProps {
 }
 
 export default function AdminJobPhotoReview({ className = '' }: AdminJobPhotoReviewProps) {
+  const { toast } = useToast();
   const [jobs, setJobs] = useState<JobWithPhotos[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -150,8 +152,13 @@ export default function AdminJobPhotoReview({ className = '' }: AdminJobPhotoRev
 
       setJobs([...jobMap.values()]);
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching jobs with photos:', err);
+      toast({
+        title: 'Photo Review Failed to Load',
+        description: err?.message || 'The photo list could not be refreshed. What is shown may be out of date.',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }
@@ -204,9 +211,12 @@ export default function AdminJobPhotoReview({ className = '' }: AdminJobPhotoRev
   };
 
   const handleDownloadAll = async (job: JobWithPhotos) => {
+    let downloaded = 0;
+    let failed = 0;
     for (const photo of job.photos) {
       try {
         const response = await fetch(photo.file_url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -216,9 +226,23 @@ export default function AdminJobPhotoReview({ className = '' }: AdminJobPhotoRev
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
+        downloaded++;
       } catch (err) {
         console.error('Download error:', err);
+        failed++;
       }
+    }
+    if (failed > 0) {
+      toast({
+        title: 'Some Photos Did Not Download',
+        description: `${downloaded} of ${job.photos.length} photos downloaded. ${failed} failed — check your connection and try again.`,
+        variant: 'destructive',
+      });
+    } else if (downloaded > 0) {
+      toast({
+        title: 'Photos Downloaded',
+        description: `All ${downloaded} photos for this job were downloaded.`,
+      });
     }
   };
 

@@ -51,6 +51,7 @@ import {
   Eye,
   CreditCard,
   Clock,
+  PhoneCall,
 } from 'lucide-react';
 
 
@@ -270,6 +271,8 @@ export function LifecycleOperationsPanel({
   const [photoActionLoading, setPhotoActionLoading] = useState<string | null>(null);
   const [testOverrideLoading, setTestOverrideLoading] = useState(false);
   const [testOverrideConfirmOpen, setTestOverrideConfirmOpen] = useState(false);
+  const [quoteActionLoading, setQuoteActionLoading] = useState<string | null>(null);
+  const [quoteCloseConfirmId, setQuoteCloseConfirmId] = useState<string | null>(null);
   const [rejectJobId, setRejectJobId] = useState<string | null>(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState('');
 
@@ -519,6 +522,42 @@ export function LifecycleOperationsPanel({
   };
 
   // ── Action handlers ─────────────────────────────────────
+
+  // Quote-request close-out (Finding Q): persist a status change on
+  // quote_requests and reflect it locally. 'contacted' keeps the request in
+  // this list; 'closed' removes it (the fetch only loads pending/contacted).
+  const handleQuoteRequestStatus = async (qr: QuoteRequest, newStatus: 'contacted' | 'closed') => {
+    setQuoteActionLoading(qr.id);
+    try {
+      const { error: updateErr } = await supabase
+        .from('quote_requests')
+        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .eq('id', qr.id);
+      if (updateErr) throw updateErr;
+
+      if (newStatus === 'closed') {
+        setQuoteRequests((prev) => prev.filter((r) => r.id !== qr.id));
+      } else {
+        setQuoteRequests((prev) => prev.map((r) => (r.id === qr.id ? { ...r, status: newStatus } : r)));
+      }
+      setQuoteCloseConfirmId(null);
+      toast({
+        title: newStatus === 'closed' ? 'Quote Request Closed' : 'Marked as Contacted',
+        description: newStatus === 'closed'
+          ? `The quote request from ${qr.name} has been closed.`
+          : `${qr.name} has been marked as contacted.`,
+      });
+    } catch (e: any) {
+      console.error('[LifecycleOps] Quote request status update failed:', e);
+      toast({
+        title: 'Update Failed',
+        description: e?.message || 'Could not update the quote request. It has not been changed.',
+        variant: 'destructive',
+      });
+    } finally {
+      setQuoteActionLoading(null);
+    }
+  };
 
   const handleJobSelect = (job: Job) => {
     setSelectedJob((prev) => prev?.id === job.id ? prev : job);
@@ -802,10 +841,61 @@ export function LifecycleOperationsPanel({
                       <div key={qr.id} className="p-3 rounded-lg border border-amber-500/15 bg-black/30 text-sm">
                         <div className="flex items-start justify-between gap-2 mb-1">
                           <span className="font-medium text-white truncate">{qr.name}</span>
-                          <Badge className="bg-amber-500/20 text-amber-300 text-[10px] flex-shrink-0">Quote</Badge>
+                          <Badge className="bg-amber-500/20 text-amber-300 text-[10px] flex-shrink-0">
+                            {qr.status === 'contacted' ? 'Contacted' : 'Quote'}
+                          </Badge>
                         </div>
                         <p className="text-xs text-gray-400 truncate flex items-center gap-1"><MapPin className="w-3 h-3 flex-shrink-0" />{qr.property_address}</p>
                         <p className="text-xs text-gray-500 truncate mt-0.5">{qr.services?.join(', ') || '—'}</p>
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {qr.status !== 'contacted' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={quoteActionLoading === qr.id}
+                              onClick={() => handleQuoteRequestStatus(qr, 'contacted')}
+                              className="h-11 sm:h-8 px-3 text-xs border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                            >
+                              <PhoneCall className="w-3.5 h-3.5 mr-1.5" />
+                              Mark Contacted
+                            </Button>
+                          )}
+                          {quoteCloseConfirmId === qr.id ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={quoteActionLoading === qr.id}
+                                onClick={() => handleQuoteRequestStatus(qr, 'closed')}
+                                className="h-11 sm:h-8 px-3 text-xs bg-red-600 hover:bg-red-500 text-white"
+                              >
+                                Confirm Close
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setQuoteCloseConfirmId(null)}
+                                className="h-11 sm:h-8 px-3 text-xs text-gray-400"
+                              >
+                                Keep Open
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={quoteActionLoading === qr.id}
+                              onClick={() => setQuoteCloseConfirmId(qr.id)}
+                              className="h-11 sm:h-8 px-3 text-xs border-gray-600 text-gray-300 hover:bg-gray-700/40"
+                            >
+                              <XCircle className="w-3.5 h-3.5 mr-1.5" />
+                              Close Request
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>

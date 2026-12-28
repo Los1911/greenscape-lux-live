@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { RefreshCw, AlertTriangle, Clock3, CalendarClock, ClipboardList } from 'lucide-react';
+import { RefreshCw, AlertTriangle, Clock3, CalendarClock, ClipboardList, PhoneCall, XCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import { AdminProspectTracker } from '@/components/admin/AdminProspectTracker';
 import { verifiedPayingClientCount } from '@/lib/dispatchReadiness';
 
@@ -53,7 +54,10 @@ const formatDate = (value?: string | null) => value
   : 'No date set';
 
 export function AdminClientGrowthPanel() {
+  const { toast } = useToast();
   const [quotes, setQuotes] = useState<QuoteRequest[]>([]);
+  const [quoteActionLoading, setQuoteActionLoading] = useState<string | null>(null);
+  const [quoteCloseConfirmId, setQuoteCloseConfirmId] = useState<string | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +94,42 @@ export function AdminClientGrowthPanel() {
   }, []);
 
   useEffect(() => { void loadPipeline(); }, [loadPipeline]);
+
+  // Quote-request close-out (Finding Q): persist a status change on
+  // quote_requests. 'contacted' keeps the request in this list; 'closed'
+  // removes it (this list only loads pending/contacted).
+  const handleQuoteRequestStatus = async (quote: QuoteRequest, newStatus: 'contacted' | 'closed') => {
+    setQuoteActionLoading(quote.id);
+    try {
+      const { error: updateError } = await supabase
+        .from('quote_requests')
+        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .eq('id', quote.id);
+      if (updateError) throw updateError;
+
+      if (newStatus === 'closed') {
+        setQuotes((prev) => prev.filter((q) => q.id !== quote.id));
+      } else {
+        setQuotes((prev) => prev.map((q) => (q.id === quote.id ? { ...q, status: newStatus } : q)));
+      }
+      setQuoteCloseConfirmId(null);
+      toast({
+        title: newStatus === 'closed' ? 'Quote Request Closed' : 'Marked as Contacted',
+        description: newStatus === 'closed'
+          ? `The quote request from ${quote.name || 'this customer'} has been closed.`
+          : `${quote.name || 'This customer'} has been marked as contacted.`,
+      });
+    } catch (e: any) {
+      console.error('[ClientGrowth] Quote request status update failed:', e);
+      toast({
+        title: 'Update Failed',
+        description: e?.message || 'Could not update the quote request. It has not been changed.',
+        variant: 'destructive',
+      });
+    } finally {
+      setQuoteActionLoading(null);
+    }
+  };
 
   const openJobs = useMemo(
     () => jobs.filter((job) => !terminalStatuses.has((job.status || '').toLowerCase())),
@@ -176,7 +216,7 @@ export function AdminClientGrowthPanel() {
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
           <div>
             <h3 className="font-semibold text-amber-100">A lead is not done until its outcome is recorded</h3>
-            <p className="mt-1 text-sm text-amber-100/75">This page keeps pending inquiries and open jobs visible, including stale or hidden jobs. It does not send reminders, contact prospects, or change records.</p>
+            <p className="mt-1 text-sm text-amber-100/75">This page keeps pending inquiries and open jobs visible, including stale or hidden jobs. It does not send reminders or contact prospects. Quote requests can be marked contacted or closed from the list below, and that outcome is recorded on the request.</p>
           </div>
         </div>
       </div>
@@ -206,6 +246,46 @@ export function AdminClientGrowthPanel() {
                   <p className={'flex items-center gap-1 text-sm ' + (overdue ? 'text-red-300' : 'text-gray-300')}><CalendarClock className="h-4 w-4" /> Preferred: {formatDate(targetDate)}</p>
                   <p className="mt-1 flex items-center gap-1 text-xs text-gray-500 sm:justify-end"><Clock3 className="h-3.5 w-3.5" /> Updated {formatDate(quote.updated_at || quote.created_at)}</p>
                 </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {quote.status !== 'contacted' && (
+                  <button
+                    type="button"
+                    disabled={quoteActionLoading === quote.id}
+                    onClick={() => void handleQuoteRequestStatus(quote, 'contacted')}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-emerald-500/40 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50 sm:min-h-0"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5" /> Mark Contacted
+                  </button>
+                )}
+                {quoteCloseConfirmId === quote.id ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={quoteActionLoading === quote.id}
+                      onClick={() => void handleQuoteRequestStatus(quote, 'closed')}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-medium text-white hover:bg-red-500 disabled:opacity-50 sm:min-h-0"
+                    >
+                      Confirm Close
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuoteCloseConfirmId(null)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-gray-400 hover:text-gray-200 sm:min-h-0"
+                    >
+                      Keep Open
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={quoteActionLoading === quote.id}
+                    onClick={() => setQuoteCloseConfirmId(quote.id)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-600 px-3 py-2 text-xs font-medium text-gray-300 hover:bg-gray-700/40 disabled:opacity-50 sm:min-h-0"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Close Request
+                  </button>
+                )}
               </div>
             </article>
           );
@@ -240,7 +320,7 @@ export function AdminClientGrowthPanel() {
         })}
       </div>
 
-      <p className="text-xs text-gray-500">Read-only view. Last refreshed: {lastRefreshed ? lastRefreshed.toLocaleTimeString() : 'not yet'}.</p>
+      <p className="text-xs text-gray-500">Jobs on this page are read-only; quote requests can be marked contacted or closed. Last refreshed: {lastRefreshed ? lastRefreshed.toLocaleTimeString() : 'not yet'}.</p>
     </section>
   );
 }

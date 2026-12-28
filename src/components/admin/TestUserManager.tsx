@@ -156,9 +156,16 @@ export default function TestUserManager() {
     return (
       <Card className="bg-gray-900/50 border-red-500/30">
         <CardContent className="p-6">
-          <div className="flex items-center gap-2 text-red-400">
-            <AlertCircle className="w-5 h-5" />
-            <span>Test User Manager is only available in development mode</span>
+          <div className="flex items-start gap-2 text-red-400">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">Test User Manager is development-only</p>
+              <p className="mt-1 text-sm text-gray-400">
+                The test-user lookup, profile-record deletion, and cooldown tools in this
+                section are intentionally disabled in the live console. They only run in a
+                local development build, so there is nothing to press here by design.
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>

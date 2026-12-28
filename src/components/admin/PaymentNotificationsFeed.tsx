@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import {
   DollarSign,
@@ -48,6 +49,7 @@ export function PaymentNotificationsFeed({
   onNotificationClick,
 }: PaymentNotificationsFeedProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [notifications, setNotifications] = useState<PaymentNotification[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [newCount, setNewCount] = useState(0);
@@ -157,6 +159,13 @@ export function PaymentNotificationsFeed({
         prev.map((n) => (n.id === id ? { ...n, read: true } : n))
       );
       setNewCount((prev) => Math.max(0, prev - 1));
+    } else {
+      console.error('Failed to mark notification as read:', error);
+      toast({
+        title: 'Could Not Mark as Read',
+        description: error.message || 'The notification was not marked read. Please try again.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -174,6 +183,13 @@ export function PaymentNotificationsFeed({
     if (!error) {
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       setNewCount(0);
+    } else {
+      console.error('Failed to mark all notifications as read:', error);
+      toast({
+        title: 'Could Not Mark All as Read',
+        description: error.message || 'The notifications were not marked read. Please try again.',
+        variant: 'destructive',
+      });
     }
   };
 

@@ -32,6 +32,9 @@ interface Job {
   landscaper_id?: string | null;
   landscaper_email?: string | null;
   customer_name?: string;
+  payment_status?: string | null;
+  is_test_data?: boolean | null;
+  test_payment_override_at?: string | null;
   created_at: string;
   /** Relational photos loaded via job_photos(*) join */
   job_photos?: JobPhoto[];
@@ -74,6 +77,9 @@ export function AdminJobsPanel() {
           landscaper_id,
           landscaper_email,
           customer_name,
+          payment_status,
+          is_test_data,
+          test_payment_override_at,
           created_at,
           job_photos (
             id,
