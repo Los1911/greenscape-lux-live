@@ -17,7 +17,7 @@ type Message = {
   deadline?: string; status?: string; blocker?: string; approval_needed?: string;
   created_at: string;
 };
-type Actor = { id: string; slug: string; display_name: string; auth_user_id?: string | null; avatar_initials?: string; avatar_color?: string; role_label?: string; active?: boolean };
+type Actor = { id: string; slug: string; display_name: string; login_email?: string | null; auth_user_id?: string | null; avatar_initials?: string; avatar_color?: string; role_label?: string; active?: boolean };
 type Approval = { id: string; message_id: string; decision: string };
 
 const SECRET_RE = /(service_role|sk-[a-z0-9]{20,}|ghp_[a-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY)/i;
@@ -57,6 +57,7 @@ export function InternalBoardPanel() {
   const [thread, setThread] = useState<Thread | null>(null);
   const [error, setError] = useState('');
   const [currentActor, setCurrentActor] = useState<Actor | null>(null);
+  const [sessionEmail, setSessionEmail] = useState('');
   const [guardrailAccepted, setGuardrailAccepted] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [form, setForm] = useState({
@@ -67,7 +68,7 @@ export function InternalBoardPanel() {
   const load = useCallback(async () => {
     const [ch, ac] = await Promise.all([
       supabase.from('internal_channels').select('*').order('sort_order'),
-      supabase.from('internal_actors').select('id, slug, display_name, auth_user_id, avatar_initials, avatar_color, role_label, active'),
+      supabase.from('internal_actors').select('id, slug, display_name, login_email, auth_user_id, avatar_initials, avatar_color, role_label, active'),
     ]);
     if (ch.error || !ch.data?.length) {
       // Demo layout is admin-preview only; board-only logins get an honest
@@ -98,6 +99,7 @@ export function InternalBoardPanel() {
     const { data: sess } = await supabase.auth.getSession();
     const uid = sess.session?.user.id;
     const email = sess.session?.user.email?.toLowerCase() ?? '';
+    setSessionEmail(email);
     setCurrentActor((ac.data ?? []).find((a: Actor) => a.auth_user_id === uid)
       ?? (email === 'cmatthews@greenscapelux.com'
         ? (ac.data ?? []).find((a: Actor) => a.slug === 'carlos') ?? null : null));
@@ -216,6 +218,28 @@ export function InternalBoardPanel() {
           {demo && <span className="text-amber-300"> Preview demo data: migration not applied yet.</span>}
         </p>
       </header>
+      {/* Identity display (Dec 30, 2026): every signed-in actor sees exactly
+          who they are on the board — display name + full login email from
+          their own internal_actors record — before they read or post. */}
+      {currentActor ? (
+        <div className="flex items-center gap-3 rounded border border-emerald-500/40 bg-emerald-950/40 px-3 py-2" role="status" aria-label="Your signed-in Conference Room identity">
+          <Avatar actor={currentActor} />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">Signed in as</p>
+            <p className="text-base font-bold leading-snug text-white">
+              {currentActor.display_name}
+              {currentActor.login_email && <span className="font-normal text-emerald-200 break-all"> · {currentActor.login_email}</span>}
+            </p>
+          </div>
+        </div>
+      ) : (!demo && sessionEmail && (
+        <div className="rounded border border-amber-400/40 bg-amber-950/30 px-3 py-2" role="status">
+          <p className="text-sm text-amber-100">
+            Signed in as <span className="font-bold break-all">{sessionEmail}</span>, but this login is not linked
+            to a Conference Room identity yet, so posting stays locked. Ask Carlos to link it before posting.
+          </p>
+        </div>
+      ))}
       <div className="rounded border border-amber-400/40 bg-amber-950/30 p-3 space-y-2">
         <p className="text-xs font-bold uppercase tracking-wide text-amber-300">Pinned guardrail prompt {GUARDRAIL_VERSION}</p>
         <p className="text-sm text-amber-100">{GUARDRAIL_PROMPT}</p>
