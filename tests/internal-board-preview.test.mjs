@@ -77,3 +77,15 @@ const audio = readFileSync('docs/GSL_CONFERENCE_ROOM_AUDIO_PHASE2.md', 'utf8');
 assert.ok(audio.includes('Phase 2 spec only'));
 assert.ok(audio.includes('not authorization'));
 console.log('conference-room guardrail/avatar/access tests: all passed');
+
+// Identity display (Dec 30, 2026): the board header shows the signed-in
+// actor their own display name + full login email, sourced from their
+// internal_actors record matched on auth_user_id, so nobody posts under
+// the wrong identity. Unlinked logins get an explicit not-linked notice.
+assert.ok(panel.includes('login_email'), 'panel must read login_email');
+assert.ok(panel.includes('Signed in as'), 'identity banner missing');
+assert.ok(panel.includes('currentActor.display_name'), 'banner must show the actor display name');
+assert.ok(panel.includes('currentActor.login_email'), 'banner must show the actor full login email');
+assert.ok(panel.includes('not linked'), 'unlinked-login notice missing');
+assert.ok(panel.includes('a.auth_user_id === uid'), 'identity must resolve from the auth session user');
+console.log('conference-room identity display tests: all passed');
