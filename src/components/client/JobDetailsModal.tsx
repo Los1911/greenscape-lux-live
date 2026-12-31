@@ -34,6 +34,10 @@ import {
   CLIENT_STAGE_LABELS,
   type ClientStage,
 } from '@/constants/jobStatus';
+import {
+  clientPaymentDisplayState,
+  type ClientPaymentDisplayState,
+} from '@/lib/clientPaymentState';
 
 
 interface JobDetailsModalProps {
@@ -330,46 +334,23 @@ function PhotosSection({
   );
 }
 
-// Payment Summary Component — uses both status AND payment_status
+// Payment Summary Component — payment display state is derived status-first
+// by clientPaymentDisplayState() (src/lib/clientPaymentState.ts): a cancelled
+// job always presents as Cancelled, even if payment_status is still 'pending'
+// from an abandoned checkout. For live jobs, payment_status 'paid' still wins
+// over a lagging status (the priced-but-paid webhook gap).
+const PAYMENT_STATE_STYLES: Record<ClientPaymentDisplayState, { label: string; style: string }> = {
+  paid: { label: 'Paid', style: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
+  processing: { label: 'Payment Processing', style: 'bg-blue-500/10 text-blue-400 border-blue-500/30' },
+  awaiting_decision: { label: 'Awaiting Decision', style: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
+  cancelled: { label: 'Cancelled', style: 'bg-slate-800/80 text-slate-400 border-slate-600/50' },
+  not_yet_priced: { label: 'Not Yet Priced', style: 'bg-slate-800/80 text-slate-400 border-slate-600/50' },
+};
+
 function PaymentSummary({ job }: { job: Job }) {
   if (job.price == null) return null;
-  
-  // Derive payment state from BOTH job.status and job.payment_status.
-  // payment_status is authoritative when available (set by webhook).
-  // Falls back to status-based inference for backward compatibility.
-  const getPaymentState = () => {
-    // If payment_status is explicitly 'paid', always show Paid
-    // (covers the gap where status is still 'priced' but payment went through)
-    if (job.payment_status === 'paid') {
-      return { label: 'Paid', style: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' };
-    }
-    if (job.payment_status === 'pending') {
-      return { label: 'Payment Processing', style: 'bg-blue-500/10 text-blue-400 border-blue-500/30' };
-    }
-    
-    // Fall back to status-based inference
-    switch (job.status) {
-      case 'priced':
-      case 'quoted':
-        return { label: 'Awaiting Decision', style: 'bg-amber-500/10 text-amber-400 border-amber-500/30' };
-      case 'scheduled':
-      case 'assigned':
-      case 'active':
-      case 'completed_pending_review':
-      case 'pending_review':
-        return { label: 'Paid', style: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' };
-      case 'completed':
-        return { label: 'Paid', style: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' };
-      case 'cancelled':
-        return { label: 'Cancelled', style: 'bg-slate-800/80 text-slate-400 border-slate-600/50' };
-      default:
-        return { label: 'Not Yet Priced', style: 'bg-slate-800/80 text-slate-400 border-slate-600/50' };
-    }
-  };
 
-
-
-  const paymentState = getPaymentState();
+  const paymentState = PAYMENT_STATE_STYLES[clientPaymentDisplayState(job)];
   
   return (
     <div className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-4">
