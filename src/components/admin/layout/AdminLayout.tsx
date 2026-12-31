@@ -45,6 +45,7 @@ import { JobExceptionsPanel } from '@/components/admin/JobExceptionsPanel';
 import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
 import { AdminPartnerRequestsPanel } from '@/components/admin/AdminPartnerRequestsPanel';
 import { AdminReferralOverviewPanel } from '@/components/admin/AdminReferralOverviewPanel';
+import { AdminInviteLandscaper } from '@/components/admin/AdminInviteLandscaper';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
 import { LandscaperApprovalPanel } from '@/components/admin/LandscaperApprovalPanel';
@@ -386,6 +387,10 @@ export function AdminLayout() {
         <main className="flex-1 w-full min-w-0 max-w-full overflow-x-hidden">
           {/* Responsive content wrapper: full-width on mobile, capped on ultrawide */}
           <div className="w-full min-w-0 max-w-screen-xl mx-auto">
+            {/* Send Invite — top level of the console, visible on every
+                section right after sign in (acquisition tool, item 15) */}
+            <AdminInviteLandscaper />
+
             {/* Real-time payment notifications — visible across all sections */}
             <PaymentNotificationsFeed
               onNotificationClick={() => setActiveSection('payouts')}
