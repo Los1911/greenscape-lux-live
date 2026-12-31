@@ -1,10 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Gift, RefreshCw, Trophy, Users } from 'lucide-react';
+import { Gift, RefreshCw, Trophy, UserPlus, Users } from 'lucide-react';
 import {
   AdminReferralOverview,
   formatCents,
   loadAdminReferralOverview,
 } from '@/lib/referralRewards';
+import {
+  inviteChannelLabel,
+  inviteStatusLabel,
+  loadAdminLandscaperInvites,
+  type AdminLandscaperInvites,
+} from '@/lib/landscaperInvites';
 
 const formatDate = (value: string | null) =>
   value
@@ -22,6 +28,8 @@ export function AdminReferralOverviewPanel() {
   const [overview, setOverview] = useState<AdminReferralOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [invites, setInvites] = useState<AdminLandscaperInvites | null>(null);
+  const [invitesError, setInvitesError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,6 +43,15 @@ export function AdminReferralOverviewPanel() {
       );
     } finally {
       setLoading(false);
+    }
+    try {
+      setInvites(await loadAdminLandscaperInvites());
+      setInvitesError(null);
+    } catch (err: any) {
+      // The invite section reports its own gap and never takes the whole
+      // overview down with it.
+      setInvites(null);
+      setInvitesError(err?.message || 'Landscaper invite tracking is not live yet.');
     }
   }, []);
 
@@ -200,6 +217,62 @@ export function AdminReferralOverviewPanel() {
           </div>
         </>
       )}
+
+      <div className="rounded-xl border border-white/10 bg-gray-950/70 p-4 sm:p-5">
+        <h3 className="flex items-center gap-2 font-semibold text-white">
+          <UserPlus className="h-5 w-5 text-emerald-300" /> Landscaper invites
+        </h3>
+        <p className="mt-1 text-sm text-gray-400">
+          Invites sent from the Send Invite tool at the top of this console. A status moves to
+          Signed up when the invited landscaper creates an account, and to Onboarded once their
+          landscaper record is approved.
+        </p>
+        {invitesError && (
+          <p className="mt-4 text-sm text-gray-500">
+            Landscaper invite tracking is not live yet. {invitesError}
+          </p>
+        )}
+        {invites && (
+          <>
+            <p className="mt-3 text-sm text-gray-400">
+              {invites.total} sent · {invites.signed_up} signed up · {invites.onboarded} onboarded
+            </p>
+            <div className="mt-4 space-y-3">
+              {invites.invites.length === 0 && (
+                <p className="text-sm text-gray-400">No landscaper invites have been sent yet.</p>
+              )}
+              {invites.invites.map((invite) => (
+                <div
+                  key={invite.id}
+                  className="flex items-start justify-between gap-3 border-b border-white/5 pb-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-white">{invite.invitee_name}</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Invited by {invite.sender_name} · {inviteChannelLabel(invite)} ·{' '}
+                      {formatDate(invite.created_at)}
+                    </p>
+                    <p className="mt-0.5 break-all text-xs text-gray-500">
+                      {invite.invitee_email || invite.invitee_phone || ''}
+                    </p>
+                  </div>
+                  <span
+                    className={`flex-shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                      invite.status === 'onboarded'
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : invite.status === 'signed_up'
+                          ? 'bg-amber-500/15 text-amber-300'
+                          : 'bg-white/10 text-gray-300'
+                    }`}
+                  >
+                    {inviteStatusLabel(invite.status)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
     </section>
   );
 }
