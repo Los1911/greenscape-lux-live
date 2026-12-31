@@ -10,6 +10,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { PayNowModal } from './PayNowModal';
+import { isQuoteStillPayable } from '@/lib/clientPaymentState';
 
 
 interface ApprovedQuote {
@@ -85,7 +86,29 @@ export function ApprovedQuotesSection() {
         customer_name: q.customer_name
       }));
 
-      setQuotes(transformedQuotes);
+      // A quote is only payable while its linked job is alive and unpaid.
+      // quotes.status stays 'approved' when the job is cancelled or paid, so
+      // without this check a dead quote sits in "Ready to Pay" forever,
+      // presenting as a payment stuck in limbo with no way to clear it.
+      // If the jobs lookup fails, keep the quotes (never hide a payable
+      // quote over a transient read error).
+      let payableQuotes = transformedQuotes;
+      const jobIds = [...new Set(transformedQuotes.map(q => q.job_id).filter(Boolean))];
+      if (jobIds.length > 0) {
+        const { data: jobRows, error: jobError } = await supabase
+          .from('jobs')
+          .select('id, status, payment_status, client_paid')
+          .in('id', jobIds);
+
+        if (!jobError && jobRows) {
+          const jobById = new Map(jobRows.map(j => [j.id, j]));
+          payableQuotes = transformedQuotes.filter(q =>
+            isQuoteStillPayable(q.job_id ? jobById.get(q.job_id) : undefined)
+          );
+        }
+      }
+
+      setQuotes(payableQuotes);
     } catch (err) {
       console.error('[ApprovedQuotesSection] Unexpected error:', err);
       setQuotes([]);
