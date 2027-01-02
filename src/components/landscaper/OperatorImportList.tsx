@@ -211,7 +211,7 @@ function LockedListView({ list, onRefresh }: { list: MyImportList; onRefresh: ()
 export function OperatorImportList() {
   const [list, setList] = useState<MyImportList | null>(null);
   const [loading, setLoading] = useState(true);
-  const [rows, setRows] = useState<ImportListEntryInput[]>([emptyRow(), emptyRow(), emptyRow()]);
+  const [rows, setRows] = useState<ImportListEntryInput[]>([emptyRow()]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
