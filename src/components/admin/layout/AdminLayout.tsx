@@ -31,6 +31,7 @@ import {
   MessagesSquare,
   Inbox,
   Clock,
+  BookOpen,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -47,6 +48,7 @@ import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
 import { AdminPartnerRequestsPanel } from '@/components/admin/AdminPartnerRequestsPanel';
 import { AdminReferralOverviewPanel } from '@/components/admin/AdminReferralOverviewPanel';
 import { AdminOfferClockPanel } from '@/components/admin/AdminOfferClockPanel';
+import { AdminDirectoryPanel } from '@/components/admin/AdminDirectoryPanel';
 import { AdminInviteLandscaper } from '@/components/admin/AdminInviteLandscaper';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
@@ -109,6 +111,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'client-growth', label: 'Client Growth', icon: Target },
       { id: 'partner-requests', label: 'Partner Requests', icon: Briefcase },
       { id: 'referrals', label: 'Referral Overview', icon: Gift },
+      { id: 'directory', label: 'Directory', icon: BookOpen },
       { id: 'performance', label: 'Analytics', icon: BarChart3 },
     ],
   },
@@ -406,6 +409,7 @@ export function AdminLayout() {
             {activeSection === 'client-growth' && <AdminClientGrowthPanel />}
             {activeSection === 'partner-requests' && <AdminPartnerRequestsPanel />}
             {activeSection === 'referrals' && <AdminReferralOverviewPanel />}
+            {activeSection === 'directory' && <AdminDirectoryPanel />}
             {activeSection === 'lifecycle-ops' && <><JobExceptionsPanel /><WorkflowExceptionsPanel /></>}
             {activeSection === 'lifecycle-ops' && (
               <LifecycleOperationsPanel
