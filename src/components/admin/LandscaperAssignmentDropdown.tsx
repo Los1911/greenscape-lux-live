@@ -53,7 +53,7 @@ async function fetchApprovedLandscapers(forceRefresh = false, jobId?: string): P
   // 1. Fetch approved landscapers
   const { data: landscapers, error: lErr } = await supabase
     .from('landscapers')
-    .select('id, user_id, first_name, last_name, email, business_name, approved, stripe_payouts_enabled, connect_payouts_enabled, insurance_file, insurance_verified, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, trades, specialties, service_zip_codes, weekly_capacity, available')
+    .select('id, user_id, first_name, last_name, email, business_name, approved, stripe_payouts_enabled, connect_payouts_enabled, insurance_file, insurance_verified, insurance_expiration, insurance_expiry_date, license_file, license_number, license_expiration, trades, specialties, service_zip_codes, weekly_capacity, available, terms_accepted_at, payout_override, payout_override_expires_at')
     .eq('approved', true)
     .order('first_name', { ascending: true });
 
@@ -113,7 +113,7 @@ async function fetchApprovedLandscapers(forceRefresh = false, jobId?: string): P
     email: l.email,
     business_name: l.business_name,
     service_areas: areaMap.get(l.id) || [],
-    blockers: dispatchBlockers({ ...(l as any), service_areas: areaMap.get(l.id) || [], agreement_accepted: acceptedUsers.has(l.user_id) || acceptedLandscapers.has(l.id), ...jobFit, open_jobs: openCounts.get(l.id) || 0 }),
+    blockers: dispatchBlockers({ ...(l as any), record_email: (l as any).email || null, service_areas: areaMap.get(l.id) || [], agreement_accepted: acceptedUsers.has(l.user_id) || acceptedLandscapers.has(l.id), ...jobFit, open_jobs: openCounts.get(l.id) || 0 }),
   }));
 
   _landscaperCache = result;

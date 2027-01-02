@@ -22,4 +22,9 @@ describe('dispatch readiness', () => {
     expect(b).toContain('capacity missing');
   });
   it('regulated trade needs license', () => expect(dispatchBlockers({...ready,trades:['tree_care']})).toContain('license not on file'));
+  it('terms_accepted_at alone satisfies the agreement item (queued item 10)', () => {
+    const { agreement_accepted, ...noRow } = ready as any;
+    expect(dispatchBlockers({ ...noRow, agreement_accepted: false, terms_accepted_at: '2026-12-26T00:00:00Z' })).toEqual([]);
+    expect(dispatchBlockers({ ...noRow, agreement_accepted: false, terms_accepted_at: null })).toContain('vendor agreement missing');
+  });
 });

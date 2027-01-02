@@ -3,6 +3,7 @@ import { useSupabaseClient } from '@/lib/ConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { waitForSupabaseSession } from '@/lib/supabaseHydration';
 import { startJob } from "@/lib/startJob";
+import { declineJobOffer } from "@/lib/jobOffers";
 import { completeJob } from "@/lib/completeJob";
 import { useRealtimePatch, patchArray } from '@/hooks/useRealtimePatch';
 import { GeofenceTracker } from '@/components/landscaper/GeofenceTracker';
@@ -483,17 +484,24 @@ export default function JobsPanel() {
   const handleDeclineJob = async (jobId: string) => {
     try {
       setActionLoading(jobId);
+      // Record the decline in the database first (gsl_decline_job_offer via
+      // src/lib/jobOffers.ts): the job_assignments 'declined' row is what
+      // keeps this job from being offered to this landscaper again. Only
+      // hide the job locally after the write lands, so a failed write never
+      // reads as a recorded decline. The job stays available for others.
+      const profile = landscaperProfile || await loadLandscaperProfile((await supabase.auth.getUser()).data.user?.id ?? '');
+      if (!profile?.id) throw new Error('Landscaper profile not loaded');
+      await declineJobOffer(jobId, profile.id);
       toast({
         title: "Job Declined",
         description: "The job remains available for other landscapers.",
       });
-      // Remove from local state to hide it
       setJobs(prev => prev.filter(j => j.id !== jobId));
     } catch (error) {
       console.error('Error declining job:', error);
       toast({
         title: "Error",
-        description: "Failed to decline job",
+        description: error instanceof Error ? error.message : "Failed to decline job",
         variant: "destructive"
       });
     } finally {
