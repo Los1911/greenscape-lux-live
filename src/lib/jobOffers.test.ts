@@ -25,8 +25,10 @@ vi.mock('@/lib/supabase', () => ({
 
 import {
   JOB_OFFER_STATUSES,
+  OFFER_TTL_HOURS,
   isJobOfferStatus,
   isOpenOffer,
+  isOfferExpired,
   canBeOffered,
   declinedBy,
   isDispatchBlockerRefusal,
@@ -56,11 +58,36 @@ describe('jobOffers', () => {
       'accepted',
       'declined',
       'completed',
+      'expired',
     ]);
     expect(isJobOfferStatus('offered')).toBe(true);
     expect(isJobOfferStatus('declined')).toBe(true);
+    expect(isJobOfferStatus('expired')).toBe(true);
     expect(isJobOfferStatus('pending')).toBe(false);
     expect(isJobOfferStatus(null)).toBe(false);
+  });
+
+  it('the TTL mirror matches the SQL config function value', () => {
+    expect(OFFER_TTL_HOURS).toBe(24);
+  });
+
+  it('an expired row does not block a fresh offer, and expiry is judged by the deadline', () => {
+    expect(canBeOffered([row('op-a', 'expired')], 'op-a')).toBe(true);
+    expect(
+      canBeOffered([row('op-a', 'expired'), row('op-a', 'declined')], 'op-a'),
+    ).toBe(false);
+    const now = new Date('2027-01-02T12:00:00Z');
+    expect(
+      isOfferExpired({ status: 'offered', expires_at: '2027-01-02T11:59:00Z' }, now),
+    ).toBe(true);
+    expect(
+      isOfferExpired({ status: 'offered', expires_at: '2027-01-02T12:01:00Z' }, now),
+    ).toBe(false);
+    expect(isOfferExpired({ status: 'offered', expires_at: null }, now)).toBe(false);
+    expect(isOfferExpired({ status: 'expired', expires_at: null }, now)).toBe(true);
+    expect(
+      isOfferExpired({ status: 'accepted', expires_at: '2027-01-02T11:59:00Z' }, now),
+    ).toBe(false);
   });
 
   it('only an offered row is an open offer', () => {

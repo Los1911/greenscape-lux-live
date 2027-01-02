@@ -27,8 +27,12 @@ import { supabase } from "@/lib/supabase";
  * blocker named, in the guard trigger's wording. This module never writes
  * job_assignments or jobs directly; the RPCs are the only writers.
  *
- * Out of V1 on purpose: offer timeouts and automatic advancement to the
- * next operator after a decline. See DECLINE_BUILD_RESULTS.md.
+ * Out of the decline V1 on purpose: automatic advancement to the next
+ * operator after a decline. See DECLINE_BUILD_RESULTS.md. Offer
+ * timeouts arrived with the offer clock (Jan 2, 2027):
+ * supabase/migrations/20270102_job_offer_clock.sql sets expires_at at
+ * offer time, the hourly gsl_expire_job_offers sweep writes the
+ * 'expired' status, and a fresh offer reopens an expired row.
  * ============================================================================
  */
 
@@ -38,7 +42,16 @@ export const JOB_OFFER_STATUSES = [
   "accepted",
   "declined",
   "completed",
+  "expired",
 ] as const;
+
+/**
+ * The one config place for the offer response deadline on the client
+ * side, in hours. SQL mirror: public.gsl_offer_ttl_hours() in
+ * supabase/migrations/20270102_job_offer_clock.sql, which is the value
+ * the database actually enforces.
+ */
+export const OFFER_TTL_HOURS = 24;
 
 export type JobOfferStatus = (typeof JOB_OFFER_STATUSES)[number];
 
@@ -57,6 +70,7 @@ export interface JobOffer {
   assigned_at: string | null;
   offered_at: string | null;
   responded_at: string | null;
+  expires_at: string | null;
   decline_reason: string | null;
   notes: string | null;
 }
@@ -72,12 +86,31 @@ export function isOpenOffer(offer: Pick<JobOffer, "status">): boolean {
  * gsl_offer_job; this mirror lets the UI skip a call it knows will fail.
  * A declined row excludes the operator for good, and any live row
  * (offered, assigned, accepted, completed) means the pair is settled.
+ * An expired row does not block: a fresh offer reopens that row in
+ * gsl_offer_job (offer clock, Jan 2, 2027).
  */
 export function canBeOffered(
   history: Pick<JobOffer, "landscaper_id" | "status">[],
   landscaperId: string,
 ): boolean {
-  return !history.some((row) => row.landscaper_id === landscaperId);
+  return !history.some(
+    (row) => row.landscaper_id === landscaperId && row.status !== "expired",
+  );
+}
+
+/**
+ * True when an open offer has passed its response deadline. A null
+ * deadline never expires, matching the sweep and the accept guard in
+ * the database. The database stays the enforcer; this mirror is for
+ * display and for skipping calls that are known to fail.
+ */
+export function isOfferExpired(
+  offer: Pick<JobOffer, "status" | "expires_at">,
+  now: Date = new Date(),
+): boolean {
+  if (offer.status === "expired") return true;
+  if (offer.status !== "offered" || !offer.expires_at) return false;
+  return new Date(offer.expires_at).getTime() <= now.getTime();
 }
 
 /** The operators who declined a job, in the order they declined. */
@@ -353,7 +386,37 @@ export async function jobOfferHistory(jobId: string): Promise<JobOffer[]> {
     assigned_at: (row.assigned_at as string | null) ?? null,
     offered_at: (row.offered_at as string | null) ?? null,
     responded_at: (row.responded_at as string | null) ?? null,
+    expires_at: (row.expires_at as string | null) ?? null,
     decline_reason: (row.decline_reason as string | null) ?? null,
     notes: (row.notes as string | null) ?? null,
   }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin offer overview (offer clock, Jan 2, 2027)                     */
+/* ------------------------------------------------------------------ */
+
+export interface AdminOfferOverviewRow {
+  assignment_id: string;
+  job_id: string;
+  landscaper_id: string;
+  operator_email: string | null;
+  operator_business_name: string | null;
+  job_service_name: string | null;
+  job_customer_name: string | null;
+  job_status: string | null;
+  status: JobOfferStatus;
+  offered_at: string | null;
+  assigned_at: string | null;
+  expires_at: string | null;
+  responded_at: string | null;
+}
+
+/** Admin: open offers and recent expirations, from the gated RPC. */
+export async function loadAdminOfferOverview(): Promise<
+  AdminOfferOverviewRow[]
+> {
+  const { data, error } = await supabase.rpc("gsl_admin_offer_overview");
+  if (error) throw new Error(error.message || "Failed to load offer overview");
+  return (data ?? []) as AdminOfferOverviewRow[];
 }
