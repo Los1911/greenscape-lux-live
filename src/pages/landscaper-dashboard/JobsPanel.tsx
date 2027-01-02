@@ -51,6 +51,7 @@ import {
 import { isLandscaperAvailable, UNAVAILABLE_ERROR_MESSAGE } from '@/lib/landscaperAvailability';
 import { vendorCanDoJob, tradeLabels, tradeChecklist, addonsForJob, isPriceLocked, priceLockReason } from '@/lib/vendorTrades';
 import { ConfirmActionDialog, PendingConfirm } from '@/components/shared/ConfirmActionDialog';
+import CompletedJobsSection from './CompletedJobsSection';
 
 function normalizeJobData(rawJob: Record<string, unknown>) {
   const adminPrice = safeNumber(rawJob, 'admin_price');
@@ -1021,17 +1022,7 @@ export default function JobsPanel() {
       {/* ════════════════════════════════════════════════════════════════
           SECTION 3: COMPLETED JOBS (Last 10)
           ════════════════════════════════════════════════════════════════ */}
-      <section className="bg-black/60 backdrop-blur border border-emerald-500/25 rounded-2xl ring-1 ring-emerald-500/20 shadow-[0_0_25px_-10px_rgba(52,211,153,0.25)] overflow-hidden">
-        {/* Section Header */}
-        <div className="px-5 py-4 sm:px-6 border-b border-emerald-500/15 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-3 h-3 bg-emerald-400 rounded-full" />
-            <h2 className="text-lg font-bold text-white">Completed</h2>
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">
-              {completedRealCount}
-            </span>
-          </div>
-        </div>
+      <CompletedJobsSection count={completedRealCount}>
 
         <div className="p-4 sm:p-6">
           {completedJobs.length === 0 ? (
@@ -1118,7 +1109,7 @@ export default function JobsPanel() {
             </div>
           )}
         </div>
-      </section>
+      </CompletedJobsSection>
 
 
       <ConfirmActionDialog pending={pendingConfirm} onClose={() => setPendingConfirm(null)} />
