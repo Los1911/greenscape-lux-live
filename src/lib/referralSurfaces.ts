@@ -124,6 +124,37 @@ export function markCompletionReferralPromptSeen(storage?: FlagStorage | null): 
   }
 }
 
+/**
+ * Referral card collapse: per member local storage flag, following the
+ * same pattern as the completion prompt flag above. The card starts open.
+ * Only a stored collapsed choice closes it on a later visit.
+ */
+export const REFERRAL_CARD_COLLAPSED_KEY = 'gsl-referral-card-collapsed';
+
+export function isReferralCardCollapsed(storage?: FlagStorage | null): boolean {
+  const store = storage ?? browserStorage();
+  if (!store) return false;
+  try {
+    return store.getItem(REFERRAL_CARD_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setReferralCardCollapsed(
+  collapsed: boolean,
+  storage?: FlagStorage | null,
+): void {
+  const store = storage ?? browserStorage();
+  if (!store) return;
+  try {
+    store.setItem(REFERRAL_CARD_COLLAPSED_KEY, collapsed ? '1' : '0');
+  } catch {
+    // Storage can fail in private browsing; the choice then lasts only
+    // for this session through component state.
+  }
+}
+
 export function shouldShowCompletionReferralPrompt(args: {
   jobStatus: string | null | undefined;
   hasPhotos: boolean;

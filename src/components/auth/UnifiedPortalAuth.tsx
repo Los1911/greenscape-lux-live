@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Shield, X, AlertCircle, Info } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -43,7 +43,7 @@ const log = (area: string, msg: string, data?: any) => {
 const UnifiedPortalAuth: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { role: userRole, loading: authLoading, roleResolved, user } = useAuth();
+  const { role: userRole, loading: authLoading, roleResolved, user, signOut } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [roleIntent, setRoleIntent] = useState<'client' | 'landscaper' | 'partner'>('client');
@@ -56,6 +56,15 @@ const UnifiedPortalAuth: React.FC = () => {
     firstName: '', lastName: '', phone: '', company: '', partnerType: 'Realtor'
   });
   const redirectAttemptedRef = useRef(false);
+  // Fresh sign in or sign up in this visit navigates straight to the
+  // dashboard as before. A session that already existed when the portal
+  // opened gets the notice below instead of a silent bounce.
+  const freshAuthRef = useRef(false);
+  const [existingSession, setExistingSession] = useState<{
+    email: string;
+    role: string;
+    path: string;
+  } | null>(null);
   // Show/hide password toggles (Dec 22, 2026): one per password field so
   // Carlos can verify what a password manager actually filled in.
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -130,8 +139,14 @@ const UnifiedPortalAuth: React.FC = () => {
           ? '/partner-dashboard'
           : '/client-dashboard';
 
-      log('AUTH_WATCH', '✅ Final role detected, navigating to:', path);
-      navigate(path, { replace: true });
+      if (freshAuthRef.current) {
+        log('AUTH_WATCH', '✅ Final role detected, navigating to:', path);
+        navigate(path, { replace: true });
+        return;
+      }
+
+      log('AUTH_WATCH', 'Existing session found, showing notice instead of a silent bounce:', path);
+      setExistingSession({ email: user?.email || 'your account', role: userRole, path });
     }
   }, [userRole, authLoading, roleResolved, user, navigate, roleIntent]);
 
@@ -148,6 +163,7 @@ const UnifiedPortalAuth: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    freshAuthRef.current = true;
     log('LOGIN', '=== LOGIN ATTEMPT ===');
     log('LOGIN', 'Email:', formData.email);
     
@@ -189,6 +205,7 @@ const UnifiedPortalAuth: React.FC = () => {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    freshAuthRef.current = true;
     setLoading(true);
     setMessage('');
     setErrorCode(null);
@@ -379,6 +396,7 @@ const UnifiedPortalAuth: React.FC = () => {
 
   const handleSocialAuthLoading = (isLoading: boolean) => {
     if (isLoading) {
+      freshAuthRef.current = true;
       setSocialAuthError('');
       setMessage('');
     }
@@ -387,6 +405,48 @@ const UnifiedPortalAuth: React.FC = () => {
   // Determine if message is success or error
   const isSuccess = message.includes('check') || message.includes('successful');
   const isError = !isSuccess && message.length > 0;
+
+  // Login and signup feedback renders inside each tab, right by its own
+  // button, so a result is visible without scrolling on a phone.
+  const renderAuthFeedback = () => {
+    if (!message && !socialAuthError) return null;
+    return (
+      <div className="mt-4">
+        {socialAuthError && (
+          <div className="flex items-start gap-2 text-sm text-red-400 bg-red-900/20 p-3 rounded-lg mb-2">
+            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <span>{socialAuthError}</span>
+          </div>
+        )}
+        {message && (
+          <div className={`flex items-start gap-2 text-sm ${isSuccess ? 'text-emerald-400 bg-emerald-900/20' : 'text-red-400 bg-red-900/20'} p-3 rounded-lg`}>
+            {isError ? <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />}
+            <div className="flex-1">
+              <span>{message}</span>
+              {isDev && errorCode && isError && (
+                <div className="mt-1 text-xs text-gray-500 font-mono">
+                  Error Code: {errorCode}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const handleContinueToDashboard = () => {
+    if (!existingSession) return;
+    const path = existingSession.path;
+    setExistingSession(null);
+    navigate(path, { replace: true });
+  };
+
+  const handleSignOutAndStay = async () => {
+    setExistingSession(null);
+    redirectAttemptedRef.current = false;
+    await signOut();
+  };
 
   // Forgot Password Modal/Form
   const renderForgotPasswordForm = () => (
@@ -546,6 +606,36 @@ const UnifiedPortalAuth: React.FC = () => {
               - !bg-gray-900 → fully opaque (#111827), overrides bg-card from Card base.
               - relative z-10 → ensures CSS stacking order above background.
               No decorative overlays inside (removed in prior fix). */}
+          {existingSession && (
+            <div
+              className="relative z-10 mb-4 rounded-2xl border border-emerald-500/30 bg-gray-900 p-4 text-left"
+              role="status"
+              aria-label="Already signed in"
+            >
+              <p className="font-semibold text-white">You are already signed in</p>
+              <p className="mt-1 text-sm text-gray-300">
+                Signed in as {existingSession.email} with the {existingSession.role} role. Continue to
+                that dashboard, or sign out and stay here to sign in as a different account.
+              </p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  onClick={handleContinueToDashboard}
+                  className="min-h-[44px] flex-1 bg-gradient-to-r from-emerald-500 to-emerald-400 text-black font-semibold"
+                >
+                  Continue to my dashboard
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handleSignOutAndStay()}
+                  className="min-h-[44px] flex-1 border-emerald-500/30 text-emerald-400"
+                >
+                  Sign out and stay here
+                </Button>
+              </div>
+            </div>
+          )}
           <Card
             className="relative z-10 !bg-gray-900 border-emerald-500/30 shadow-lg shadow-emerald-500/5 w-full"
             style={{
@@ -594,6 +684,7 @@ const UnifiedPortalAuth: React.FC = () => {
                     >
                       {loading ? 'Signing In...' : 'Sign in'}
                     </Button>
+                    {renderAuthFeedback()}
                   </form>
                   
                   <div className="mt-4 text-center">
@@ -734,6 +825,7 @@ const UnifiedPortalAuth: React.FC = () => {
                     >
                       {loading ? 'Creating...' : 'Create Account'}
                     </Button>
+                    {renderAuthFeedback()}
                   </form>
                   
                   <LuxAuthDivider />
@@ -749,31 +841,6 @@ const UnifiedPortalAuth: React.FC = () => {
               </Tabs>
             </CardHeader>
             
-            {/* Error/Success Messages */}
-            {(message || socialAuthError) && (
-              <CardContent className="relative pt-0">
-                {socialAuthError && (
-                  <div className="flex items-start gap-2 text-sm text-red-400 bg-red-900/20 p-3 rounded-lg mb-2">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>{socialAuthError}</span>
-                  </div>
-                )}
-                {message && (
-                  <div className={`flex items-start gap-2 text-sm ${isSuccess ? 'text-emerald-400 bg-emerald-900/20' : 'text-red-400 bg-red-900/20'} p-3 rounded-lg`}>
-                    {isError ? <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />}
-                    <div className="flex-1">
-                      <span>{message}</span>
-                      {/* Dev mode: Show error code */}
-                      {isDev && errorCode && isError && (
-                        <div className="mt-1 text-xs text-gray-500 font-mono">
-                          Error Code: {errorCode}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            )}
           </Card>
           
           <p className="text-center text-gray-500 text-xs mt-4">

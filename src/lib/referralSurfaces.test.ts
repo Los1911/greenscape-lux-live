@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { ClientRewardsSummary } from './referralRewards';
 import { REFERRAL_TERMS } from './referralRewards';
 import {
+  REFERRAL_CARD_COLLAPSED_KEY,
   REFERRAL_COMPLETION_PROMPT_KEY,
   buildShareableReferralLink,
   hasSeenCompletionReferralPrompt,
+  isReferralCardCollapsed,
   markCompletionReferralPromptSeen,
+  setReferralCardCollapsed,
   shapeReferralCardData,
   shouldShowCompletionReferralPrompt,
 } from './referralSurfaces';
@@ -120,5 +123,22 @@ describe('referralSurfaces completion prompt once only behavior', () => {
         seen: hasSeenCompletionReferralPrompt(storage),
       }),
     ).toBe(false);
+  });
+});
+
+describe('referralSurfaces referral card collapse flag', () => {
+  it('defaults to open when no choice is stored', () => {
+    const storage = fakeStorage();
+    expect(isReferralCardCollapsed(storage)).toBe(false);
+  });
+
+  it('remembers a collapsed choice and a reopened choice', () => {
+    const storage = fakeStorage();
+    setReferralCardCollapsed(true, storage);
+    expect(storage.getItem(REFERRAL_CARD_COLLAPSED_KEY)).toBe('1');
+    expect(isReferralCardCollapsed(storage)).toBe(true);
+    setReferralCardCollapsed(false, storage);
+    expect(storage.getItem(REFERRAL_CARD_COLLAPSED_KEY)).toBe('0');
+    expect(isReferralCardCollapsed(storage)).toBe(false);
   });
 });
