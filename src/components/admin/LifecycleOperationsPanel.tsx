@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { invokeJobExecution, invokeEdgeFunction } from '@/lib/edgeFunctionClient';
 import { isPayoutEligible, PAYOUT_RELEASABLE_STATUSES } from '@/lib/jobLifecycleContract';
+import { computeServiceCredit } from '@/lib/serviceCredit';
 import { isRealJob } from '@/lib/metrics';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -94,6 +95,9 @@ interface Job {
   price: number | null;
   admin_price: number | null;
   admin_notes: string | null;
+  service_credit_percent?: number | null;
+  service_credit_reason?: string | null;
+  service_credit_approved_by?: string | null;
   payment_status: string | null;
   payment_amount_cents: number | null;
   customer_name: string | null;
@@ -281,6 +285,9 @@ export function LifecycleOperationsPanel({
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [priceInput, setPriceInput] = useState('');
   const [notesInput, setNotesInput] = useState('');
+  const [creditPercentInput, setCreditPercentInput] = useState('');
+  const [creditReasonInput, setCreditReasonInput] = useState('');
+  const [creditApproverInput, setCreditApproverInput] = useState('');
   const [saving, setSaving] = useState(false);
   const lastInitJobRef = useRef<string | null>(null);
 
@@ -312,6 +319,7 @@ export function LifecycleOperationsPanel({
           completed_at, payout_status, payout_amount,
           payout_released_at, before_photo_url, after_photo_url,
           is_test_data, test_payment_override_at,
+          service_credit_percent, service_credit_reason, service_credit_approved_by,
           created_at
         `)
         .neq('status', 'cancelled')
@@ -423,6 +431,9 @@ export function LifecycleOperationsPanel({
     setSelectedJob(null);
     setPriceInput('');
     setNotesInput('');
+    setCreditPercentInput('');
+    setCreditReasonInput('');
+    setCreditApproverInput('');
     lastInitJobRef.current = null;
   }, [activeFilter]);
 
@@ -434,9 +445,15 @@ export function LifecycleOperationsPanel({
       if (selectedJob) {
         setPriceInput(selectedJob.price?.toString() || selectedJob.admin_price?.toString() || '');
         setNotesInput(selectedJob.admin_notes || '');
+        setCreditPercentInput(selectedJob.service_credit_percent ? String(selectedJob.service_credit_percent) : '');
+        setCreditReasonInput(selectedJob.service_credit_reason || '');
+        setCreditApproverInput(selectedJob.service_credit_approved_by || '');
       } else {
         setPriceInput('');
         setNotesInput('');
+        setCreditPercentInput('');
+        setCreditReasonInput('');
+        setCreditApproverInput('');
       }
     }
   }, [selectedJob?.id]);
@@ -595,6 +612,23 @@ export function LifecycleOperationsPanel({
         .update({ approved_amount: price, approved_at: new Date().toISOString(), status: 'approved', updated_at: new Date().toISOString() })
         .eq('job_id', selectedJob.id);
 
+      // Percentage service credit (queue item 16): set at pricing,
+      // before payment, through the one RPC that owns the math. The
+      // RPC stores the credit on the job and the quote, keeps the
+      // payout on the full price, and refuses a paid job.
+      const creditPercent = creditPercentInput.trim() === '' ? 0 : parseInt(creditPercentInput, 10);
+      if (isNaN(creditPercent) || creditPercent < 0 || creditPercent > 100) {
+        throw new Error('Service credit percentage must be between 0 and 100.');
+      }
+      const { error: creditError } = await supabase.rpc('gsl_set_job_service_credit', {
+        p_job_id: selectedJob.id,
+        p_percent: creditPercent,
+        p_reason: creditPercent > 0 ? creditReasonInput.trim() : null,
+        p_approved_by: creditPercent > 0 ? creditApproverInput.trim() : null,
+      });
+      if (creditError) throw creditError;
+      const creditAmounts = computeServiceCredit(Math.round(price * 100), creditPercent);
+
       // Send lifecycle email to client
       const pricedJob = updatedRows[0];
       if (pricedJob?.client_email) {
@@ -605,7 +639,9 @@ export function LifecycleOperationsPanel({
             data: {
               subject: 'Your GreenScape Lux quote is ready',
               title: 'Your Quote is Ready',
-              message: `Hello ${pricedJob.customer_name || 'Valued Customer'},<br/><br/>Your service quote is ready.<br/><br/><strong>Service:</strong> ${pricedJob.service_name || pricedJob.service_type || 'Landscaping Service'}<br/><strong>Price:</strong> $${price.toFixed(2)}<br/><br/>Log in to confirm and schedule your service.`,
+              message: creditPercent > 0
+                ? `Hello ${pricedJob.customer_name || 'Valued Customer'},<br/><br/>Your service quote is ready.<br/><br/><strong>Service:</strong> ${pricedJob.service_name || pricedJob.service_type || 'Landscaping Service'}<br/><strong>Price:</strong> $${price.toFixed(2)}<br/><strong>Service credit, ${creditPercent} percent off:</strong> −$${(creditAmounts.creditCents / 100).toFixed(2)}<br/><strong>Amount you pay:</strong> $${(creditAmounts.clientDueCents / 100).toFixed(2)}<br/><br/>Log in to confirm and schedule your service.`
+                : `Hello ${pricedJob.customer_name || 'Valued Customer'},<br/><br/>Your service quote is ready.<br/><br/><strong>Service:</strong> ${pricedJob.service_name || pricedJob.service_type || 'Landscaping Service'}<br/><strong>Price:</strong> $${price.toFixed(2)}<br/><br/>Log in to confirm and schedule your service.`,
             },
           });
         } catch (emailErr: any) {
@@ -614,7 +650,12 @@ export function LifecycleOperationsPanel({
       }
 
 
-      toast({ title: 'Price saved', description: `Job priced at $${price.toFixed(2)}. Client can now pay.` });
+      toast({
+        title: 'Price saved',
+        description: creditPercent > 0
+          ? `Job priced at $${price.toFixed(2)} with a ${creditPercent} percent service credit. Client pays $${(creditAmounts.clientDueCents / 100).toFixed(2)}.`
+          : `Job priced at $${price.toFixed(2)}. Client can now pay.`,
+      });
       setSelectedJob(null);
       await fetchData();
     } catch (err: any) {
@@ -1108,6 +1149,43 @@ export function LifecycleOperationsPanel({
                           placeholder="Notes about pricing decision..."
                           className="bg-gray-800/50 border-gray-700 min-h-[70px] text-sm resize-none"
                         />
+                      </div>
+                      <div className="space-y-2 pt-2 border-t border-amber-700/30">
+                        <label className="text-sm text-gray-400 mb-1.5 block">Service credit percent (0 to 100, optional)</label>
+                        <Input
+                          type="text"
+                          inputMode="numeric"
+                          value={creditPercentInput}
+                          onChange={(e) => { if (/^\d{0,3}$/.test(e.target.value)) setCreditPercentInput(e.target.value); }}
+                          placeholder="0"
+                          className="bg-gray-800/50 border-gray-700 text-lg font-medium"
+                          autoComplete="off"
+                        />
+                        {Number(creditPercentInput) > 0 && (
+                          <>
+                            <Input
+                              type="text"
+                              value={creditReasonInput}
+                              onChange={(e) => setCreditReasonInput(e.target.value)}
+                              placeholder="Short reason, for example: service recovery for a missed visit"
+                              className="bg-gray-800/50 border-gray-700 text-sm"
+                              autoComplete="off"
+                            />
+                            <Input
+                              type="text"
+                              value={creditApproverInput}
+                              onChange={(e) => setCreditApproverInput(e.target.value)}
+                              placeholder="Approved by, for example: Carlos Matthews"
+                              className="bg-gray-800/50 border-gray-700 text-sm"
+                              autoComplete="off"
+                            />
+                            {Number(priceInput) > 0 && (
+                              <p className="text-xs text-emerald-300">
+                                Client pays ${(computeServiceCredit(Math.round(Number(priceInput) * 100), Number(creditPercentInput)).clientDueCents / 100).toFixed(2)}. The operator payout stays on the full price.
+                              </p>
+                            )}
+                          </>
+                        )}
                       </div>
                       {Number(priceInput) > 0 && Number(priceInput) < MINIMUM_PRICE_DOLLARS && (
                         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30">

@@ -29,6 +29,8 @@ import {
 } from 'lucide-react';
 import { MessageNotificationBadge } from '@/components/messaging/MessageNotificationBadge';
 import { JOBS_COLUMNS, safeString, safeNumber } from '@/lib/databaseSchema';
+import { capacityStatusLabel } from '@/lib/capacityGate';
+import { serviceCreditLines } from '@/lib/serviceCredit';
 import JobDetailsModal from './JobDetailsModal';
 import { Job } from '@/types/job';
 
@@ -57,6 +59,10 @@ interface LocalJob {
   // Payment lifecycle fields
   payment_status?: string;
   stripe_session_id?: string;
+  // Percentage service credit (queue item 16), set at pricing by an admin
+  service_credit_percent?: number;
+  service_credit_amount_cents?: number;
+  service_credit_client_due_cents?: number;
 }
 
 interface UnreadCounts {
@@ -95,6 +101,9 @@ function normalizeJobData(rawJob: Record<string, unknown>): LocalJob {
     // Payment lifecycle
     payment_status: safeString(rawJob, 'payment_status', 'unpaid'),
     stripe_session_id: safeString(rawJob, 'stripe_session_id'),
+    service_credit_percent: safeNumber(rawJob, 'service_credit_percent'),
+    service_credit_amount_cents: safeNumber(rawJob, 'service_credit_amount_cents'),
+    service_credit_client_due_cents: safeNumber(rawJob, 'service_credit_client_due_cents'),
   };
 }
 
@@ -153,6 +162,13 @@ function JobStatusIndicator({ status }: { status: string }) {
           color: 'text-slate-400',
           bg: 'bg-slate-500/20',
           label: 'Available'
+        };
+      case 'waitlisted':
+        return {
+          icon: Clock,
+          color: 'text-amber-400',
+          bg: 'bg-amber-500/20',
+          label: capacityStatusLabel(status)
         };
       case 'assigned':
         return {
@@ -822,6 +838,13 @@ export function MyJobsSection() {
 
                   {pricedJobs.map((job) => {
                     const isActioning = actionJobId === job.id;
+                    const creditLines = serviceCreditLines({
+                      fullPriceCents: Math.round(Number(job.price || 0) * 100),
+                      percent: job.service_credit_percent,
+                    });
+                    const payablePrice = creditLines
+                      ? (job.service_credit_client_due_cents ?? creditLines[2].cents) / 100
+                      : job.price;
 
                     return (
                       <div
@@ -850,10 +873,33 @@ export function MyJobsSection() {
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <p className="text-lg font-bold text-emerald-300">
-                              ${Number(job.price || 0).toFixed(2)}
-                            </p>
-                            <p className="text-xs text-slate-500">Estimate</p>
+                            {creditLines ? (
+                              <div className="space-y-0.5">
+                                {creditLines.map((line) => (
+                                  <p
+                                    key={line.kind}
+                                    className={
+                                      line.kind === 'due'
+                                        ? 'text-lg font-bold text-emerald-300'
+                                        : line.kind === 'credit'
+                                          ? 'text-sm text-emerald-400'
+                                          : 'text-sm text-slate-300'
+                                    }
+                                  >
+                                    {line.label}
+                                    {line.kind === 'credit' ? ': −' : ': '}
+                                    ${(line.cents / 100).toFixed(2)}
+                                  </p>
+                                ))}
+                              </div>
+                            ) : (
+                              <>
+                                <p className="text-lg font-bold text-emerald-300">
+                                  ${Number(job.price || 0).toFixed(2)}
+                                </p>
+                                <p className="text-xs text-slate-500">Estimate</p>
+                              </>
+                            )}
                           </div>
                         </div>
 
@@ -863,7 +909,7 @@ export function MyJobsSection() {
 
                           <div className="flex gap-3 pt-3 border-t border-emerald-500/15">
                             <button
-                              onClick={(e) => handleAcceptEstimate(job.id, job.price, e)}
+                              onClick={(e) => handleAcceptEstimate(job.id, payablePrice, e)}
                               disabled={isActioning || !!actionJobId}
 
                               className={`

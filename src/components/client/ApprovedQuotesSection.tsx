@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PayNowModal } from './PayNowModal';
 import { isQuoteStillPayable } from '@/lib/clientPaymentState';
+import { serviceCreditLines } from '@/lib/serviceCredit';
 
 
 interface ApprovedQuote {
@@ -23,6 +24,9 @@ interface ApprovedQuote {
   status: string;
   preferred_date?: string;
   customer_name?: string;
+  service_credit_percent?: number;
+  service_credit_amount_cents?: number;
+  service_credit_client_due_cents?: number;
 }
 
 export function ApprovedQuotesSection() {
@@ -97,14 +101,26 @@ export function ApprovedQuotesSection() {
       if (jobIds.length > 0) {
         const { data: jobRows, error: jobError } = await supabase
           .from('jobs')
-          .select('id, status, payment_status, client_paid')
+          .select('id, status, payment_status, client_paid, service_credit_percent, service_credit_amount_cents, service_credit_client_due_cents')
           .in('id', jobIds);
 
         if (!jobError && jobRows) {
           const jobById = new Map(jobRows.map(j => [j.id, j]));
-          payableQuotes = transformedQuotes.filter(q =>
-            isQuoteStillPayable(q.job_id ? jobById.get(q.job_id) : undefined)
-          );
+          payableQuotes = transformedQuotes
+            .filter(q =>
+              isQuoteStillPayable(q.job_id ? jobById.get(q.job_id) : undefined)
+            )
+            .map(q => {
+              const job = q.job_id ? jobById.get(q.job_id) : undefined;
+              return job
+                ? {
+                    ...q,
+                    service_credit_percent: job.service_credit_percent ?? 0,
+                    service_credit_amount_cents: job.service_credit_amount_cents ?? undefined,
+                    service_credit_client_due_cents: job.service_credit_client_due_cents ?? undefined,
+                  }
+                : q;
+            });
         }
       }
 
@@ -218,7 +234,15 @@ export function ApprovedQuotesSection() {
 
         <div className="p-3">
           <div className="space-y-2">
-            {quotes.map((quote) => (
+            {quotes.map((quote) => {
+              const creditLines = serviceCreditLines({
+                fullPriceCents: Math.round(quote.approved_amount * 100),
+                percent: quote.service_credit_percent,
+              });
+              const payableAmount = creditLines
+                ? (quote.service_credit_client_due_cents ?? creditLines[2].cents) / 100
+                : quote.approved_amount;
+              return (
               <div
                 key={quote.id}
                 className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-4 space-y-3"
@@ -237,10 +261,33 @@ export function ApprovedQuotesSection() {
                     )}
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-lg font-bold text-emerald-400">
-                      ${quote.approved_amount.toFixed(2)}
-                    </p>
-                    <p className="text-xs text-slate-500">Approved</p>
+                    {creditLines ? (
+                      <div className="space-y-0.5">
+                        {creditLines.map((line) => (
+                          <p
+                            key={line.kind}
+                            className={
+                              line.kind === 'due'
+                                ? 'text-lg font-bold text-emerald-400'
+                                : line.kind === 'credit'
+                                  ? 'text-sm text-emerald-400'
+                                  : 'text-sm text-slate-300'
+                            }
+                          >
+                            {line.label}
+                            {line.kind === 'credit' ? ': −' : ': '}
+                            ${(line.cents / 100).toFixed(2)}
+                          </p>
+                        ))}
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-lg font-bold text-emerald-400">
+                          ${quote.approved_amount.toFixed(2)}
+                        </p>
+                        <p className="text-xs text-slate-500">Approved</p>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -266,12 +313,13 @@ export function ApprovedQuotesSection() {
                   ) : (
                     <>
                       <CreditCard className="w-4 h-4" />
-                      Pay Now - ${quote.approved_amount.toFixed(2)}
+                      Pay Now - ${payableAmount.toFixed(2)}
                     </>
                   )}
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
