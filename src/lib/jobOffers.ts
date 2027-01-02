@@ -98,6 +98,184 @@ export function isDispatchBlockerRefusal(message: string): boolean {
   return message.includes("Operator not dispatch-ready:");
 }
 
+/* ------------------------------------------------------------------ */
+/* Offer / accept notifications (Jan 1, 2027)                          */
+/*                                                                     */
+/* gsl_offer_job now writes the durable in app notification row       */
+/* itself (20270101_job_offer_notification.sql). This client half is  */
+/* the out of app fan out: after a successful RPC call it invokes     */
+/* the deployed notify-job-event edge function with event             */
+/* 'job_assigned' and a per recipient targets payload, modelled on    */
+/* the accept flow in src/pages/NewRequests.tsx (lines 117 to 170).   */
+/* Every notification step is wrapped: a lookup or invoke failure is  */
+/* logged and swallowed, and can never fail the offer or the accept   */
+/* that already succeeded in the database.                            */
+/*                                                                     */
+/* Accept coverage check (Jan 1, 2027): the only other accept path in */
+/* the tree is NewRequests.tsx, which accepts by direct jobs UPDATE   */
+/* (not through gsl_accept_job_offer) and already notifies the client */
+/* itself. Nothing in the tree called acceptJobOffer before this      */
+/* change, so RPC accepts notified nobody; notifyAcceptToClient      */
+/* below covers the RPC path only and cannot double notify the       */
+/* NewRequests path.                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface JobEventNotifyTarget {
+  user_id: string;
+  role: "landscaper" | "client";
+  title: string;
+  message: string;
+  link: string;
+  metadata: Record<string, unknown>;
+  phone?: string;
+  sms_message?: string;
+}
+
+export type NotifyJobEventInvoke = (body: {
+  event: "job_assigned";
+  job_id: string;
+  metadata: { targets: JobEventNotifyTarget[] };
+}) => Promise<unknown>;
+
+const defaultNotifyInvoke: NotifyJobEventInvoke = async (body) => {
+  const { error } = await supabase.functions.invoke("notify-job-event", {
+    body,
+  });
+  if (error) throw new Error(error.message || "notify-job-event failed");
+};
+
+/** Targets for an offer: the offered operator, naming the job. */
+export function buildOfferNotificationTargets(input: {
+  jobId: string;
+  landscaperId: string;
+  landscaperUserId: string | null | undefined;
+  serviceName?: string | null;
+}): JobEventNotifyTarget[] {
+  if (!input.landscaperUserId) return [];
+  const serviceName = input.serviceName || "service";
+  return [
+    {
+      user_id: input.landscaperUserId,
+      role: "landscaper",
+      title: "New Job Offer",
+      message: `You have been offered a job: ${serviceName}`,
+      link: "/landscaper-dashboard/jobs",
+      metadata: { job_id: input.jobId, landscaper_id: input.landscaperId },
+    },
+  ];
+}
+
+/** Targets for an RPC accept: the client, mirroring NewRequests.tsx. */
+export function buildAcceptNotificationTargets(input: {
+  jobId: string;
+  landscaperId: string;
+  clientUserId: string | null | undefined;
+  serviceName?: string | null;
+  customerPhone?: string | null;
+}): JobEventNotifyTarget[] {
+  if (!input.clientUserId) return [];
+  const serviceName = input.serviceName || "service";
+  const target: JobEventNotifyTarget = {
+    user_id: input.clientUserId,
+    role: "client",
+    title: "Landscaper Assigned",
+    message: `Assigned to ${serviceName}`,
+    link: "/client-dashboard/jobs",
+    metadata: { job_id: input.jobId, landscaper_id: input.landscaperId },
+  };
+  const phone = input.customerPhone?.trim();
+  if (phone && phone.length >= 7) {
+    target.phone = phone;
+    target.sms_message = `GreenScape Lux: Landscaper assigned to your ${serviceName} job.`;
+  }
+  return [target];
+}
+
+async function invokeJobAssigned(
+  jobId: string,
+  targets: JobEventNotifyTarget[],
+  invoke: NotifyJobEventInvoke,
+): Promise<boolean> {
+  if (targets.length === 0) return false;
+  try {
+    await invoke({
+      event: "job_assigned",
+      job_id: jobId,
+      metadata: { targets },
+    });
+    return true;
+  } catch (err) {
+    console.warn("[jobOffers] notify-job-event failed:", err);
+    return false;
+  }
+}
+
+/**
+ * Fire the offer notification for an already successful offer. Resolves
+ * the operator's auth user and the job's service label, then invokes
+ * notify-job-event. Returns whether a notification was sent; never
+ * throws.
+ */
+export async function notifyOfferAssigned(
+  jobId: string,
+  landscaperId: string,
+  invoke: NotifyJobEventInvoke = defaultNotifyInvoke,
+): Promise<boolean> {
+  try {
+    const { data: landscaper } = await supabase
+      .from("landscapers")
+      .select("user_id")
+      .eq("id", landscaperId)
+      .maybeSingle();
+    const { data: job } = await supabase
+      .from("jobs")
+      .select("service_name, service_type")
+      .eq("id", jobId)
+      .maybeSingle();
+    const targets = buildOfferNotificationTargets({
+      jobId,
+      landscaperId,
+      landscaperUserId: landscaper?.user_id,
+      serviceName: job?.service_name || job?.service_type,
+    });
+    return await invokeJobAssigned(jobId, targets, invoke);
+  } catch (err) {
+    console.warn("[jobOffers] Offer notification failed:", err);
+    return false;
+  }
+}
+
+/**
+ * Fire the client notification for an already successful RPC accept.
+ * Same contract as notifyOfferAssigned: never throws.
+ */
+export async function notifyAcceptToClient(
+  jobId: string,
+  landscaperId: string,
+  invoke: NotifyJobEventInvoke = defaultNotifyInvoke,
+): Promise<boolean> {
+  try {
+    const { data: job } = await supabase
+      .from("jobs")
+      .select(
+        "client_id, client_user_id, user_id, customer_phone, service_name, service_type",
+      )
+      .eq("id", jobId)
+      .maybeSingle();
+    const targets = buildAcceptNotificationTargets({
+      jobId,
+      landscaperId,
+      clientUserId: job?.client_id || job?.client_user_id || job?.user_id,
+      serviceName: job?.service_name || job?.service_type,
+      customerPhone: job?.customer_phone,
+    });
+    return await invokeJobAssigned(jobId, targets, invoke);
+  } catch (err) {
+    console.warn("[jobOffers] Accept notification failed:", err);
+    return false;
+  }
+}
+
 /** Offer a job to one operator. Admin path; the RPC checks the gate. */
 export async function offerJob(
   jobId: string,
@@ -108,7 +286,11 @@ export async function offerJob(
     p_landscaper_id: landscaperId,
   });
   if (error) throw new Error(error.message || "Failed to offer job");
-  return data as JobOffer;
+  const row = data as JobOffer;
+  // Out of app fan out only; the in app row is written by the RPC
+  // itself. A notification failure never fails the offer.
+  await notifyOfferAssigned(jobId, landscaperId);
+  return row;
 }
 
 /** Accept an open offer. Assigns the job through the dispatch guard. */
@@ -125,6 +307,10 @@ export async function acceptJobOffer(
   if (row.status !== "accepted") {
     throw new Error("Offer did not accept. Please refresh and try again.");
   }
+  // RPC accepts had no client notification (see the coverage check in
+  // the notification section above); a failure here never fails the
+  // accept that already landed.
+  await notifyAcceptToClient(jobId, landscaperId);
   return row;
 }
 
