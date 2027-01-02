@@ -23,6 +23,7 @@ import { Job } from '@/types/job';
 import { JobPhoto } from '@/types/jobPhoto';
 import { StructuredJobMessaging } from '@/components/messaging/StructuredJobMessaging';
 import BeforeAfterComparison from '@/components/photos/BeforeAfterComparison';
+import { CompletionReferralPrompt } from '@/components/client/CompletionReferralPrompt';
 import { supabase } from '@/lib/supabase';
 import { invokeEdgeFunction } from '@/lib/edgeFunctionClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -325,12 +326,17 @@ function PhotosSection({
 
 
   return (
-    <BeforeAfterComparison 
-      photos={photos}
-      showTimestamps={true}
-      showMetadata={false}
-      title="Work Documentation"
-    />
+    <>
+      <BeforeAfterComparison
+        photos={photos}
+        showTimestamps={true}
+        showMetadata={false}
+        title="Work Documentation"
+      />
+      {/* One time referral prompt, shown once alongside the completion
+          proof photos and never again after it is dismissed or used. */}
+      <CompletionReferralPrompt jobStatus={jobStatus} hasPhotos={photos.length > 0} />
+    </>
   );
 }
 

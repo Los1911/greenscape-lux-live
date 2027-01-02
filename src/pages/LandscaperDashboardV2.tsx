@@ -11,6 +11,7 @@ import OverviewPanel from './landscaper-dashboard/OverviewPanel';
 import JobsPanel from './landscaper-dashboard/JobsPanel';
 import EarningsPanel from './landscaper-dashboard/EarningsPanel';
 import ProfilePanel from './landscaper-dashboard/ProfilePanel';
+import InvitesPanel from './landscaper-dashboard/InvitesPanel';
 import { vendorDashboardTitle, normalizeSpecialties, VENDOR_TRADES } from '@/lib/vendorTrades';
 import { Menu, X, LogOut } from 'lucide-react';
 
@@ -271,6 +272,7 @@ export default function LandscaperDashboardV2() {
   const getCurrentTab = () => {
     const path = location.pathname;
     if (path.includes('/jobs')) return 'jobs';
+    if (path.includes('/invites')) return 'invites';
     if (path.includes('/earnings')) return 'earnings';
     if (path.includes('/profile')) return 'profile';
     return 'overview';
@@ -321,6 +323,7 @@ export default function LandscaperDashboardV2() {
             <Route path="overview" element={<OverviewPanel profile={profile} isAvailable={isAvailable} />} />
             <Route path="jobs" element={<JobsPanel />} />
             <Route path="earnings" element={<EarningsPanel />} />
+            <Route path="invites" element={<InvitesPanel />} />
             <Route path="profile" element={<ProfilePanel />} />
             <Route path="" element={<Navigate to="overview" replace />} />
             <Route path="*" element={<Navigate to="overview" replace />} />
@@ -375,6 +378,7 @@ function DashboardTabs({ currentTab, onTabClick, onLogout }: { currentTab: strin
     { key: 'overview', label: 'Overview', path: '/landscaper-dashboard/overview' },
     { key: 'jobs', label: 'Jobs', path: '/landscaper-dashboard/jobs' },
     { key: 'earnings', label: 'Earnings', path: '/landscaper-dashboard/earnings' },
+    { key: 'invites', label: 'Invites', path: '/landscaper-dashboard/invites' },
     { key: 'profile', label: 'Profile', path: '/landscaper-dashboard/profile' },
   ];
   const currentLabel = tabs.find(t => t.key === currentTab)?.label ?? 'Overview';
@@ -416,9 +420,9 @@ function DashboardTabs({ currentTab, onTabClick, onLogout }: { currentTab: strin
           </nav>
         )}
       </div>
-      {/* Tablet and up: 4-column tab grid, unchanged */}
+      {/* Tablet and up: 5-column tab grid */}
       <div className="hidden sm:block bg-black/40 rounded-2xl p-1 border border-emerald-500/25">
-        <div className="grid sm:grid-cols-4 gap-1">
+        <div className="grid sm:grid-cols-5 gap-1">
           {tabs.map((tab) => (
             <button key={tab.key} onClick={() => onTabClick(tab.path)}
               className={`px-4 py-3 rounded-xl text-sm font-medium transition ${

@@ -30,6 +30,7 @@ import {
   claimPendingReferralAttribution,
   readPendingReferralCode,
 } from '@/lib/referralRewards';
+import { capturePendingImportCode } from '@/lib/clientSource';
 
 const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
 
@@ -78,11 +79,12 @@ const UnifiedPortalAuth: React.FC = () => {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const referralCode = capturePendingReferralCode(params.get('ref'));
+    const importCode = capturePendingImportCode(params.get('import'));
     const roleParam = params.get('role');
     if (roleParam === 'partner' || roleParam === 'landscaper' || roleParam === 'client') {
       setRoleIntent(roleParam);
       if (params.get('mode') === 'signup') setActiveTab('signup');
-    } else if (params.get('mode') === 'signup' || referralCode) {
+    } else if (params.get('mode') === 'signup' || referralCode || importCode) {
       setActiveTab('signup');
       setRoleIntent('client');
     }

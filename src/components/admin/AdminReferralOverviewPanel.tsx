@@ -11,6 +11,7 @@ import {
   loadAdminLandscaperInvites,
   type AdminLandscaperInvites,
 } from '@/lib/landscaperInvites';
+import { AdminImportAdditionRequests } from '@/components/admin/AdminImportAdditionRequests';
 
 const formatDate = (value: string | null) =>
   value
@@ -273,6 +274,8 @@ export function AdminReferralOverviewPanel() {
           </>
         )}
       </div>
+
+      <AdminImportAdditionRequests />
     </section>
   );
 }
