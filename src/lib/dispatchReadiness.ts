@@ -9,6 +9,10 @@ export const PAYOUT_OVERRIDE_ELIGIBLE_EMAIL = 'begreenlawnmaintenance@gmail.com'
 export type DispatchCandidate = {
   approved?: boolean | null;
   agreement_accepted?: boolean | null;
+  /** landscapers.terms_accepted_at. Queued item 10 (Jan 1, 2027): the gate
+   *  accepts this timestamp OR a vendor_terms_acceptances row, exactly like
+   *  the onboarding checklist. Either one satisfies the agreement item. */
+  terms_accepted_at?: string | null;
   stripe_payouts_enabled?: boolean | null;
   connect_payouts_enabled?: boolean | null;
   /** landscapers.email of the candidate record (override identity check). */
@@ -39,7 +43,7 @@ const notExpired = (d?: string | null) => !d || new Date(d).getTime() >= Date.no
 export function dispatchBlockers(c: DispatchCandidate): string[] {
   const b: string[] = [];
   if (!c.approved) b.push('not approved');
-  if (!c.agreement_accepted) b.push('vendor agreement missing');
+  if (!(c.agreement_accepted || c.terms_accepted_at)) b.push('vendor agreement missing');
   // Stripe blocker is the ONLY one the payout override waives, and only for
   // Brad's record while the override is unexpired. Capacity etc. still apply.
   const overrideActive =

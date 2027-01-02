@@ -9,6 +9,7 @@ import {
   INSURANCE_REQUIRED_ERROR 
 } from "@/lib/insuranceRequirements";
 import { isLandscaperAvailable, UNAVAILABLE_ERROR_MESSAGE } from "@/lib/landscaperAvailability";
+import { declineJobOffer } from "@/lib/jobOffers";
 import { InsuranceRequiredBadge, InsuranceRequiredBanner, LockedJobOverlay } from "@/components/landscaper/InsuranceRequiredBadge";
 import {
   Tooltip,
@@ -217,9 +218,15 @@ export default function AvailableJobs() {
   const handleDeclineJob = async (jobId: string) => {
     setActionLoading(jobId);
     try {
-      // For decline, just remove from local view - job stays available for others
+      // Record the decline in the database first (gsl_decline_job_offer via
+      // src/lib/jobOffers.ts): the job_assignments 'declined' row is what
+      // keeps this job from being offered to this landscaper again. Only
+      // hide the job locally after the write lands, so a failed write never
+      // reads as a recorded decline. The job stays available for others.
+      if (!landscaperProfile?.id) throw new Error('Landscaper profile not loaded');
+      await declineJobOffer(jobId, landscaperProfile.id);
       setJobs(prev => prev.filter(j => j.id !== jobId));
-      
+
       toast({
         title: "Job Declined",
         description: "The job remains available for other landscapers.",
@@ -229,7 +236,7 @@ export default function AvailableJobs() {
       console.error('Error declining job:', error);
       toast({
         title: "Error",
-        description: "Failed to decline job",
+        description: error instanceof Error ? error.message : "Failed to decline job",
         variant: "destructive"
       });
     } finally {
