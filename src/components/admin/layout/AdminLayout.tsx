@@ -30,6 +30,7 @@ import {
   Gift,
   MessagesSquare,
   Inbox,
+  Clock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -45,6 +46,7 @@ import { JobExceptionsPanel } from '@/components/admin/JobExceptionsPanel';
 import AdminClientGrowthPanel from '@/components/admin/AdminClientGrowthPanel';
 import { AdminPartnerRequestsPanel } from '@/components/admin/AdminPartnerRequestsPanel';
 import { AdminReferralOverviewPanel } from '@/components/admin/AdminReferralOverviewPanel';
+import { AdminOfferClockPanel } from '@/components/admin/AdminOfferClockPanel';
 import { AdminInviteLandscaper } from '@/components/admin/AdminInviteLandscaper';
 import { PaymentNotificationsFeed } from '@/components/admin/PaymentNotificationsFeed';
 
@@ -125,6 +127,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       // DEPRECATED: Job Pricing removed — pricing is now handled in Operations Control Center
       { id: 'jobs', label: 'Jobs Panel', icon: Briefcase },
+      { id: 'job-offers', label: 'Job Offers', icon: Clock },
       { id: 'recurring-jobs', label: 'Recurring Jobs', icon: Repeat },
       { id: 'photos', label: 'Photo Review', icon: Camera },
       { id: 'payouts', label: 'Payout Queue', icon: Wallet },
@@ -421,6 +424,7 @@ export function AdminLayout() {
             {/* DEPRECATED: Job Pricing page removed — Operations handles all pricing */}
 
             {activeSection === 'jobs' && <AdminJobsPanel />}
+            {activeSection === 'job-offers' && <AdminOfferClockPanel />}
             {activeSection === 'recurring-jobs' && <RecurringJobsPanel />}
             {activeSection === 'photos' && <AdminJobPhotoReview />}
             {activeSection === 'payouts' && <AdminPayoutQueue />}
