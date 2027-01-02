@@ -249,7 +249,12 @@ export function OperatorImportList() {
   }
 
   if (list.status === 'locked') {
-    return <LockedListView list={list} onRefresh={() => void load()} />;
+    return (
+      <div>
+        {notice && <p className="mb-3 text-sm text-emerald-300">{notice}</p>}
+        <LockedListView list={list} onRefresh={() => void load()} />
+      </div>
+    );
   }
 
   const updateRow = (index: number, field: keyof ImportListEntryInput, value: string) => {
@@ -278,6 +283,15 @@ export function OperatorImportList() {
       const result = await fileMyImportList(filled);
       if (result.status === 'already_filed') {
         setNotice('Your list was already filed and locked. Nothing changed.');
+      } else if (result.status === 'filed') {
+        const stored = typeof result.entries_stored === 'number' ? result.entries_stored : filled.length;
+        const submitted =
+          typeof result.entries_submitted === 'number' ? result.entries_submitted : filled.length;
+        setNotice(
+          stored === submitted
+            ? `Your list is filed and locked. ${stored} of ${submitted} entries stored.`
+            : `Your list is filed and locked. ${stored} of ${submitted} entries stored. Rows with the same phone and the same service address count once, so the rest were already covered by an entry above them.`,
+        );
       }
       await load();
     } catch (err: any) {
