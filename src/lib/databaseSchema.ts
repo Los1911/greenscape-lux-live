@@ -89,7 +89,7 @@ export const JOBS_COLUMNS = {
   // Client dashboard view
   // SCHEMA FIX: payment_status DOES exist on jobs table (text column, default 'unpaid').
   // Also include user_id + client_user_id for ownership checks, and updated_at for realtime.
-  clientView: 'id, service_name, service_type, service_address, status, price, created_at, updated_at, scheduled_date, completed_at, preferred_date, landscaper_email, payout_status, payment_status, user_id, client_user_id, client_email, customer_name, stripe_session_id, flagged_at, flagged_reason, remediation_deadline, remediation_status, remediation_notes',
+  clientView: 'id, service_name, service_type, service_address, status, price, created_at, updated_at, scheduled_date, completed_at, preferred_date, landscaper_email, payout_status, payment_status, user_id, client_user_id, client_email, customer_name, stripe_session_id, flagged_at, flagged_reason, remediation_deadline, remediation_status, remediation_notes, service_credit_percent, service_credit_amount_cents, service_credit_client_due_cents',
   
   // Landscaper dashboard view — only columns confirmed to exist in jobs table
   landscaperView: 'id, service_name, service_type, service_address, status, price, payout_amount, created_at, scheduled_date, completed_at, preferred_date, customer_name, client_email, is_available, assigned_to, landscaper_id, started_at, selected_services, payout_status, payment_status, is_test_data',

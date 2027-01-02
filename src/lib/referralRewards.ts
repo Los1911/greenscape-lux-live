@@ -122,6 +122,89 @@ export function maxRedeemableCents(serviceChargeCents: number, balanceCents: num
   return Math.min(balance, Math.floor((charge * REFERRAL_TERMS.redemptionCapPercent) / 100));
 }
 
+/**
+ * Phase 2 pure helpers. These mirror the database rules in
+ * 20270102_referral_rewards_phase2.sql one for one: issuance on
+ * qualification with a single idempotency key per referred client,
+ * lot based availability where expired lots never count, and a
+ * redemption plan capped at 10 percent of the job price that never
+ * touches the operator payout base.
+ */
+export function issuanceIdempotencyKey(referredUserId: string): string {
+  return `referrer_credit:${referredUserId}`;
+}
+
+export function redemptionIdempotencyKey(jobId: string): string {
+  return `credit_redeem:${jobId}`;
+}
+
+export function isCreditExpired(expiresAt: string | null | undefined, now: Date = new Date()): boolean {
+  if (!expiresAt) return false;
+  return new Date(expiresAt).getTime() <= now.getTime();
+}
+
+export type CreditLotEntry = {
+  credit_cents_delta: number;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export function availableCreditCents(entries: CreditLotEntry[], now: Date = new Date()): number {
+  const sorted = [...entries].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const totalSpent = sorted
+    .filter((e) => e.credit_cents_delta < 0)
+    .reduce((sum, e) => sum - e.credit_cents_delta, 0);
+  let cumulative = 0;
+  let available = 0;
+  for (const entry of sorted) {
+    if (entry.credit_cents_delta <= 0) continue;
+    cumulative += entry.credit_cents_delta;
+    if (isCreditExpired(entry.expires_at, now)) continue;
+    available += Math.max(0, Math.min(entry.credit_cents_delta, cumulative - totalSpent));
+  }
+  return available;
+}
+
+export type RedemptionPlan = {
+  appliedCents: number;
+  capCents: number;
+  clientDueCents: number;
+  payoutBaseCents: number;
+  capped: boolean;
+};
+
+export function planRedemption(input: {
+  jobPriceCents: number;
+  availableCents: number;
+  requestedCents?: number | null;
+  payoutBaseCents: number;
+}): RedemptionPlan {
+  const price = Math.max(0, Math.floor(Number(input.jobPriceCents) || 0));
+  const available = Math.max(0, Math.floor(Number(input.availableCents) || 0));
+  const cap = Math.floor((price * REFERRAL_TERMS.redemptionCapPercent) / 100);
+  const requested = input.requestedCents == null ? available : Math.max(0, Math.floor(input.requestedCents));
+  const applied = Math.max(0, Math.min(requested, available, cap, price));
+  return {
+    appliedCents: applied,
+    capCents: cap,
+    clientDueCents: price - applied,
+    payoutBaseCents: input.payoutBaseCents,
+    capped: requested > cap,
+  };
+}
+
+export async function redeemReferralCredit(
+  jobId: string,
+  requestedCents?: number | null,
+): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase.rpc('gsl_redeem_referral_credit', {
+    p_job_id: jobId,
+    p_requested_cents: requestedCents ?? null,
+  });
+  if (error) throw error;
+  return (data || {}) as Record<string, unknown>;
+}
+
 export function capturePendingReferralCode(value: string | null | undefined): string | null {
   const code = normalizeReferralCode(value);
   if (!code || typeof window === 'undefined') return null;

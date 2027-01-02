@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { invokeEdgeFunction } from '@/lib/edgeFunctionClient';
+import { serviceCreditLines } from '@/lib/serviceCredit';
 import { loadStripe } from '@stripe/stripe-js';
 
 import {
@@ -34,6 +35,9 @@ interface ApprovedQuote {
   status: string;
   preferred_date?: string;
   customer_name?: string;
+  service_credit_percent?: number;
+  service_credit_amount_cents?: number;
+  service_credit_client_due_cents?: number;
 }
 
 interface PayNowModalProps {
@@ -41,6 +45,21 @@ interface PayNowModalProps {
   onClose: () => void;
   quote: ApprovedQuote;
   onSuccess: () => void;
+}
+
+// What the client actually pays: the full approved amount reduced by
+// the percentage service credit when one is set (queue item 16). With
+// no credit this is exactly the approved amount, as before.
+function creditLinesFor(quote: ApprovedQuote) {
+  return serviceCreditLines({
+    fullPriceCents: Math.round(quote.approved_amount * 100),
+    percent: quote.service_credit_percent,
+  });
+}
+function payableAmountFor(quote: ApprovedQuote): number {
+  const lines = creditLinesFor(quote);
+  if (!lines) return quote.approved_amount;
+  return (quote.service_credit_client_due_cents ?? lines[2].cents) / 100;
 }
 
 // Payment Form Component (uses Stripe hooks)
@@ -189,7 +208,7 @@ function PaymentForm({
         ) : (
           <>
             <CreditCard className="w-5 h-5" />
-            Pay ${quote.approved_amount.toFixed(2)}
+            Pay ${payableAmountFor(quote).toFixed(2)}
           </>
         )}
       </button>
@@ -304,11 +323,13 @@ export function PayNowModal({ isOpen, onClose, quote, onSuccess }: PayNowModalPr
         }
       }
 
-      // Create payment intent with job_id for server-side idempotency check
+      // Create payment intent with job_id for server-side idempotency check.
+      // The amount is what the client actually pays after any percentage
+      // service credit; the full approved amount stays on the record.
       const { data: intentData, error: intentError } = await invokeEdgeFunction(
         'create-payment-intent',
         {
-          amount: quote.approved_amount,
+          amount: payableAmountFor(quote),
           currency: 'usd',
           customerId: customerId,
           jobId: quote.job_id,
@@ -333,7 +354,7 @@ export function PayNowModal({ isOpen, onClose, quote, onSuccess }: PayNowModalPr
         job_id: quote.job_id,
         client_id: user?.id,
         stripe_payment_intent_id: intentData.payment_intent.id,
-        amount: quote.approved_amount,
+        amount: payableAmountFor(quote),
         status: 'pending',
         currency: 'usd',
         description: `${quote.service_type} - Quote #${quote.id.slice(0, 8)}`,
@@ -416,9 +437,30 @@ export function PayNowModal({ isOpen, onClose, quote, onSuccess }: PayNowModalPr
                 )}
               </div>
               <div className="text-right">
-                <p className="text-xl font-bold text-emerald-400">
-                  ${quote.approved_amount.toFixed(2)}
-                </p>
+                {creditLinesFor(quote) ? (
+                  <div className="space-y-0.5">
+                    {creditLinesFor(quote)!.map((line) => (
+                      <p
+                        key={line.kind}
+                        className={
+                          line.kind === 'due'
+                            ? 'text-xl font-bold text-emerald-400'
+                            : line.kind === 'credit'
+                              ? 'text-sm text-emerald-400'
+                              : 'text-sm text-slate-300'
+                        }
+                      >
+                        {line.label}
+                        {line.kind === 'credit' ? ': −' : ': '}
+                        ${(line.cents / 100).toFixed(2)}
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xl font-bold text-emerald-400">
+                    ${quote.approved_amount.toFixed(2)}
+                  </p>
+                )}
               </div>
             </div>
           </div>
